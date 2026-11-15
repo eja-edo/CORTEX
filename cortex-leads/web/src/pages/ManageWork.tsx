@@ -4,8 +4,8 @@ import { explain } from '../api/client'
 import { useClassroomOptions, useDeleteAssignment, useEditAssignment, usePublishAssignment } from '../api/hooks'
 import type { Criterion, PostingInfo } from '../api/types'
 import { Time } from '../components/Time'
-import { Badge, Button, Label, Notice } from '../components/ui'
-import { AudienceFields, audienceReady, criteriaOf, CriteriaEditor, EVERYONE, field, POSTING, rowsOf, toIso, toLocal, WhenFields, whenReady, type Audience, type Row, type When } from './PostingFields'
+import { Badge, Button, Field, Label, Notice } from '../components/ui'
+import { area, AudienceFields, audienceReady, criteriaOf, CriteriaEditor, EVERYONE, field, POSTING, rowsOf, toIso, toLocal, WhenFields, whenReady, type Audience, type Row, type When } from './PostingFields'
 
 type Work = PostingInfo & {
   id: string; title: string; description: string | null; max_points: number | null; due: string | null; criteria: Criterion[]
@@ -36,31 +36,30 @@ export function EditWork({ a, classId, onDone }: { a: Work; classId?: string; on
     id: a.id, title: title.trim(), description: description.trim(), max_points: parseInt(points), criteria, answer_key: key.trim() || null, check_prompt: check.trim() || null,
     due: toIso(due), ...(out ? {} : { scheduled: toIso(scheduled) }), topic_name: aud.topic.trim() || null,
   }, { onSuccess: onDone })
-  const lab = 'flex flex-col gap-1.5 text-[13px] font-medium'
   return (
     <div className="@container flex flex-col gap-5">
-      <h2 className="text-base font-bold">Sửa bài tập</h2>
+      <h2 className="text-headline">Sửa bài tập</h2>
       <div className="flex flex-col gap-3">
-        <input aria-label="Tiêu đề" value={title} onChange={(e) => setTitle(e.target.value)} className={`${field} text-sm font-semibold`} />
-        <textarea aria-label="Đề bài" rows={5} value={description} onChange={(e) => setDescription(e.target.value)} className={field} /></div>
+        <input aria-label="Tiêu đề" value={title} onChange={(e) => setTitle(e.target.value)} className={`${field} font-semibold`} />
+        <textarea aria-label="Đề bài" rows={5} value={description} onChange={(e) => setDescription(e.target.value)} className={area} /></div>
       <div className="grid items-end gap-3 @lg:grid-cols-[6rem_1fr_1fr]">
-        <label className={lab}>Tổng điểm<input aria-label="Tổng điểm" inputMode="numeric" value={points} onChange={(e) => setPoints(e.target.value)} className={field} /></label>
-        <label className={lab}>Hạn nộp<span className="text-xs font-normal text-ink-3">xoá ô để bỏ hạn</span><input type="datetime-local" aria-label="Hạn nộp" value={due} onChange={(e) => setDue(e.target.value)} className={field} /></label>
-        {!out && a.posting !== 'draft' && <label className={lab}>Giờ hẹn đăng<span className="text-xs font-normal text-ink-3">xoá ô để bỏ hẹn</span><input type="datetime-local" aria-label="Giờ đăng" value={scheduled} onChange={(e) => setScheduled(e.target.value)} className={field} /></label>}
+        <Field label="Tổng điểm"><input aria-label="Tổng điểm" inputMode="numeric" value={points} onChange={(e) => setPoints(e.target.value)} className={field} /></Field>
+        <Field label="Hạn nộp" hint="xoá ô để bỏ hạn"><input type="datetime-local" aria-label="Hạn nộp" value={due} onChange={(e) => setDue(e.target.value)} className={field} /></Field>
+        {!out && a.posting !== 'draft' && <Field label="Giờ hẹn đăng" hint="xoá ô để bỏ hẹn"><input type="datetime-local" aria-label="Giờ đăng" value={scheduled} onChange={(e) => setScheduled(e.target.value)} className={field} /></Field>}
       </div>
       {a.posting === 'draft' && <WhenFields value={when} onChange={(w) => { setDue(w.due); setScheduled(w.mode === 'schedule' ? w.scheduled : '') }} />}
       <hr className="border-line" />
       <AudienceFields options={options.data} value={{ ...aud, some: false }} onChange={(v) => setAud({ ...v, some: false })} />
-      <p className="rounded-lg bg-app px-3 py-2 text-xs text-ink-2">Danh sách học sinh và tệp đính kèm không đổi được sau khi đã tạo trên Classroom (Classroom không cho). Cần đổi thì bỏ bản nháp và soạn lại.</p>
+      <p className="rounded-field bg-fill px-3.5 py-2.5 text-footnote text-ink-2">Danh sách học sinh và tệp đính kèm không đổi được sau khi đã tạo trên Classroom (Classroom không cho). Cần đổi thì bỏ bản nháp và soạn lại.</p>
       <hr className="border-line" />
       <Label>Thang điểm</Label>
       <CriteriaEditor rows={rows} setRows={setRows} points={points} />
       <hr className="border-line" />
       <Label>Đáp án và cách kiểm tra</Label>
-      <textarea aria-label="Đáp án" rows={4} value={key} onChange={(e) => setKey(e.target.value)} className={field} />
-      <textarea aria-label="Cách kiểm tra" rows={4} value={check} onChange={(e) => setCheck(e.target.value)} className={field} />
+      <textarea aria-label="Đáp án" rows={4} value={key} onChange={(e) => setKey(e.target.value)} className={area} />
+      <textarea aria-label="Cách kiểm tra" rows={4} value={check} onChange={(e) => setCheck(e.target.value)} className={area} />
       {edit.isError && <Notice tone="bad">{explain(edit.error)}</Notice>}
-      <div className="flex gap-2"><Button variant="primary" busy={edit.isPending} disabled={!ok} onClick={save}>Lưu thay đổi</Button><Button onClick={onDone}>Huỷ</Button></div>
+      <div className="glass sticky bottom-3 z-10 flex gap-2 rounded-full p-1.5"><Button variant="primary" className="flex-1" busy={edit.isPending} disabled={!ok} onClick={save}>Lưu thay đổi</Button><Button onClick={onDone}>Huỷ</Button></div>
     </div>
   )
 }
@@ -81,7 +80,7 @@ export function WorkActions({ a, onEdit }: { a: Work; onEdit: () => void }) {
         {waiting && <Button variant="primary" busy={publish.isPending} onClick={() => publish.mutate(a.id)}><Send className="size-3.5" aria-hidden />Đăng cho học sinh ngay</Button>}
         <Button onClick={onEdit}><Pencil className="size-3.5" aria-hidden />Sửa</Button>
         {confirm ? <><Button variant="dangerSolid" busy={del.isPending} onClick={() => del.mutate(a.id)}>Xác nhận xoá</Button><Button onClick={() => setConfirm(false)}>Không xoá</Button></>
-          : <button className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[13px] font-medium text-ink-3 hover:bg-bad-soft hover:text-bad" onClick={() => setConfirm(true)}><Trash2 className="size-3.5" aria-hidden />Xoá khỏi Classroom</button>}
+          : <Button variant="ghost" className="text-ink-2 hover:bg-bad-soft hover:text-bad" onClick={() => setConfirm(true)}><Trash2 className="size-3.5" aria-hidden />Xoá khỏi Classroom</Button>}
       </div>
     </div>
   )

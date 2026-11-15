@@ -51,7 +51,7 @@ export function SettingsBusiness() {
             <span className="text-[13px] text-ink-2">đến</span>
             <input aria-label="Giờ đóng cửa" inputMode="numeric" placeholder={q.data.hours_differ ? 'giữ nguyên' : '21:00'} maxLength={5} className={`${fieldCls} !w-28`} value={f.end} onChange={(e) => setF({ ...f, end: e.target.value })} />
           </div>
-          <span className="text-xs text-ink-3">Định dạng 24 giờ, ví dụ 08:00 hoặc 21:30.</span>
+          <span className="text-caption text-ink-2">Định dạng 24 giờ, ví dụ 08:00 hoặc 21:30.</span>
           {badClock && <span role="alert" className="text-[13px] text-bad">Nhập giờ dạng 08:00 (từ 00:00 đến 23:59).</span>}
           {wrongOrder && <span role="alert" className="text-[13px] text-bad">Giờ đóng cửa phải sau giờ mở cửa.</span>}
           {q.data.hours_differ && (
@@ -63,7 +63,7 @@ export function SettingsBusiness() {
         </SRow>
         <SRow label="Tên trợ lý AI" htmlFor="biz-ai" desc="Không bắt buộc. Khách luôn được báo đây là AI.">
           <input id="biz-ai" className={fieldCls} value={f.ai_name} maxLength={40} placeholder="Mai" onChange={(e) => setF({ ...f, ai_name: e.target.value })} />
-          <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-lg bg-ai-soft px-3 py-2.5 text-[13px] text-ink-2"><Bot className="size-4 shrink-0 text-ai" aria-hidden />Khách sẽ đọc: <b data-testid="disclosure" className="font-semibold text-ai">{preview(f.name || '…', f.ai_name)}</b></p>
+          <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-field bg-ai-soft px-3 py-2.5 text-[13px] text-ink-2"><Bot className="size-4 shrink-0 text-ai" aria-hidden />Khách sẽ đọc: <b data-testid="disclosure" className="font-semibold text-ai">{preview(f.name || '…', f.ai_name)}</b></p>
         </SRow>
         <SFoot>
           {save.isError && <span role="alert" className="mr-auto text-[13px] text-bad">{explain(save.error)}</span>}

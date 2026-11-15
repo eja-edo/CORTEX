@@ -64,7 +64,7 @@ function Month({ month, today, from, to, onPick }: { month: string; today: strin
         return (
           <div key={d} className={clsx('flex h-[34px] items-center justify-center', inside && 'bg-accent-soft', d === from && to && from !== to && 'rounded-l-full', d === to && from && from !== to && 'rounded-r-full')}>
             <button type="button" disabled={future} aria-label={dayFull(d)} aria-pressed={edge} onClick={() => onPick(d)}
-              className={clsx('flex size-8 items-center justify-center rounded-full text-[13px]', edge ? 'bg-accent font-semibold text-white' : inside ? 'font-semibold text-accent' : future ? 'cursor-not-allowed text-ink-3' : 'font-medium hover:bg-app')}>
+              className={clsx('press flex size-8 items-center justify-center rounded-full text-[13px] tabular-nums', edge ? 'bg-accent font-semibold text-white' : inside ? 'font-semibold text-accent' : future ? 'cursor-not-allowed text-ink-3' : 'font-medium hover:bg-fill')}>
               {Number(d.slice(8))}
             </button>
           </div>
@@ -108,39 +108,39 @@ export function DateRange({ value, onChange, now }: { value: Range; onChange: (r
   return (
     <div ref={root} className="relative">
       <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => (open ? setOpen(false) : openIt())}
-        className={clsx('flex h-9 max-w-full items-center gap-2 rounded-lg border px-3 text-[13px] whitespace-nowrap', filtered || open ? 'border-accent bg-accent-soft font-semibold text-accent' : 'border-line bg-surface text-ink-2')}>
+        className={clsx('press flex h-9 max-w-full items-center gap-2 rounded-full px-3.5 text-[13px] whitespace-nowrap max-lg:h-11', filtered || open ? 'bg-accent-soft font-semibold text-accent' : 'bg-fill text-ink-2 hover:bg-fill-2')}>
         <CalendarDays className="size-4" aria-hidden />Thời gian:<span className="font-semibold">{rangeLabel(value)}</span><ChevronDown className="size-4" aria-hidden />
       </button>
       {open && (
-        <div role="dialog" aria-label="Chọn khoảng thời gian" className="z-30 overflow-hidden rounded-xl border border-line bg-surface shadow-xl max-sm:fixed max-sm:inset-x-3 max-sm:top-3 max-sm:max-h-[calc(100dvh-1.5rem)] max-sm:overflow-y-auto sm:absolute sm:top-full sm:left-0 sm:mt-1.5 sm:w-[560px]">
+        <div role="dialog" aria-label="Chọn khoảng thời gian" className="glass-strong z-30 animate-rise-in overflow-hidden rounded-sheet max-sm:fixed max-sm:inset-x-3 max-sm:top-3 max-sm:max-h-[calc(100dvh-1.5rem)] max-sm:overflow-y-auto sm:absolute sm:top-full sm:left-0 sm:mt-2 sm:w-[560px]">
           <div className="flex max-sm:flex-col">
-            <div className="flex shrink-0 gap-0.5 bg-app p-3 max-sm:flex-wrap sm:w-44 sm:flex-col">
-              <div className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-ink-3 max-sm:w-full">Khoảng nhanh</div>
+            <div className="flex shrink-0 gap-0.5 bg-fill/50 p-3 max-sm:flex-wrap sm:w-44 sm:flex-col">
+              <div className="px-2 py-1 text-[12px] font-semibold text-ink-3 max-sm:w-full">Khoảng nhanh</div>
               {[...PRESETS, { id: 'custom' as const, label: 'Tuỳ chọn' }].map((p) => (
                 <button key={p.id} type="button" aria-pressed={draft.preset === p.id}
                   onClick={() => { if (p.id === 'custom') show({ preset: 'custom' }); else { const r = presetRange(p.id, today); show(r); setMonth(firstOf(r.to!)) } }}
-                  className={clsx('h-[34px] rounded-lg px-2.5 text-left text-[13px]', draft.preset === p.id ? 'bg-accent-soft font-semibold text-accent' : 'font-medium hover:bg-surface')}>{p.label}</button>
+                  className={clsx('press h-[34px] rounded-[12px] px-2.5 text-left text-[13px] max-lg:h-10', draft.preset === p.id ? 'bg-accent-soft font-semibold text-accent' : 'font-medium hover:bg-surface')}>{p.label}</button>
               ))}
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-3 p-4">
               <div className="flex items-center justify-between">
-                <button type="button" aria-label="Tháng trước" onClick={() => setMonth(addMonths(month, -1))} className="text-ink-2"><ChevronLeft className="size-5" /></button>
+                <button type="button" aria-label="Tháng trước" onClick={() => setMonth(addMonths(month, -1))} className="press grid size-8 place-items-center rounded-full text-ink-2 hover:bg-fill"><ChevronLeft className="size-5" /></button>
                 <span className="text-sm font-semibold">Tháng {parse(month).getUTCMonth() + 1}, {parse(month).getUTCFullYear()}</span>
-                <button type="button" aria-label="Tháng sau" disabled={addMonths(month, 1) > today} onClick={() => setMonth(addMonths(month, 1))} className="text-ink-2 disabled:text-ink-3"><ChevronRight className="size-5" /></button>
+                <button type="button" aria-label="Tháng sau" disabled={addMonths(month, 1) > today} onClick={() => setMonth(addMonths(month, 1))} className="press grid size-8 place-items-center rounded-full text-ink-2 hover:bg-fill disabled:text-ink-3 disabled:hover:bg-transparent"><ChevronRight className="size-5" /></button>
               </div>
               <Month month={month} today={today} from={draft.from} to={draft.to} onPick={pick} />
               <div className="flex gap-3">
                 {(['from', 'to'] as const).map((k) => (
-                  <label key={k} className="flex min-w-0 flex-1 flex-col gap-1 text-[11px] text-ink-3">{k === 'from' ? 'Từ ngày' : 'Đến ngày'}
+                  <label key={k} className="flex min-w-0 flex-1 flex-col gap-1 text-[12px] text-ink-2">{k === 'from' ? 'Từ ngày' : 'Đến ngày'}
                     <input value={texts[k]} placeholder="dd/mm/yyyy" inputMode="numeric" onChange={(e) => typedField(k, e.target.value)}
-                      className={clsx('h-[34px] w-full min-w-0 rounded-lg border bg-surface px-2.5 text-[13px] text-ink', texts[k] && !fromTyped(texts[k], today) ? 'border-bad' : 'border-line')} />
+                      className={clsx('h-[34px] w-full min-w-0 rounded-field border bg-fill px-2.5 text-[13px] text-ink outline-none transition-[background-color,box-shadow] placeholder:text-ink-3 focus:bg-surface focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-accent)_30%,transparent)]', texts[k] && !fromTyped(texts[k], today) ? 'border-bad' : 'border-transparent')} />
                   </label>
                 ))}
               </div>
-              <p className="text-[11px] text-ink-3">Tính theo giờ của doanh nghiệp. Từ 00:00 ngày bắt đầu đến hết ngày kết thúc.</p>
+              <p className="text-[12px] text-ink-2">Tính theo giờ của doanh nghiệp. Từ 00:00 ngày bắt đầu đến hết ngày kết thúc.</p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t-[0.5px] border-line-strong px-4 py-3">
             <span className="text-xs text-ink-2">{summary}</span>
             <div className="flex gap-2">
               <Button type="button" onClick={() => { onChange({}); setOpen(false) }}>Xoá lọc</Button>

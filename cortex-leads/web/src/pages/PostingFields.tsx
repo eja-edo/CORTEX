@@ -1,7 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react'
 import type { ClassroomOptions, Criterion, MaterialIn } from '../api/types'
 import { fromInput, inputValue } from '../components/format'
-import { Label, type Tone } from '../components/ui'
+import { Button, Field, fieldCls, Label, textareaCls, type Tone } from '../components/ui'
 
 export const POSTING: Record<string, [string, Tone]> = { draft: ['Chưa tạo trên Classroom', 'warn'], classroom_draft: ['Bản nháp trong Classroom (học sinh chưa thấy)', 'warn'], scheduled: ['Đã hẹn giờ đăng', 'accent'], published: ['Đã đăng cho học sinh', 'ok'], classroom: ['Tạo trên Classroom', 'neutral'], deleted: ['Đã xoá', 'neutral'] }
 
@@ -11,7 +11,7 @@ export const POSTING_SHORT: Record<string, string> = { draft: 'Chưa tạo', cla
 /** A radio drawn as a card: the whole box is the target and the chosen one is outlined. */
 export function Choice({ name, checked, onChange, disabled, children }: { name: string; checked: boolean; onChange: () => void; disabled?: boolean; children: string }) {
   return (
-    <label className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-[13px] ${checked ? 'border-accent bg-accent-soft font-semibold' : 'border-line hover:border-ink-3'} ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}>
+    <label className={`press-soft flex min-h-11 cursor-pointer items-center gap-2.5 rounded-field px-3.5 py-2 text-[14px] transition-colors lg:min-h-10 ${checked ? 'bg-accent-soft font-semibold text-ink shadow-[inset_0_0_0_1px_var(--color-accent)]' : 'bg-fill text-ink hover:bg-fill-2'} ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}>
       <input type="radio" name={name} checked={checked} onChange={onChange} disabled={disabled} className="accent-accent" />{children}</label>
   )
 }
@@ -21,7 +21,9 @@ export const addPicked = (have: MaterialIn[], picked: MaterialIn[]): MaterialIn[
   const ids = new Set(have.map((x) => x.url))
   return [...have, ...picked.filter((x) => !ids.has(x.url))].slice(0, 10)
 }
-export const field = 'rounded-lg border border-line bg-surface px-2.5 py-2 text-[13px]'
+/** The shape of every box in these forms: the shared iOS field (soft fill, accent ring on focus). `area` is the same with room for lines. */
+export const field = fieldCls
+export const area = textareaCls
 export const slug = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 24) || 'tieu_chi'
 
 /** `datetime-local` text (the business's wall clock, DESIGN §5.13) to the UTC instant the server wants; empty is null. */
@@ -42,9 +44,9 @@ export function WhenFields({ value, onChange }: { value: When; onChange: (v: Whe
         {([['now', 'Đăng ngay cho học sinh'], ['draft', 'Lưu bản nháp trong Classroom (chưa ai thấy)'], ['schedule', 'Hẹn giờ để Classroom tự đăng']] as const).map(([k, text]) => (
           <Choice key={k} name="when" checked={value.mode === k} onChange={() => set({ mode: k })}>{text}</Choice>))}
       </div>
-      {value.mode === 'schedule' && <label className="flex flex-col gap-1 text-[13px]">Giờ đăng<input type="datetime-local" aria-label="Giờ đăng" value={value.scheduled} onChange={(e) => set({ scheduled: e.target.value })} className={field} /></label>}
-      {value.mode === 'schedule' && !value.scheduled && <p className="-mt-1 text-xs text-bad">Chọn giờ đăng.</p>}
-      <label className="flex flex-col gap-1 text-[13px]">Hạn nộp (tuỳ chọn)<input type="datetime-local" aria-label="Hạn nộp" value={value.due} onChange={(e) => set({ due: e.target.value })} className={field} /></label>
+      {value.mode === 'schedule' && <Field label="Giờ đăng"><input type="datetime-local" aria-label="Giờ đăng" value={value.scheduled} onChange={(e) => set({ scheduled: e.target.value })} className={field} /></Field>}
+      {value.mode === 'schedule' && !value.scheduled && <p className="-mt-1 text-caption text-bad">Chọn giờ đăng.</p>}
+      <Field label="Hạn nộp (tuỳ chọn)"><input type="datetime-local" aria-label="Hạn nộp" value={value.due} onChange={(e) => set({ due: e.target.value })} className={field} /></Field>
     </div>
   )
 }
@@ -63,19 +65,19 @@ export function AudienceFields({ options, value, onChange }: { options?: Classro
       <Label>Chủ đề</Label>
       <input aria-label="Chủ đề trong Classroom" list="classroom-topics" placeholder="Chọn hoặc gõ tên chủ đề mới (tuỳ chọn)" value={value.topic} onChange={(e) => set({ topic: e.target.value })} className={field} />
       <datalist id="classroom-topics">{options?.topics.map((t) => <option key={t.id} value={t.name} />)}</datalist>
-      {options?.problems.topics && <p className="text-xs text-ink-3">Chưa lấy được danh sách chủ đề từ Classroom{options.problems.topics === 'PERMISSION_DENIED' ? ' (tài khoản đã nối chưa cấp quyền chủ đề: hãy kết nối lại Google)' : ''}. Vẫn gõ được tên chủ đề.</p>}
+      {options?.problems.topics && <p className="text-caption text-ink-3">Chưa lấy được danh sách chủ đề từ Classroom{options.problems.topics === 'PERMISSION_DENIED' ? ' (tài khoản đã nối chưa cấp quyền chủ đề: hãy kết nối lại Google)' : ''}. Vẫn gõ được tên chủ đề.</p>}
       <Label>Giao cho</Label>
       <div role="radiogroup" aria-label="Giao cho" className="flex flex-col gap-1.5">
         <Choice name="audience" checked={!value.some} onChange={() => set({ some: false, students: [] })}>Cả lớp</Choice>
         <Choice name="audience" checked={value.some} onChange={() => set({ some: true })} disabled={list.length === 0}>Chỉ một số học sinh</Choice>
       </div>
-      {value.some && <ul aria-label="Chọn học sinh" className="flex max-h-40 flex-col gap-1 overflow-y-auto rounded-lg border border-line p-2 text-[13px]">
+      {value.some && <ul aria-label="Chọn học sinh" className="flex max-h-52 flex-col overflow-y-auto rounded-field bg-fill p-1 text-[14px]">
         {list.map((s) => {
           const on = value.students.some((x) => x.id === s.id)
-          return <li key={s.id}><label className="flex items-center gap-2"><input type="checkbox" checked={on} onChange={() => set({ students: on ? value.students.filter((x) => x.id !== s.id) : [...value.students, s] })} />{s.name || s.id}</label></li>
+          return <li key={s.id}><label className="flex min-h-11 items-center gap-2.5 rounded-[8px] px-2.5 hover:bg-fill lg:min-h-9"><input type="checkbox" className="size-4 accent-accent" checked={on} onChange={() => set({ students: on ? value.students.filter((x) => x.id !== s.id) : [...value.students, s] })} />{s.name || s.id}</label></li>
         })}</ul>}
-      {value.some && value.students.length === 0 && <p className="text-xs text-bad">Chọn ít nhất một học sinh, hoặc giao cho cả lớp.</p>}
-      {options?.problems.students && <p className="text-xs text-ink-3">Chưa lấy được danh sách học sinh từ Classroom.</p>}
+      {value.some && value.students.length === 0 && <p className="text-caption text-bad">Chọn ít nhất một học sinh, hoặc giao cho cả lớp.</p>}
+      {options?.problems.students && <p className="text-caption text-ink-3">Chưa lấy được danh sách học sinh từ Classroom.</p>}
     </div>
   )
 }
@@ -92,12 +94,12 @@ export function CriteriaEditor({ rows, setRows, points }: { rows: Row[]; setRows
   const ok = Math.abs(sum - total) < 0.01
   return (
     <>
-      {rows.map((r, i) => <div key={i} className="flex gap-2">
+      {rows.map((r, i) => <div key={i} className="flex items-center gap-2">
         <input aria-label={`Tiêu chí ${i + 1}`} placeholder="Tiêu chí" value={r.label} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} className={`${field} min-w-0 flex-1`} />
-        <input aria-label={`Điểm tiêu chí ${i + 1}`} placeholder="Điểm" inputMode="decimal" value={r.points} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, points: e.target.value } : x)))} className={`${field} w-16`} />
-        <button aria-label={`Bỏ tiêu chí ${i + 1}`} className="text-ink-3 hover:text-bad" onClick={() => setRows(rows.filter((_, j) => j !== i))}><Trash2 className="size-4" /></button></div>)}
-      <button className="flex items-center gap-1 self-start text-[13px] font-semibold text-accent" onClick={() => setRows([...rows, { label: '', points: '', descriptor: '' }])}><Plus className="size-4" aria-hidden />Thêm tiêu chí</button>
-      <p className={`text-xs ${ok ? 'text-ink-3' : 'text-bad'}`}>Cộng các tiêu chí: {sum} / {total}{!ok && ' (phải bằng tổng điểm)'}</p>
+        <input aria-label={`Điểm tiêu chí ${i + 1}`} placeholder="Điểm" inputMode="decimal" value={r.points} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, points: e.target.value } : x)))} className={`${field} w-20!`} />
+        <Button variant="ghost" size="icon" aria-label={`Bỏ tiêu chí ${i + 1}`} className="text-ink-3 hover:text-bad" onClick={() => setRows(rows.filter((_, j) => j !== i))}><Trash2 className="size-4" aria-hidden /></Button></div>)}
+      <Button variant="ghost" size="sm" className="self-start" onClick={() => setRows([...rows, { label: '', points: '', descriptor: '' }])}><Plus className="size-4" aria-hidden />Thêm tiêu chí</Button>
+      <p className={`text-caption ${ok ? 'text-ink-3' : 'text-bad'}`}>Cộng các tiêu chí: {sum} / {total}{!ok && ' (phải bằng tổng điểm)'}</p>
     </>
   )
 }

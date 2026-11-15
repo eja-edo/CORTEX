@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { Bot, ChevronDown, ChevronRight, Database, GraduationCap, Inbox, LayoutTemplate, LogOut, Menu, School, Settings, Sparkles, Brain, ScrollText, UserCog, Workflow, Wrench, X, type LucideIcon } from 'lucide-react'
+import { Bot, ChevronRight, Database, GraduationCap, Inbox, LayoutTemplate, LogOut, Menu, School, Settings, Sparkles, Brain, ScrollText, UserCog, Workflow, Wrench, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useLogout } from '../api/hooks'
@@ -43,11 +43,11 @@ function menuOf(me: Me): Section[] {
 
 function Item({ leaf, nested }: { leaf: Leaf; nested?: boolean }) {
   const Icon = leaf.icon
-  const row = 'flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm max-lg:py-2.5'
+  const row = 'press flex h-9 items-center gap-2.5 rounded-[12px] px-3 text-[14px] max-lg:h-11'
   const glyph = <Icon className="size-[18px] shrink-0" aria-hidden />
   if (!leaf.to) return <span aria-disabled title="Sắp có" className={clsx(row, 'cursor-not-allowed font-medium text-ink-3')}>{glyph}{leaf.label}</span>
   return (
-    <NavLink to={leaf.to} className={({ isActive }) => clsx(row, isActive ? 'bg-accent-soft font-semibold text-accent' : clsx('text-ink-2 hover:bg-app', !nested && 'font-medium'))}>
+    <NavLink to={leaf.to} className={({ isActive }) => clsx(row, isActive ? 'bg-accent-soft font-semibold text-accent' : clsx('text-ink-2 hover:bg-fill', !nested && 'font-medium'))}>
       {glyph}<span className="min-w-0 flex-1 truncate">{leaf.label}</span>{!!leaf.badge && <Badge tone="solid">{leaf.badge}</Badge>}
     </NavLink>
   )
@@ -69,22 +69,21 @@ function MenuGroup({ g }: { g: Group }) {
   const here = g.items.some((i) => i.to && (pathname === i.to || pathname.startsWith(`${i.to}/`)))
   useEffect(() => { if (here) setFolded(false) }, [here])
   const Icon = g.icon
-  const Chevron = folded ? ChevronRight : ChevronDown
   const toggle = () => { remember(g.id, !folded); setFolded(!folded) }
   return (
     <div className="flex flex-col gap-0.5">
       <button type="button" aria-expanded={!folded} aria-controls={`menu-${g.id}`} onClick={toggle}
-        className={clsx('flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-semibold hover:bg-app max-lg:py-2.5', here ? 'text-accent' : 'text-ink')}>
-        <Icon className="size-[18px] shrink-0" aria-hidden /><span className="min-w-0 flex-1 truncate">{g.label}</span><Chevron className="size-4 shrink-0 text-ink-3" aria-hidden />
+        className={clsx('press flex h-9 w-full items-center gap-2.5 rounded-[12px] px-3 text-left text-[14px] font-semibold hover:bg-fill max-lg:h-11', here ? 'text-accent' : 'text-ink')}>
+        <Icon className="size-[18px] shrink-0" aria-hidden /><span className="min-w-0 flex-1 truncate">{g.label}</span><ChevronRight className={clsx('size-4 shrink-0 text-ink-3 transition-[rotate] duration-(--dur-snappy) ease-snappy', !folded && 'rotate-90')} aria-hidden />
       </button>
-      {!folded && <div id={`menu-${g.id}`} className="ml-[18px] flex flex-col gap-0.5 border-l border-line pl-2">{g.items.map((i) => <Item key={i.label} leaf={i} nested />)}</div>}
+      {!folded && <div id={`menu-${g.id}`} className="ml-[21px] flex flex-col gap-0.5 border-l-[0.5px] border-line-strong pl-2">{g.items.map((i) => <Item key={i.label} leaf={i} nested />)}</div>}
     </div>
   )
 }
 
 export function Shell({ me }: { me: Me }) {
   const logout = useLogout()
-  const { key } = useLocation()
+  const { key, pathname } = useLocation()
   // Below `lg` the menu is a drawer over the page: the page behind is inert while it is open, and any move to another page closes it.
   const [menu, setMenu] = useState(false)
   const opener = useRef<HTMLButtonElement>(null)
@@ -102,34 +101,37 @@ export function Shell({ me }: { me: Me }) {
   }, [menu])
   return (
     <div className="flex h-full overflow-hidden">
-      {menu && <div aria-hidden className="fixed inset-0 z-30 bg-ink/40 lg:hidden" onClick={shut} />}
-      <aside id="main-menu" className={clsx('flex min-h-0 flex-col gap-3 overflow-hidden border-r border-line bg-surface p-4 transition-transform duration-200 max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-40 max-lg:w-[min(18rem,85vw)] max-lg:shadow-xl motion-reduce:transition-none lg:h-full lg:w-58 lg:shrink-0', !menu && 'max-lg:invisible max-lg:-translate-x-full')}>
-        <nav aria-label="Điều hướng chính" className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      {menu && <div aria-hidden className="fixed inset-0 z-30 animate-scrim-in bg-scrim backdrop-blur-[2px] lg:hidden" onClick={shut} />}
+      <aside id="main-menu" className={clsx('flex min-h-0 flex-col gap-3 overflow-hidden p-3 transition-[translate,visibility] duration-(--dur-smooth) ease-smooth max-lg:fixed max-lg:inset-y-2 max-lg:left-2 max-lg:z-40 max-lg:w-[min(18rem,85vw)] max-lg:rounded-pane max-lg:glass-strong motion-reduce:transition-none lg:m-2 lg:w-58 lg:shrink-0 lg:rounded-pane lg:glass', !menu && 'max-lg:invisible max-lg:-translate-x-[115%]')}>
+        <nav aria-label="Điều hướng chính" className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-4 [mask-image:linear-gradient(to_bottom,black_calc(100%-28px),transparent)]">
           <div className="flex items-center gap-2.5 px-2 pb-3">
-            <div className="min-w-0 flex-1"><div className="text-base font-bold">Cortex</div><div className="truncate text-[11px] text-ink-3">{me.tenant}</div></div>
-            <button ref={closer} type="button" aria-label="Đóng menu" onClick={shut} className="grid size-10 place-items-center rounded-lg text-ink-2 hover:bg-app lg:hidden"><X className="size-5" aria-hidden /></button>
+            <div className="min-w-0 flex-1"><div className="text-headline">Cortex</div><div className="truncate text-caption text-ink-2">{me.tenant}</div></div>
+            <button ref={closer} type="button" aria-label="Đóng menu" onClick={shut} className="press grid size-10 place-items-center rounded-full bg-fill text-ink-2 hover:bg-fill-2 lg:hidden"><X className="size-5" aria-hidden /></button>
           </div>
           {menuOf(me).map((sec, i) => (
             <div key={sec.label ?? i} className="flex flex-col gap-0.5">
-              {sec.label && <h2 className="px-2.5 pt-4 pb-1.5 text-[11px] font-semibold tracking-wider text-ink-3 uppercase">{sec.label}</h2>}
+              {sec.label && <h2 className="px-3 pt-4 pb-1 text-[12px] font-semibold text-ink-3">{sec.label}</h2>}
               {sec.entries.map((e) => ('items' in e ? <MenuGroup key={e.id} g={e} /> : <Item key={e.label} leaf={e} />))}
             </div>))}
         </nav>
         <div className="flex shrink-0 flex-col gap-3">
-          <NavLink to="/account" className="flex flex-col px-2 text-xs text-ink-2 hover:text-ink"><b className="truncate text-[13px] text-ink">{me.name}</b><span className="truncate">Tài khoản và mật khẩu</span></NavLink>
-          <button onClick={() => logout.mutate()} className="flex items-center gap-2 px-2 text-xs text-ink-2 hover:text-ink">
+          <NavLink to="/account" className="press flex flex-col rounded-[12px] px-3 py-1.5 text-xs text-ink-2 hover:bg-fill hover:text-ink"><b className="truncate text-[13px] text-ink">{me.name}</b><span className="truncate">Tài khoản và mật khẩu</span></NavLink>
+          <button onClick={() => logout.mutate()} className="press flex min-h-8 items-center gap-2 rounded-[12px] px-3 text-xs text-ink-2 hover:bg-fill hover:text-ink max-lg:min-h-11">
             <LogOut className="size-3.5" aria-hidden />Đăng xuất · {me.staff_ref ?? me.email}
           </button>
         </div>
       </aside>
       <div inert={menu} className="flex h-full min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-surface px-2 lg:hidden">
-          <button ref={opener} type="button" aria-label="Mở menu" aria-expanded={menu} aria-controls="main-menu" onClick={() => setMenu(true)} className="relative grid size-10 place-items-center rounded-lg text-ink hover:bg-app">
+        <header className="glass z-20 mx-2 mt-2 flex h-12 shrink-0 items-center gap-2 rounded-full pr-4 pl-1 lg:hidden">
+          <button ref={opener} type="button" aria-label="Mở menu" aria-expanded={menu} aria-controls="main-menu" onClick={() => setMenu(true)} className="press relative grid size-10 place-items-center rounded-full text-ink hover:bg-fill">
             <Menu className="size-5" aria-hidden />{!!me.needs_person && <span aria-hidden className="absolute top-2 right-2 size-2 rounded-full bg-bad" />}</button>
-          <span className="flex size-7 items-center justify-center rounded-lg bg-accent text-white" aria-hidden><Brain className="size-4" /></span>
-          <span className="min-w-0 truncate text-[15px] font-bold">Cortex<span className="ml-2 text-xs font-normal text-ink-3">{me.tenant}</span></span>
+          <span className="glass-tint flex size-7 items-center justify-center rounded-full" aria-hidden><Brain className="size-4" /></span>
+          <span className="min-w-0 truncate text-[15px] font-bold">Cortex<span className="ml-2 text-xs font-normal text-ink-2">{me.tenant}</span></span>
         </header>
-        <main className="min-h-0 min-w-0 flex-1 overflow-hidden"><Outlet /></main>
+        <main className="min-h-0 min-w-0 flex-1 overflow-hidden">
+          {/* keyed by the first path segment: moving between pages slides the new one in, picking a row inside a page (/inbox/42) does not remount it */}
+          <div key={pathname.split('/')[1] ?? ''} className="h-full animate-page-in"><Outlet /></div>
+        </main>
       </div>
     </div>
   )

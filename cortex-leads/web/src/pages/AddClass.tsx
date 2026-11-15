@@ -5,9 +5,9 @@ import { Link } from 'react-router-dom'
 import { explain } from '../api/client'
 import { useAddClass, useGoogle, useGoogleCourses, useGoogleFolders } from '../api/hooks'
 import type { GoogleAccount, NewClassResult } from '../api/types'
-import { Button, Loading, Modal, Notice } from '../components/ui'
+import { Button, fieldCls, Loading, Modal, Notice } from '../components/ui'
 
-const input = 'h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm font-normal'
+const input = fieldCls
 
 type Folder = 'new' | 'existing'
 type Course = 'new' | 'existing' | 'none'
@@ -15,10 +15,10 @@ type Course = 'new' | 'existing' | 'none'
 /** One thing Cortex sets up for the class: an icon, what it is, and the choices for it. */
 function Step({ icon, title, desc, children }: { icon: ReactNode; title: string; desc: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-line p-4">
+    <section className="flex flex-col gap-3 rounded-card bg-surface-2 p-4">
       <div className="flex items-start gap-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent" aria-hidden>{icon}</span>
-        <div className="min-w-0"><h3 className="text-sm font-bold">{title}</h3><p className="text-xs leading-snug text-ink-2">{desc}</p></div>
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft text-accent" aria-hidden>{icon}</span>
+        <div className="min-w-0"><h3 className="text-callout font-semibold">{title}</h3><p className="text-caption leading-snug text-ink-2">{desc}</p></div>
       </div>
       {children}
     </section>
@@ -28,16 +28,16 @@ function Step({ icon, title, desc, children }: { icon: ReactNode; title: string;
 /** A choice as a card: the radio is the whole card, so a click anywhere on it picks it. */
 function Choice({ name, label, hint, checked, disabled, onChange }: { name: string; label: string; hint?: string; checked: boolean; disabled?: boolean; onChange: () => void }) {
   return (
-    <label className={clsx('flex cursor-pointer items-start gap-2.5 rounded-lg border border-line px-3 py-2.5 text-[13px] has-[:checked]:border-accent has-[:checked]:bg-accent-soft',
+    <label className={clsx('press-soft flex cursor-pointer items-start gap-2.5 rounded-field bg-surface px-3.5 py-3 text-footnote ring-1 ring-line transition-colors has-[:checked]:bg-accent-soft has-[:checked]:ring-2 has-[:checked]:ring-accent max-lg:min-h-12',
       disabled && 'cursor-not-allowed opacity-50')}>
       <input type="radio" name={name} checked={checked} disabled={disabled} onChange={onChange} className="mt-0.5 accent-accent" />
-      <span className="min-w-0"><b className="block font-semibold">{label}</b>{hint && <span className="block text-xs text-ink-2">{hint}</span>}</span>
+      <span className="min-w-0"><b className="block font-semibold">{label}</b>{hint && <span className="block text-caption text-ink-2">{hint}</span>}</span>
     </label>
   )
 }
 
 const Missing = ({ what }: { what: string }) => (
-  <p className="text-xs text-warn">{what} <Link to="/settings" className="font-semibold underline">Cấp quyền ở Cài đặt → Kết nối Google</Link> (bấm «Kết nối lại» ở tài khoản này).</p>
+  <p className="text-caption text-warn">{what} <Link to="/settings" className="font-semibold underline">Cấp quyền ở Cài đặt → Kết nối Google</Link> (bấm «Kết nối lại» ở tài khoản này).</p>
 )
 
 function Done({ r, hook, onClose }: { r: NewClassResult; hook: boolean; onClose: () => void }) {
@@ -50,15 +50,15 @@ function Done({ r, hook, onClose }: { r: NewClassResult; hook: boolean; onClose:
   ]
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-[13px] text-ink-2">Mọi thứ đã sẵn sàng cho lớp <b className="text-ink">{r.name}</b>.</p>
+      <p className="text-footnote text-ink-2">Mọi thứ đã sẵn sàng cho lớp <b className="text-ink">{r.name}</b>.</p>
       <ul className="flex flex-col gap-2">
         {rows.map((x) => (
-          <li key={x.text} className="flex items-center gap-2.5 rounded-lg bg-ok-soft px-3 py-2.5 text-[13px] text-ok">
+          <li key={x.text} className="flex items-center gap-2.5 rounded-field bg-ok-soft px-3.5 py-3 text-footnote text-ok">
             <CheckCircle2 className="size-4 shrink-0" aria-hidden /><span className="min-w-0 flex-1">{x.text}</span>
             {x.href && <a href={x.href} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 font-semibold underline">{x.link}<ExternalLink className="size-3" aria-hidden /></a>}
           </li>))}
       </ul>
-      <div className="flex justify-end gap-2"><Button onClick={onClose}>Đóng</Button><Link to={`/classes/${r.id}`} className="inline-flex items-center rounded-lg bg-accent px-3.5 py-2 text-[13px] font-semibold text-white hover:bg-indigo-700">Mở lớp</Link></div>
+      <div className="flex justify-end gap-2 max-sm:flex-col-reverse max-sm:[&>*]:w-full"><Button onClick={onClose}>Đóng</Button><Link to={`/classes/${r.id}`} className="press glass-tint inline-flex h-9 items-center justify-center rounded-full px-4 text-[14px] font-semibold hover:brightness-[1.06] max-lg:h-11 max-lg:px-5">Mở lớp</Link></div>
     </div>
   )
 }
@@ -87,8 +87,8 @@ function AddClassForm({ onDone }: { onDone: () => void }) {
   const folders = useGoogleFolders(acct?.id ?? '', folderMode === 'existing' && !!acct)
   const courses = useGoogleCourses(acct?.id ?? '', courseMode === 'existing' && !!acct)
   if (g.isPending) return <Loading />
-  if (!accounts.length) return <p className="text-[13px] text-ink-2">Chưa có tài khoản Google nào cấp quyền Drive. Vào <Link to="/settings" className="font-semibold text-accent underline">Cài đặt → Kết nối Google</Link>, kết nối và tick «Drive».</p>
-  if (!sandbox) return <p className="text-[13px] text-ink-2">Thiếu việc «Tổng kết buổi học» của AI. Nhờ người hỗ trợ kỹ thuật thêm.</p>
+  if (!accounts.length) return <p className="text-footnote text-ink-2">Chưa có tài khoản Google nào cấp quyền Drive. Vào <Link to="/settings" className="font-semibold text-accent underline">Cài đặt → Kết nối Google</Link>, kết nối và tick «Drive».</p>
+  if (!sandbox) return <p className="text-footnote text-ink-2">Thiếu việc «Tổng kết buổi học» của AI. Nhờ người hỗ trợ kỹ thuật thêm.</p>
   if (add.isSuccess) return <Done r={add.data} hook={!!hook.trim()} onClose={onDone} />
   const withCourse = courseMode !== 'none'
   const canGrade = !!grader && withCourse && !!acct?.can.classroom
@@ -106,13 +106,13 @@ function AddClassForm({ onDone }: { onDone: () => void }) {
   const will = [folderMode === 'new' ? 'thư mục Drive' : 'theo dõi thư mục Drive', courseMode === 'new' ? 'lớp Classroom mới' : courseMode === 'existing' ? 'nối lớp Classroom' : null, canGrade && grade ? 'AI chấm bài' : null].filter(Boolean)
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <p className="-mt-2 text-[13px] text-ink-2">Đặt tên lớp, Cortex dựng sẵn mọi thứ còn lại. Không cần sang Drive hay Classroom làm tay.</p>
+      <p className="-mt-2 text-footnote text-ink-2">Đặt tên lớp, Cortex dựng sẵn mọi thứ còn lại. Không cần sang Drive hay Classroom làm tay.</p>
       <div className={clsx('grid gap-3', accounts.length > 1 && 'sm:grid-cols-2')}>
-        <label className="flex flex-col gap-1.5 text-[13px] font-semibold">Tên lớp<input className={input} autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="IELTS 6.5 - sáng thứ 3" /></label>
-        {accounts.length > 1 && <label className="flex flex-col gap-1.5 text-[13px] font-semibold">Tài khoản Google
+        <label className="flex flex-col gap-1.5 text-footnote font-medium text-ink-2">Tên lớp<input className={input} autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="IELTS 6.5 - sáng thứ 3" /></label>
+        {accounts.length > 1 && <label className="flex flex-col gap-1.5 text-footnote font-medium text-ink-2">Tài khoản Google
           <select className={input} value={acct?.id} onChange={(e) => { setAccount(e.target.value); setFolder(''); setCourse('') }}>{accounts.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}</select></label>}
       </div>
-      {accounts.length === 1 && <p className="-mt-2 text-xs text-ink-3">Dùng tài khoản Google: <b className="text-ink-2">{acct?.label}</b></p>}
+      {accounts.length === 1 && <p className="-mt-2 text-caption text-ink-2">Dùng tài khoản Google: <b className="text-ink-2">{acct?.label}</b></p>}
 
       <Step icon={<FolderOpen className="size-[18px]" />} title="Thư mục Drive" desc="Nơi lưu bản ghi buổi học. Cortex đọc bản ghi ở đây để tổng kết.">
         <div role="radiogroup" aria-label="Thư mục Drive" className="grid gap-2 sm:grid-cols-2">
@@ -120,7 +120,7 @@ function AddClassForm({ onDone }: { onDone: () => void }) {
           <Choice name="folder-mode" label="Dùng thư mục có sẵn" hint="Chỉ đọc, ví dụ bản ghi Google Meet" checked={folderMode === 'existing'} disabled={!canOldFolder} onChange={() => setFolderKind('existing')} />
         </div>
         {!canNewFolder && <Missing what="Tài khoản này chưa được cấp quyền tạo thư mục." />}
-        {folderMode === 'existing' && (folders.isPending ? <Loading /> : folders.isError ? <p role="alert" className="text-xs text-bad">{explain(folders.error)}</p>
+        {folderMode === 'existing' && (folders.isPending ? <Loading /> : folders.isError ? <p role="alert" className="text-caption text-bad">{explain(folders.error)}</p>
           : <select aria-label="Thư mục có sẵn" className={input} value={folder} onChange={(e) => setFolder(e.target.value)}><option value="">Chọn thư mục…</option>{folders.data.items.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select>)}
       </Step>
 
@@ -131,12 +131,12 @@ function AddClassForm({ onDone }: { onDone: () => void }) {
           <Choice name="course-mode" label="Không dùng" hint="Chỉ gửi qua Mezon" checked={courseMode === 'none'} onChange={() => setCourseKind('none')} />
         </div>
         {!canNewCourse && <Missing what={canOldCourse ? 'Tài khoản này chưa được cấp quyền tạo lớp mới.' : 'Tài khoản này chưa được cấp quyền dùng Classroom.'} />}
-        {courseMode === 'existing' && (courses.isPending ? <Loading label="Đang lấy danh sách lớp…" /> : courses.isError ? <p role="alert" className="text-xs text-bad">{explain(courses.error)}</p>
+        {courseMode === 'existing' && (courses.isPending ? <Loading label="Đang lấy danh sách lớp…" /> : courses.isError ? <p role="alert" className="text-caption text-bad">{explain(courses.error)}</p>
           : <select aria-label="Lớp có sẵn" className={input} value={course} onChange={(e) => setCourse(e.target.value)}><option value="">Chọn lớp Classroom…</option>{courses.data.items.map((c) => <option key={c.id} value={c.id}>{c.name}{c.section ? ` · ${c.section}` : ''}</option>)}</select>)}
-        {courseMode === 'new' && <p className="text-xs text-ink-3">Lớp sẽ có tên «{name.trim() || '…'}» và bạn là giáo viên. Mời học sinh vào lớp trên Classroom sau.</p>}
+        {courseMode === 'new' && <p className="text-caption text-ink-2">Lớp sẽ có tên «{name.trim() || '…'}» và bạn là giáo viên. Mời học sinh vào lớp trên Classroom sau.</p>}
         {canGrade && (
-          <label className="flex items-start gap-2.5 text-[13px]"><input type="checkbox" className="mt-0.5 size-4 accent-accent" checked={grade} onChange={(e) => setGrade(e.target.checked)} />
-            <span><b className="font-semibold">AI chấm bài tập của lớp này</b><span className="block text-xs text-ink-2">AI chỉ đề xuất điểm, giáo viên duyệt thì điểm mới ghi lên Classroom. Đổi được sau ở «Sửa lớp».</span></span></label>)}
+          <label className="flex items-start gap-2.5 text-footnote"><input type="checkbox" className="mt-0.5 size-4 accent-accent" checked={grade} onChange={(e) => setGrade(e.target.checked)} />
+            <span><b className="font-semibold">AI chấm bài tập của lớp này</b><span className="block text-caption text-ink-2">AI chỉ đề xuất điểm, giáo viên duyệt thì điểm mới ghi lên Classroom. Đổi được sau ở «Sửa lớp».</span></span></label>)}
       </Step>
 
       <Step icon={<BookOpen className="size-[18px]" />} title="Khi tổng kết xong" desc="Bản tổng kết buổi học đi vào kênh Mezon và lớp Classroom.">
@@ -146,18 +146,18 @@ function AddClassForm({ onDone }: { onDone: () => void }) {
         </div>
       </Step>
 
-      <div className="rounded-xl border border-line">
-        <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className="flex w-full items-center gap-2 px-4 py-3 text-left text-[13px] font-semibold">
+      <div className="overflow-hidden rounded-card bg-surface-2">
+        <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className="press-soft flex w-full items-center gap-2 px-4 py-3 text-left text-footnote font-semibold max-lg:min-h-12">
           <Radio className="size-4 text-ink-3" aria-hidden />Kênh Mezon riêng cho lớp (tuỳ chọn)<ChevronDown className={clsx('ml-auto size-4 text-ink-3 transition-transform', more && 'rotate-180')} aria-hidden /></button>
         {more && (
-          <label className="flex flex-col gap-1.5 border-t border-line px-4 py-3 text-[13px] font-semibold">Webhook Mezon của lớp
+          <label className="flex flex-col gap-1.5 border-t border-line px-4 py-3 text-footnote font-medium text-ink-2">Webhook Mezon của lớp
             <input className={input} value={hook} onChange={(e) => setHook(e.target.value)} placeholder="https://webhook.mezon.ai/..." autoComplete="off" />
-            <span className="text-xs font-normal text-ink-3">Tổng kết của lớp này chỉ gửi vào kênh này. Bỏ trống thì dùng kênh chung của sandbox. Địa chỉ này là bí mật, hệ thống chỉ hiển thị tên máy chủ.</span></label>)}
+            <span className="text-caption font-normal text-ink-2">Tổng kết của lớp này chỉ gửi vào kênh này. Bỏ trống thì dùng kênh chung của sandbox. Địa chỉ này là bí mật, hệ thống chỉ hiển thị tên máy chủ.</span></label>)}
       </div>
 
       {add.isError && <Notice tone="bad"><span role="alert">{explain(add.error)}</span></Notice>}
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <p className="mr-auto min-w-0 text-xs text-ink-2">{ready ? <>Sẽ làm: <b className="text-ink">{will.join(' · ')}</b></> : 'Nhập tên lớp để bắt đầu.'}</p>
+      <div className="flex flex-wrap items-center justify-end gap-2 max-sm:[&>button]:flex-1">
+        <p className="mr-auto min-w-0 text-caption text-ink-2 max-sm:w-full">{ready ? <>Sẽ làm: <b className="text-ink">{will.join(' · ')}</b></> : 'Nhập tên lớp để bắt đầu.'}</p>
         <Button type="button" onClick={onDone}>Hủy</Button>
         <Button variant="primary" type="submit" busy={add.isPending} disabled={!ready}><Plus className="size-4" aria-hidden />Tạo lớp</Button>
       </div>

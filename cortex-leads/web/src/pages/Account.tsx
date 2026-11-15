@@ -1,5 +1,5 @@
 import { KeyRound, LogOut, Monitor, Search, ShieldCheck, Smartphone } from 'lucide-react'
-import { useMemo, useState, type FormEvent } from 'react'
+import { useMemo, useState, type CSSProperties, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { explain } from '../api/client'
 import { useChangePassword, useLogoutAll, useMySessions, useRevokeSession, useSession } from '../api/hooks'
@@ -38,7 +38,7 @@ function Profile() {
           <p className="mt-2 flex flex-wrap gap-1.5"><Badge tone={me.role === 'owner' ? 'ai' : 'neutral'}>{ROLE_LABEL[me.role]}</Badge><Badge>{me.tenant}</Badge></p>
         </div>
       </div>
-      <p className="border-t border-line bg-gray-50 px-4 py-3 text-xs text-ink-2 sm:px-6">
+      <p className="border-t-[0.5px] border-line-strong bg-surface-2 px-4 py-3 text-caption text-ink-2 sm:px-6">
         {can(me, Perm.TEAM_MANAGE)
           ? <>Tên, email và vai trò sửa ở <Link to="/team" className="font-semibold text-accent hover:underline">Nhân viên &amp; quyền</Link>.</>
           : 'Muốn đổi tên, email hay vai trò, nhờ chủ trung tâm sửa giúp.'}
@@ -78,14 +78,14 @@ function DeviceRow({ s }: { s: MySession }) {
   const d = device(s.user_agent)
   const Icon = d.phone ? Smartphone : Monitor
   return (
-    <li className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3.5 last:border-b-0 sm:px-6">
-      <span className={`grid size-10 shrink-0 place-items-center rounded-full ${s.current ? 'bg-ok-soft text-ok' : 'bg-app text-ink-2'}`}><Icon className="size-5" aria-hidden /></span>
+    <li style={{ '--inset': '72px' } as CSSProperties} className="row-sep flex flex-wrap items-center gap-3 px-4 py-3.5 sm:px-6">
+      <span className={`grid size-10 shrink-0 place-items-center rounded-full ${s.current ? 'bg-ok-soft text-ok' : 'bg-fill text-ink-2'}`}><Icon className="size-5" aria-hidden /></span>
       <div className="min-w-0 flex-1 basis-52">
-        <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">{d.label}{s.current && <Badge tone="ok">Thiết bị này</Badge>}</p>
-        <p className="text-xs text-ink-2">{s.ip ?? 'không rõ địa chỉ'} · hoạt động <Time iso={s.last_seen_at} as="when" /> · đăng nhập <Time iso={s.created_at} as="dateTime" /></p>
-        {revoke.isError && <p role="alert" className="mt-1 text-xs text-bad">{explain(revoke.error)}</p>}
+        <p className="flex flex-wrap items-center gap-2 text-body font-semibold lg:text-callout">{d.label}{s.current && <Badge tone="ok">Thiết bị này</Badge>}</p>
+        <p className="text-caption text-ink-2">{s.ip ?? 'không rõ địa chỉ'} · hoạt động <Time iso={s.last_seen_at} as="when" /> · đăng nhập <Time iso={s.created_at} as="dateTime" /></p>
+        {revoke.isError && <p role="alert" className="mt-1 text-caption text-bad">{explain(revoke.error)}</p>}
       </div>
-      {!s.current && <Button aria-label="Đăng xuất thiết bị này" busy={revoke.isPending} onClick={() => revoke.mutate(s.id)}><LogOut className="size-3.5" aria-hidden />Đăng xuất</Button>}
+      {!s.current && <Button size="sm" aria-label="Đăng xuất thiết bị này" busy={revoke.isPending} onClick={() => revoke.mutate(s.id)}><LogOut className="size-3.5" aria-hidden />Đăng xuất</Button>}
     </li>
   )
 }
@@ -99,7 +99,7 @@ function AllDevices({ items, onClose }: { items: MySession[]; onClose: () => voi
     <Modal title={`Tất cả thiết bị đang đăng nhập (${items.length})`} onClose={onClose} wide>
       <label className="relative block"><Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-3" aria-hidden />
         <input type="search" aria-label="Lọc thiết bị" placeholder="Lọc theo trình duyệt, hệ điều hành hoặc địa chỉ IP" value={term} onChange={(e) => setTerm(e.target.value)} className={`${fieldCls} pl-9`} /></label>
-      <ul aria-label="Mọi thiết bị" className="-mx-5 max-h-[60vh] overflow-y-auto border-y border-line">
+      <ul aria-label="Mọi thiết bị" className="-mx-6 max-h-[60vh] overflow-y-auto border-y-[0.5px] border-line-strong">
         {shown.map((s) => <DeviceRow key={s.id} s={s} />)}
         {shown.length === 0 && <li className="px-6 py-8 text-center text-[13px] text-ink-3">Không có thiết bị nào khớp.</li>}
       </ul>
@@ -122,7 +122,7 @@ function Devices() {
       <SHead title="Thiết bị đang đăng nhập" desc={`${items.length} thiết bị. Thấy thiết bị lạ thì đăng xuất nó rồi đổi mật khẩu.`}
         right={more && <Button onClick={() => setOpen(true)}>Xem tất cả ({items.length})</Button>} />
       <ul aria-label="Thiết bị gần đây">{items.slice(0, SHOWN).map((s) => <DeviceRow key={s.id} s={s} />)}</ul>
-      {more && <p className="border-t border-line px-4 py-2.5 text-xs text-ink-3 sm:px-6">Đang hiện {SHOWN} thiết bị dùng gần nhất. <button type="button" onClick={() => setOpen(true)} className="font-semibold text-accent hover:underline">Xem cả {items.length}</button></p>}
+      {more && <p className="border-t-[0.5px] border-line-strong px-4 py-2.5 text-caption text-ink-2 sm:px-6">Đang hiện {SHOWN} thiết bị dùng gần nhất. <button type="button" onClick={() => setOpen(true)} className="font-semibold text-accent hover:underline max-lg:py-2">Xem cả {items.length}</button></p>}
       <SFoot>
         {ask ? <span className="flex flex-wrap items-center justify-end gap-2 text-[13px] text-ink-2">Đăng xuất cả máy đang dùng?
           <Button onClick={() => setAsk(false)}>Không</Button><Button variant="dangerSolid" busy={all.isPending} onClick={() => all.mutate()}>Đăng xuất hết</Button></span>

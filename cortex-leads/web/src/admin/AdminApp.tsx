@@ -3,7 +3,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { ApiError } from '../api/client'
-import { Button, Card, ErrorBox, Loading, Notice } from '../components/ui'
+import { Button, ErrorBox, Loading, Notice } from '../components/ui'
+import { AuthFrame } from '../pages/Recovery'
 import { adminProblem, onAdminSignedOut, useAdminCode, useAdminLogin, useAdminLogout, useAdminSession } from './api'
 import { codeInput, input } from './bits'
 import { TenantPage } from './TenantPage'
@@ -27,18 +28,13 @@ function AdminLogin() {
   const expired = send.error instanceof ApiError && send.error.code === 'MFA_EXPIRED'
   const back = () => { login.reset(); send.reset(); setCode('') }
   return (
-    <div className="flex h-full items-center justify-center p-6">
-      <Card className="w-full max-w-sm p-6 sm:p-8">
-        <div className="mb-6 flex items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-lg bg-ink text-white" aria-hidden><ShieldHalf className="size-5" /></span>
-          <div><h1 className="text-xl font-bold">Quản trị Cortex</h1><p className="text-xs text-ink-2">{asked ? 'Xác thực 2 lớp' : 'Chỉ dành cho người vận hành máy chủ'}</p></div>
-        </div>
+    <AuthFrame title="Quản trị Cortex" sub={asked ? 'Xác thực 2 lớp' : 'Chỉ dành cho người vận hành máy chủ'}>
         {ranOut && !asked && <div className="mb-4"><Notice tone="warn">Phiên quản trị đã hết, vui lòng đăng nhập lại.</Notice></div>}
         {!asked ? (
           <form className="flex flex-col gap-3" onSubmit={(e: FormEvent) => { e.preventDefault(); login.mutate({ email: email.trim(), password }, { onSuccess: () => setPassword('') }) }}>
-            <label className="flex flex-col gap-1.5 text-[13px] font-semibold">Email
+            <label className="flex flex-col gap-1.5 text-[13px] font-medium text-ink-2">Email
               <input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={input} /></label>
-            <label className="flex flex-col gap-1.5 text-[13px] font-semibold">Mật khẩu
+            <label className="flex flex-col gap-1.5 text-[13px] font-medium text-ink-2">Mật khẩu
               <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={input} /></label>
             {login.isError && <p role="alert" className="text-[13px] text-bad">{adminProblem(login.error)}</p>}
             <Button variant="primary" type="submit" busy={login.isPending} disabled={!email.includes('@') || !password}>Tiếp tục</Button>
@@ -46,11 +42,11 @@ function AdminLogin() {
           </form>
         ) : (
           <form className="flex flex-col gap-3" onSubmit={(e: FormEvent) => { e.preventDefault(); send.mutate(code.trim()) }}>
-            <div className="flex items-start gap-2.5 rounded-lg bg-accent-soft px-3.5 py-3 text-[13px] text-ink-2">
+            <div className="flex items-start gap-2.5 rounded-field bg-accent-soft px-3.5 py-3 text-[13px] text-ink-2">
               <ShieldCheck className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
               <span>{spare ? 'Nhập một mã dự phòng đã in ra khi tạo tài khoản admin.' : 'Nhập mã 6 số ứng dụng xác thực đang hiện.'}</span>
             </div>
-            <label className="flex flex-col gap-1.5 text-[13px] font-semibold">{spare ? 'Mã dự phòng' : 'Mã xác thực'}
+            <label className="flex flex-col gap-1.5 text-[13px] font-medium text-ink-2">{spare ? 'Mã dự phòng' : 'Mã xác thực'}
               <input autoFocus key={spare ? 'spare' : 'app'} value={code} autoComplete="one-time-code" inputMode={spare ? 'text' : 'numeric'}
                 onChange={(e) => setCode(spare ? e.target.value : e.target.value.replace(/\D/g, '').slice(0, 6))}
                 className={spare ? `${input} font-mono` : codeInput} placeholder={spare ? 'abcde-12345' : '123456'} /></label>
@@ -64,8 +60,7 @@ function AdminLogin() {
             </div>
           </form>
         )}
-      </Card>
-    </div>
+    </AuthFrame>
   )
 }
 
@@ -87,16 +82,16 @@ function AdminShell() {
   if (!me) return <Navigate to="/admin/login" replace state={{ from: `${at.pathname}${at.search}`, expired }} />
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <header className="flex shrink-0 items-center gap-3 border-b border-line bg-ink px-4 py-3 text-white sm:px-6">
-        <Link to="/admin" className="flex min-w-0 items-center gap-2 font-bold"><ShieldHalf className="size-5 shrink-0" aria-hidden /><span className="truncate">Quản trị Cortex</span></Link>
-        <span className="ml-auto truncate text-xs text-white/70 max-sm:hidden">{me.email}</span>
-        <button type="button" onClick={() => logout.mutate()} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold hover:bg-white/10">
-          <LogOut className="size-3.5" aria-hidden />Đăng xuất</button>
+      <header className="glass z-20 mx-2 mt-2 flex h-12 shrink-0 items-center gap-2 rounded-full pr-1.5 pl-2 sm:mx-auto sm:w-[min(72rem,calc(100%-1rem))]">
+        <Link to="/admin" className="press flex min-w-0 items-center gap-2 rounded-full pr-2 font-bold"><span className="glass-tint flex size-8 shrink-0 items-center justify-center rounded-full" aria-hidden><ShieldHalf className="size-4" /></span><span className="truncate text-[15px]">Quản trị Cortex</span></Link>
+        <span className="ml-auto truncate text-footnote text-ink-2 max-sm:hidden">{me.email}</span>
+        <Button variant="ghost" size="sm" className="shrink-0 max-sm:ml-auto" onClick={() => logout.mutate()}>
+          <LogOut className="size-3.5" aria-hidden />Đăng xuất</Button>
       </header>
       {me.recovery_left !== undefined && (
-        <p role="status" className="bg-warn-soft px-4 py-2 text-[13px] text-warn sm:px-6">Bạn vừa dùng một mã dự phòng; còn {me.recovery_left} mã. Hết mã thì phải chạy <code>cli reset-admin-mfa</code> trên máy chủ.</p>
+        <p role="status" className="mx-2 mt-2 rounded-field bg-warn-soft px-4 py-2.5 text-[13px] text-warn sm:mx-auto sm:w-[min(72rem,calc(100%-1rem))]">Bạn vừa dùng một mã dự phòng; còn {me.recovery_left} mã. Hết mã thì phải chạy <code>cli reset-admin-mfa</code> trên máy chủ.</p>
       )}
-      <main className="min-h-0 flex-1 overflow-y-auto bg-app"><div className="mx-auto flex max-w-6xl flex-col gap-5 p-4 sm:p-6"><Outlet /></div></main>
+      <main className="min-h-0 flex-1 overflow-y-auto"><div className="mx-auto flex max-w-6xl flex-col gap-5 p-4 sm:p-6"><Outlet /></div></main>
     </div>
   )
 }

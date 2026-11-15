@@ -1,11 +1,11 @@
-import { ArrowLeft, Search } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { explain } from '../api/client'
 import { useAskGrading, useClassAssignments, useGrading } from '../api/hooks'
 import type { GradeItem } from '../api/types'
 import { Time } from '../components/Time'
-import { Badge, Button, Card, Empty, ErrorBox, Loading, Notice, SidePanel, Tabs } from '../components/ui'
+import { Badge, Button, Card, Empty, ErrorBox, Loading, Notice, SearchField, SidePanel, Tabs } from '../components/ui'
 import { AssignmentBody } from './Assignments'
 import { EditWork, PostingChips, WorkActions } from './ManageWork'
 import { num, SubmissionDetail, TONE } from './Grading'
@@ -31,21 +31,21 @@ export function AssignmentPage() {
   const pick = (id: string | null) => setParams(id ? { item: id } : {}, { replace: true })
   if (works.isPending) return <div className="p-4 sm:p-8"><Loading /></div>
   if (works.isError) return <div className="p-4 sm:p-8"><ErrorBox onRetry={() => works.refetch()} /></div>
-  if (!work) return <div className="flex flex-col gap-4 p-4 sm:p-8"><Link to={`/classes/${classId}?tab=assignments`} className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-accent"><ArrowLeft className="size-4" aria-hidden />Về lớp</Link><Notice tone="warn">Không có bài tập này.</Notice></div>
+  if (!work) return <div className="flex flex-col gap-4 p-4 sm:p-8"><Link to={`/classes/${classId}?tab=assignments`} className="press inline-flex min-h-8 items-center gap-1.5 self-start rounded-full px-1 text-[14px] font-semibold text-accent max-lg:min-h-11"><ArrowLeft className="size-4" aria-hidden />Về lớp</Link><Notice tone="warn">Không có bài tập này.</Notice></div>
   const counts = q.data?.counts ?? work.counts
   const needle = term.trim().toLowerCase()
   const items = (q.data?.items ?? []).filter((i) => (tab !== 'other' || OTHER.includes(i.status)) && (!needle || i.student.toLowerCase().includes(needle)))
   const mode = works.data.class.grading_mode
   return (
-    <div className="flex h-full flex-col gap-5 overflow-y-auto p-4 sm:p-6 lg:px-10 lg:py-7 [&>*]:shrink-0">
-      <nav aria-label="Vị trí" className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
-        <ArrowLeft className="size-3.5 text-ink-2" aria-hidden /><Link to="/classes" className="font-medium whitespace-nowrap text-ink-2 hover:text-accent">Lớp học</Link><span className="text-ink-3">/</span>
-        <Link to={`/classes/${classId}?tab=assignments`} className="font-medium text-ink-2 hover:text-accent">{works.data.class.name}</Link><span className="text-ink-3">/</span><b>{work.title}</b>
+    <div className="animate-page-in flex h-full flex-col gap-5 overflow-y-auto p-4 sm:p-6 lg:px-10 lg:py-7 [&>*]:shrink-0">
+      <nav aria-label="Vị trí" className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-footnote">
+        <ArrowLeft className="size-3.5 text-accent" aria-hidden /><Link to="/classes" className="font-medium whitespace-nowrap text-accent hover:text-accent-hover">Lớp học</Link><span className="text-ink-3">/</span>
+        <Link to={`/classes/${classId}?tab=assignments`} className="font-medium text-accent hover:text-accent-hover">{works.data.class.name}</Link><span className="text-ink-3">/</span><b className="font-semibold text-ink-2">{work.title}</b>
       </nav>
       <header className="flex flex-col gap-3">
         <div className="flex flex-wrap items-start gap-3">
           <div className="min-w-0 flex-1">
-            <h1 className="text-2xl leading-tight font-bold">{work.title}</h1>
+            <h1 className="text-title-sm [overflow-wrap:anywhere] sm:text-title">{work.title}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               <Badge tone={work.ours ? 'ok' : 'neutral'}>{work.ours ? 'Cortex tạo · ghi điểm được' : 'Tạo trên Classroom · chỉ gợi ý điểm'}</Badge>
               {work.max_points !== null && <Badge>{num(work.max_points)} điểm</Badge>}
@@ -54,7 +54,7 @@ export function AssignmentPage() {
             </div>
             {work.ours && <div className="mt-1.5"><PostingChips a={work} /></div>}
           </div>
-          {work.counts.pending > 0 && <Button variant="primary" busy={ask.all.isPending} onClick={() => ask.all.mutate(work.id)}>Chấm bằng AI cả {work.counts.pending} bài</Button>}
+          {work.counts.pending > 0 && <Button variant="primary" className="max-sm:w-full" busy={ask.all.isPending} onClick={() => ask.all.mutate(work.id)}>Chấm bằng AI cả {work.counts.pending} bài</Button>}
         </div>
         {work.ours && !editing && <WorkActions key={`${work.posting}-${work.scheduled}-${work.title}`} a={work} onEdit={() => setEditing(true)} />}
       </header>
@@ -65,11 +65,10 @@ export function AssignmentPage() {
       {!work.gradable && <Notice tone="warn">Bài tập này chưa có thang điểm nên AI không chấm. Nhờ chủ nhập thang điểm.</Notice>}
       {!editing && <>
       <Tabs value={part} onChange={setPart} tabs={[{ id: 'brief', label: 'Đề bài' }, { id: 'students', label: 'Học sinh', count: work.submissions }]} />
-      {part === 'brief' ? <Card className="max-w-3xl p-5"><AssignmentBody a={work} /></Card> : (
+      {part === 'brief' ? <Card className="max-w-3xl p-4 sm:p-5"><AssignmentBody a={work} /></Card> : (
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-3">
-            <label className="relative block w-full max-w-xs"><Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-3" aria-hidden />
-              <input type="search" aria-label="Tìm học sinh" value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Tìm học sinh" className="w-full rounded-lg border border-line bg-surface py-2 pr-3 pl-9 text-[13px]" /></label>
+            <SearchField label="Tìm học sinh" value={term} onChange={setTerm} className="w-full max-w-xs" />
             <Tabs value={tab} onChange={(t) => { setTab(t); pick(null) }} tabs={[
               { id: 'proposed', label: 'Chờ duyệt', count: counts.proposed }, { id: 'pending', label: 'Chờ bấm chấm', count: counts.pending },
               { id: 'approved', label: 'Đã duyệt', count: counts.approved }, { id: 'other', label: 'Bỏ qua và lỗi', count: counts.skipped + counts.failed + counts.waiting + counts.rejected },
@@ -80,13 +79,13 @@ export function AssignmentPage() {
           <div className="flex min-w-0 flex-col gap-3">
             {items.length === 0 && <Card><Empty>{needle ? `Không có học sinh nào khớp «${term.trim()}».` : tab === 'proposed' ? 'Không có bài nào chờ duyệt. Bài nộp mới sẽ hiện ở đây khi AI đã đề xuất điểm.' : 'Không có mục nào.'}</Empty></Card>}
             {items.map((i: GradeItem) => (
-              <button key={i.id} onClick={() => pick(i.id)} aria-pressed={picked === i.id} className={`flex flex-col gap-1.5 rounded-xl border bg-surface p-4 text-left ${picked === i.id ? 'border-accent' : 'border-line'}`}>
-                <div className="flex items-center gap-2"><b className="min-w-0 flex-1 truncate text-sm">{i.student}</b>{i.total !== null && i.max_points !== null && <span className="text-sm font-bold">{num(i.total)}/{num(i.max_points)}</span>}<Badge tone={TONE[i.status]}>{i.status_label}</Badge></div>
-                <p className="flex flex-wrap items-center gap-1.5 text-xs text-ink-2"><Time iso={i.created_at} as="when" />
+              <button key={i.id} onClick={() => pick(i.id)} aria-pressed={picked === i.id} className={`card press-soft flex flex-col gap-1.5 p-4 text-left transition-shadow ${picked === i.id ? 'shadow-[inset_0_0_0_2px_var(--color-accent)]' : ''}`}>
+                <div className="flex items-center gap-2"><b className="min-w-0 flex-1 truncate text-body">{i.student}</b>{i.total !== null && i.max_points !== null && <span className="text-body font-bold">{num(i.total)}/{num(i.max_points)}</span>}<Badge tone={TONE[i.status]}>{i.status_label}</Badge></div>
+                <p className="flex flex-wrap items-center gap-1.5 text-footnote text-ink-2"><Time iso={i.created_at} as="when" />
                   {i.flags.length > 0 && <Badge tone="bad">Bài có câu xin điểm</Badge>}{i.problems > 0 && <Badge tone="warn">{i.problems} lưu ý</Badge>}{i.reason && <span className="text-bad">{i.reason}</span>}</p>
               </button>))}
           </div>
-          <SidePanel at="lg" label="Bài nộp" open={!!picked} onClose={() => pick(null)} className="rounded-xl border border-line lg:self-start"><div className="p-5 max-lg:pt-0">{picked ? <SubmissionDetail key={picked} id={picked} /> : <Empty>Chọn một bài nộp để xem và duyệt điểm.</Empty>}</div></SidePanel>
+          <SidePanel at="lg" label="Bài nộp" open={!!picked} onClose={() => pick(null)} className="lg:self-start"><div className="p-5 max-lg:pt-0">{picked ? <SubmissionDetail key={picked} id={picked} /> : <Empty>Chọn một bài nộp để xem và duyệt điểm.</Empty>}</div></SidePanel>
         </div>)}
         </div>)}
       </>}

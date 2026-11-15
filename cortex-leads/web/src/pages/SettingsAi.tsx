@@ -43,7 +43,7 @@ function Chips({ items, tone, none }: { items: string[]; tone: 'bad' | 'warn'; n
   return (
     <p className="flex flex-wrap gap-1.5">
       {shown.map((x) => <Badge key={x} tone={tone}>{x}</Badge>)}
-      {items.length > SHOWN && <button type="button" onClick={() => setAll(!all)} className="rounded-full bg-app px-2.5 py-[3px] text-xs font-medium text-ink-2 hover:text-ink">{all ? 'Thu gọn' : `+ ${items.length - SHOWN} cụm khác`}</button>}
+      {items.length > SHOWN && <button type="button" onClick={() => setAll(!all)} className="press inline-flex h-6 items-center rounded-full bg-fill px-2.5 text-[12px] font-semibold text-ink-2 hover:bg-fill-2 hover:text-ink">{all ? 'Thu gọn' : `+ ${items.length - SHOWN} cụm khác`}</button>}
     </p>
   )
 }
@@ -57,12 +57,12 @@ function SandboxCard({ sb }: { sb: Box }) {
       <SHead title={sb.title} right={<><Badge tone={sb.status === 'paused' ? 'bad' : 'ok'}>{sb.status === 'paused' ? 'Đang tạm dừng' : 'Đang chạy'}</Badge>
         <Link to={`/sandboxes/${sb.id}`} className="text-[13px] font-semibold text-accent hover:underline">Chi tiết →</Link></>} />
       <SRow label="Chế độ gửi tin" desc="Quyết định ai bấm gửi cho khách.">
-        <div role="radiogroup" aria-label="Chế độ gửi tin" className="inline-flex w-fit gap-0.5 rounded-[10px] bg-app p-[3px]">
+        <div role="radiogroup" aria-label="Chế độ gửi tin" className="inline-flex w-fit gap-0.5 rounded-full bg-fill p-1">
           <Button aria-pressed={!auto} variant={auto ? 'ghost' : 'segOn'} busy={mode.isPending} onClick={() => auto && mode.mutate('manual')}>Duyệt tay</Button>
           <Button aria-pressed={auto} variant={auto ? 'segOn' : 'ghost'} busy={mode.isPending} onClick={() => auto || setAsk(true)}>Tự gửi</Button>
         </div>
         {ask && (
-          <div role="group" aria-label="Xác nhận bật tự gửi" className="flex flex-col gap-2 rounded-[10px] bg-warn-soft p-4">
+          <div role="group" aria-label="Xác nhận bật tự gửi" className="flex flex-col gap-2 rounded-field bg-warn-soft p-4">
             <p className="text-[13px] font-semibold text-warn">Bật tự gửi cho «{sb.title}»?</p>
             <p className="text-xs text-ink-2">Từ giờ, khi khách nhắn, các kỹ năng được phép tự gửi có thể trả lời khách ngay mà không ai duyệt. Bạn tắt lại bất cứ lúc nào ở đây, hoặc bấm Dừng khẩn cấp ở cuối trang.</p>
             <div className="flex gap-2"><Button variant="primary" busy={mode.isPending} onClick={() => mode.mutate('auto', { onSettled: () => setAsk(false) })}>Bật tự gửi</Button><Button onClick={() => setAsk(false)}>Không</Button></div>
@@ -114,18 +114,18 @@ export function SettingsAi() {
   return (
     <>
       <SCard>
-        <div className="flex items-center gap-3.5 px-6 py-[18px]">
+        <div className="flex items-center gap-3.5 px-4 py-4 sm:px-6">
           <span className={`grid size-9 shrink-0 place-items-center rounded-full ${paused ? 'bg-bad-soft' : 'bg-ok-soft'}`}><span className={`size-2.5 rounded-full ${paused ? 'bg-bad' : 'bg-ok'}`} aria-hidden /></span>
           <div className="min-w-0"><b className={`block text-base ${paused ? 'text-bad' : 'text-ok'}`}>{paused ? 'AI đang tạm dừng' : 'AI đang chạy'}</b>
             <span className="text-[13px] text-ink-2">AI chỉ soạn nháp. Mọi con số phải trùng bảng giá, và mọi tin gửi đi đều qua cùng một đường kiểm.</span></div>
         </div>
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 bg-ai-soft px-6 py-3 text-[13px] text-ink-2"><Bot className="size-4 shrink-0 text-ai" aria-hidden />Khách luôn được báo đây là AI: <b className="font-semibold text-ai">{q.data.disclosure}</b>
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 bg-ai-soft px-4 py-3 text-[13px] text-ink-2 sm:px-6"><Bot className="size-4 shrink-0 text-ai" aria-hidden />Khách luôn được báo đây là AI: <b className="font-semibold text-ai">{q.data.disclosure}</b>
           <span>· đổi tên ở <Link to="/settings?tab=business" className="font-semibold text-accent hover:underline">Doanh nghiệp</Link></span></p>
       </SCard>
-      <SCard className={paused ? 'border-bad' : 'border-red-200'}>
-        <div className="flex flex-wrap items-center gap-6 px-6 py-[18px]">
+      <SCard className={paused ? 'ring-1 ring-bad' : undefined}>
+        <div className="flex flex-wrap items-center gap-6 px-4 py-4 sm:px-6">
           <span className="min-w-0 flex-1 basis-64"><b className="flex items-center gap-2 text-[15px] text-bad"><OctagonAlert className="size-4" aria-hidden />Dừng khẩn cấp</b>
-            <span className="mt-1 block text-[13px] text-ink-2">{paused ? 'AI đang dừng ở mọi việc. Không tin nào được gửi cho khách từ đây; nhân viên trả lời trực tiếp trên kênh.' : 'Dừng AI ngay ở mọi việc. Tin đang chờ gửi bị huỷ; nhân viên trả lời khách trực tiếp trên kênh.'}</span></span>
+            <span className="mt-1 block text-footnote text-ink-2">{paused ? 'AI đang dừng ở mọi việc. Không tin nào được gửi cho khách từ đây; nhân viên trả lời trực tiếp trên kênh.' : 'Dừng AI ngay ở mọi việc. Tin đang chờ gửi bị huỷ; nhân viên trả lời khách trực tiếp trên kênh.'}</span></span>
           {paused
             ? <Button variant="primary" busy={kill.isPending} onClick={() => kill.mutate(false, { onSuccess: () => q.refetch() })}>Cho AI chạy lại</Button>
             : <Button variant="dangerSolid" onClick={() => { kill.reset(); setAsking(true) }}>Dừng AI</Button>}

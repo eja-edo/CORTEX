@@ -4,9 +4,9 @@ import { Link } from 'react-router-dom'
 import { explain } from '../api/client'
 import { useDeleteClass, useDeleteLesson, useEditClass, useGoogle, useGoogleCourses, useGoogleFolders, useRelinkClass } from '../api/hooks'
 import type { ClassItem, GradingMode, RecapMode } from '../api/types'
-import { Button, Loading, Menu, Modal } from '../components/ui'
+import { Button, fieldCls, Loading, Menu, Modal } from '../components/ui'
 
-const input = 'w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm font-normal'
+const input = fieldCls
 
 export interface Post { account: string; id: string; name: string }
 const noPost: Post = { account: '', id: '', name: '' }
@@ -20,9 +20,9 @@ function ClassroomPicker({ value, onChange }: { value: Post; onChange: (p: Post)
   const courses = useGoogleCourses(account, !!account)
   if (g.isPending) return <Loading />
   return (
-    <fieldset className="flex flex-col gap-1.5 text-[13px]"><legend className="mb-1 font-semibold">Đăng tổng kết lên Google Classroom</legend>
+    <fieldset className="flex flex-col gap-2 text-footnote"><legend className="mb-1.5 text-footnote font-semibold text-ink-2">Đăng tổng kết lên Google Classroom</legend>
       {accounts.length === 0 ? (
-        <p className="text-xs text-ink-3">Chưa có tài khoản Google nào được cấp quyền đăng lên Classroom. <Link to="/settings" className="font-semibold text-accent underline">Kết nối tài khoản Google</Link> và tick «Đăng tổng kết buổi học lên Classroom».</p>
+        <p className="text-caption text-ink-2">Chưa có tài khoản Google nào được cấp quyền đăng lên Classroom. <Link to="/settings" className="font-semibold text-accent underline">Kết nối tài khoản Google</Link> và tick «Đăng tổng kết buổi học lên Classroom».</p>
       ) : (
         <>
           {accounts.length > 1 && <select aria-label="Tài khoản đăng" className={input} value={account} onChange={(e) => onChange({ ...noPost, account: e.target.value })}>{accounts.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}</select>}
@@ -53,18 +53,18 @@ export function RelinkDialog({ c, onClose }: { c: ClassItem; onClose: () => void
   return (
     <Modal title={`Nối lại lớp «${c.name}» với Google`} onClose={onClose} wide>
       {g.isPending ? <Loading /> : !accounts.length
-        ? <p className="text-[13px] text-ink-2">Chưa có tài khoản Google nào cấp quyền Drive. Vào <Link to="/settings" className="font-semibold text-accent underline">Cài đặt → Kết nối Google</Link> để kết nối, rồi quay lại đây.</p>
+        ? <p className="text-footnote text-ink-2">Chưa có tài khoản Google nào cấp quyền Drive. Vào <Link to="/settings" className="font-semibold text-accent underline">Cài đặt → Kết nối Google</Link> để kết nối, rồi quay lại đây.</p>
         : <>
-          <p className="text-[13px] text-ink-2">Các buổi học, tổng kết và webhook của lớp được giữ nguyên. Chọn tài khoản và thư mục Drive mới để lớp chạy lại.</p>
-          <label className="flex flex-col gap-1.5 text-[13px] font-semibold">Tài khoản Google<select className={input} value={acct?.id} onChange={(e) => setAccount(e.target.value)}>{accounts.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}</select></label>
-          <fieldset className="flex flex-col gap-1.5 text-[13px]"><legend className="mb-1 font-semibold">Thư mục lưu bản ghi</legend>
+          <p className="text-footnote text-ink-2">Các buổi học, tổng kết và webhook của lớp được giữ nguyên. Chọn tài khoản và thư mục Drive mới để lớp chạy lại.</p>
+          <label className="flex flex-col gap-1.5 text-footnote font-medium text-ink-2">Tài khoản Google<select className={input} value={acct?.id} onChange={(e) => setAccount(e.target.value)}>{accounts.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}</select></label>
+          <fieldset className="flex flex-col gap-2 text-footnote"><legend className="mb-1.5 text-footnote font-semibold text-ink-2">Thư mục lưu bản ghi</legend>
             <label className="flex items-center gap-2"><input type="radio" name="relink-mode" checked={kind === 'new'} disabled={!acct?.can.drive} onChange={() => setMode('new')} />Tạo thư mục mới trong Drive (tải lên được)</label>
             <label className="flex items-center gap-2"><input type="radio" name="relink-mode" checked={kind === 'existing'} disabled={!acct?.can.drive_read} onChange={() => setMode('existing')} />Dùng thư mục có sẵn (chỉ đọc)</label>
             {kind === 'existing' && (folders.isPending ? <Loading /> : folders.isError ? <p role="alert" className="text-bad">{explain(folders.error)}</p>
               : <select aria-label="Thư mục có sẵn" className={input} value={folder} onChange={(e) => setFolder(e.target.value)}><option value="">Chọn thư mục…</option>{folders.data.items.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select>)}
           </fieldset>
           {relink.isError && <p role="alert" className="text-xs text-bad">{explain(relink.error)}</p>}
-          <div className="flex justify-end gap-2"><Button onClick={onClose}>Hủy</Button>
+          <div className="flex justify-end gap-2 max-sm:flex-col-reverse max-sm:[&>*]:w-full"><Button onClick={onClose}>Hủy</Button>
             <Button variant="primary" busy={relink.isPending} disabled={!acct || (kind === 'existing' && !folder)} onClick={() => relink.mutate({ id: c.id, account_id: acct!.id, folder: kind === 'new' ? 'new' : folder }, { onSuccess: onClose })}>Nối lại</Button></div>
         </>}
     </Modal>
@@ -85,19 +85,19 @@ const GRADING_MODES: Record<GradingMode, [string, string]> = {
 function PolicyRow<T extends string>({ title, options, choices, value, onChange, note, disabled }: { title: string; options: Record<T, [string, string]>; choices?: T[]; value: T; onChange: (v: T) => void; note?: string; disabled?: string }) {
   const [open, setOpen] = useState(false)
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-line px-3 py-2.5 text-[13px]">
-      <div className="min-w-0 flex-1"><b className="block">{title}</b><span className="block truncate text-xs text-ink-2">{disabled ?? options[value][0]}</span></div>
+    <div className="flex items-center gap-3 rounded-field bg-surface-2 px-4 py-3 text-footnote">
+      <div className="min-w-0 flex-1"><b className="block">{title}</b><span className="block truncate text-caption text-ink-2">{disabled ?? options[value][0]}</span></div>
       <Button type="button" disabled={!!disabled} onClick={() => setOpen(true)} aria-label={`Đổi cách ${title.toLowerCase()}`}>Đổi</Button>
       {open && (
         <Modal title={title} onClose={() => setOpen(false)}>
           <div role="radiogroup" aria-label={title} className="flex flex-col gap-2">
             {(choices ?? (Object.keys(options) as T[])).map((k) => (
-              <label key={k} className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-line p-3 text-[13px] has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
+              <label key={k} className="flex cursor-pointer items-start gap-2.5 rounded-field bg-fill p-3.5 text-footnote ring-1 ring-transparent transition-colors has-[:checked]:bg-accent-soft has-[:checked]:ring-accent">
                 <input type="radio" name={title} checked={value === k} onChange={() => { onChange(k); setOpen(false) }} className="mt-0.5" />
-                <span><b className="block">{options[k][0]}</b><span className="text-xs text-ink-2">{options[k][1]}</span></span>
+                <span><b className="block">{options[k][0]}</b><span className="text-caption text-ink-2">{options[k][1]}</span></span>
               </label>))}
           </div>
-          {note && <p className="text-xs text-ink-3">{note}</p>}
+          {note && <p className="text-caption text-ink-2">{note}</p>}
         </Modal>)}
     </div>
   )
@@ -118,18 +118,18 @@ function EditClassDialog({ c, onClose, teacher }: { c: ClassItem; onClose: () =>
     ...(recap !== c.policy.recap_mode ? { recap_mode: recap } : {}), ...(grading !== c.policy.grading_mode ? { grading_mode: grading } : {}) }, { onSuccess: onClose })
   return (
     <Modal title="Sửa lớp" onClose={onClose}>
-      <label className="flex flex-col gap-1.5 text-[13px] font-semibold">Tên lớp<input className={input} value={name} onChange={(e) => setName(e.target.value)} /></label>
+      <label className="flex flex-col gap-1.5 text-footnote font-medium text-ink-2">Tên lớp<input className={input} value={name} onChange={(e) => setName(e.target.value)} /></label>
       {!teacher && <ClassroomPicker value={post} onChange={setPost} />}
-      {!teacher && <label className="flex flex-col gap-1.5 text-[13px] font-semibold">Webhook mới (tuỳ chọn)
+      {!teacher && <label className="flex flex-col gap-1.5 text-footnote font-medium text-ink-2">Webhook mới (tuỳ chọn)
         <input className={input} value={hook} onChange={(e) => setHook(e.target.value)} placeholder={c.has_webhook ? 'Dán địa chỉ mới để thay' : 'https://webhook.mezon.ai/...'} autoComplete="off" />
-        <span className="text-xs font-normal text-ink-3">{c.has_webhook ? `Đang gửi tới ${c.webhook}. Địa chỉ là bí mật nên chỉ hiện tên máy chủ.` : 'Bỏ trống thì tổng kết đi theo kênh chung của sandbox.'}</span></label>}
-      <fieldset className="flex flex-col gap-2"><legend className="mb-1.5 text-[13px] font-semibold">Tự động hóa của lớp</legend>
+        <span className="text-caption font-normal text-ink-2">{c.has_webhook ? `Đang gửi tới ${c.webhook}. Địa chỉ là bí mật nên chỉ hiện tên máy chủ.` : 'Bỏ trống thì tổng kết đi theo kênh chung của sandbox.'}</span></label>}
+      <fieldset className="flex flex-col gap-2"><legend className="mb-1.5 text-footnote font-semibold text-ink-2">Tự động hóa của lớp</legend>
         <PolicyRow title="Tổng kết bài giảng" options={RECAP_MODES} value={recap} onChange={setRecap} disabled={c.sandbox_id ? undefined : 'Lớp này không tổng kết bài giảng'} />
         <PolicyRow title="Chấm bài tập" options={GRADING_MODES} choices={teacher ? ['manual', 'review'] : undefined} value={grading} onChange={setGrading} disabled={c.can_grade ? undefined : 'Chưa nối khoá học Classroom để chấm bài'}
           note="Điểm được ghi lên Classroom. Nhận xét của AI chỉ lưu ở Cortex để giáo viên xem, học sinh không nhận được nhận xét qua Classroom." />
       </fieldset>
       {edit.isError && <p role="alert" className="text-xs text-bad">{explain(edit.error)}</p>}
-      <div className="flex flex-wrap justify-end gap-2">
+      <div className="flex flex-wrap justify-end gap-2 max-sm:flex-col-reverse max-sm:[&>*]:w-full">
         {c.has_webhook && !teacher && <Button variant="danger" busy={edit.isPending} onClick={() => edit.mutate({ id: c.id, webhook_url: null }, { onSuccess: onClose })}>Bỏ webhook riêng</Button>}
         <Button onClick={onClose}>Hủy</Button>
         <Button variant="primary" busy={edit.isPending} disabled={name.trim().length < 2} onClick={save}>Lưu</Button>
@@ -142,9 +142,9 @@ function EditClassDialog({ c, onClose, teacher }: { c: ClassItem; onClose: () =>
 export function ConfirmDialog({ title, question, busy, error, onConfirm, onClose }: { title: string; question: string; busy?: boolean; error?: string | null; onConfirm: () => void; onClose: () => void }) {
   return (
     <Modal title={title} onClose={onClose}>
-      <p className="text-[13px] leading-relaxed text-ink-2">{question}</p>
+      <p className="text-footnote leading-relaxed text-ink-2">{question}</p>
       {error && <p role="alert" className="text-xs text-bad">{error}</p>}
-      <div className="flex justify-end gap-2"><Button onClick={onClose}>Hủy</Button><Button variant="dangerSolid" busy={busy} onClick={onConfirm}>Xác nhận xóa</Button></div>
+      <div className="flex justify-end gap-2 max-sm:flex-col-reverse max-sm:[&>*]:w-full"><Button onClick={onClose}>Hủy</Button><Button variant="dangerSolid" busy={busy} onClick={onConfirm}>Xác nhận xóa</Button></div>
     </Modal>
   )
 }
@@ -171,7 +171,7 @@ export function TeacherClassEdit({ c, header }: { c: ClassItem; header?: boolean
     <>
       {header
         ? <Button onClick={() => setOpen(true)}><Pencil className="size-3.5" aria-hidden />Sửa</Button>
-        : <button type="button" aria-label="Sửa" title="Sửa lớp" onClick={() => setOpen(true)} className="grid size-8 place-items-center rounded-lg text-ink-2 hover:bg-app"><Pencil className="size-4" aria-hidden /></button>}
+        : <Button size="icon" variant="ghost" aria-label="Sửa" title="Sửa lớp" onClick={() => setOpen(true)} className="text-ink-2"><Pencil className="size-4" aria-hidden /></Button>}
       {open && <EditClassDialog c={c} teacher onClose={() => setOpen(false)} />}
     </>
   )
@@ -186,7 +186,7 @@ export function ClassActions({ c, header, onDeleted }: { c: ClassItem; header?: 
     <div className="flex items-center gap-1">
       {header
         ? <Button onClick={() => setDialog('edit')}><Pencil className="size-3.5" aria-hidden />Sửa</Button>
-        : <button type="button" aria-label="Sửa" title="Sửa lớp" onClick={() => setDialog('edit')} className="grid size-8 place-items-center rounded-lg text-ink-2 hover:bg-app"><Pencil className="size-4" aria-hidden /></button>}
+        : <Button size="icon" variant="ghost" aria-label="Sửa" title="Sửa lớp" onClick={() => setDialog('edit')} className="text-ink-2"><Pencil className="size-4" aria-hidden /></Button>}
       <Menu label="Thêm thao tác" items={[
         { label: 'Sửa lớp', icon: <Pencil className="size-4" aria-hidden />, onClick: () => setDialog('edit') },
         { label: c.active ? 'Tắt lớp' : 'Bật lại lớp', icon: <Power className="size-4" aria-hidden />, onClick: () => edit.mutate({ id: c.id, active: !c.active }) },

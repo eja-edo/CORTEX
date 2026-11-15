@@ -1,61 +1,314 @@
 @import "tailwindcss";
 
-/* Design tokens from pencil/untitled.pen */
+/* iOS 26 Liquid Glass: tokens and utilities. Source of truth for the numbers: .claude/skills/ios26-liquid-glass/references/tokens.css */
+
 @theme {
-  /* Same stack as GitHub: each OS's own UI font, Noto Sans on Linux (full Vietnamese). Nothing to download. */
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
-  --color-app: #f4f5f8;
-  --color-surface: #ffffff;
-  --color-line: #e4e7ec;
-  --color-ink: #101828;
-  --color-ink-2: #475467;
-  --color-ink-3: #98a2b3;
-  --color-accent: #4f46e5;
-  --color-accent-soft: #eef0ff;
-  --color-ok: #067647;
-  --color-ok-soft: #e7f8ef;
-  --color-warn: #b54708;
-  --color-warn-soft: #fef0dc;
-  --color-bad: #b42318;
-  --color-bad-soft: #fdecea;
-  --color-ai: #6941c6;
-  --color-ai-soft: #f4eeff;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+
+  /* ---- Colour (light). Dark values are below, under prefers-color-scheme. ---- */
+  --color-app: #f2f2f7;            /* systemGroupedBackground */
+  --color-surface: #ffffff;        /* card / content layer */
+  --color-surface-2: #f9f9fb;      /* a raised row inside a card, footer of a card */
+  --color-line: rgb(60 60 67 / 0.14);     /* separator, hairline */
+  --color-line-strong: rgb(60 60 67 / 0.29);
+  --color-fill: rgb(120 120 128 / 0.12);  /* secondary button, track, field */
+  --color-fill-2: rgb(120 120 128 / 0.2); /* hover / pressed on fill */
+  --color-ink: #0b0b0f;
+  --color-ink-2: rgb(60 60 67 / 0.78);    /* still ≥ 4.5:1 on white */
+  --color-ink-3: rgb(60 60 67 / 0.5);     /* only for non-essential text */
+  --color-accent: #5a4ff0;          /* Cortex indigo, tuned toward iOS 26 indigo #6155F5 */
+  --color-accent-hover: #4a3fe0;
+  --color-accent-soft: rgb(90 79 240 / 0.1);
+  --color-ok: #1f9d4c;   --color-ok-soft: rgb(52 199 89 / 0.14);
+  --color-warn: #c25e00; --color-warn-soft: rgb(255 141 40 / 0.16);
+  --color-bad: #e5262c;  --color-bad-soft: rgb(255 56 60 / 0.12);
+  --color-ai: #9b30c9;   --color-ai-soft: rgb(203 48 224 / 0.1);
+  --color-scrim: rgb(0 0 0 / 0.28);       /* behind a sheet */
+
+  /* ---- Radius: fixed, concentric, capsule ---- */
+  --radius-field: 12px;
+  --radius-menu: 18px;
+  --radius-card: 20px;
+  --radius-pane: 24px;   /* floating sidebar / panel */
+  --radius-sheet: 28px;
+
+  /* ---- Type scale (web-sized iOS scale) ---- */
+  --text-title: 28px;      --text-title--line-height: 1.15; --text-title--letter-spacing: -0.022em; --text-title--font-weight: 700;
+  --text-title-sm: 24px;   --text-title-sm--line-height: 1.2; --text-title-sm--letter-spacing: -0.02em; --text-title-sm--font-weight: 700;
+  --text-headline: 17px;   --text-headline--line-height: 1.3; --text-headline--letter-spacing: -0.01em; --text-headline--font-weight: 600;
+  --text-body: 15px;       --text-body--line-height: 1.45;
+  --text-callout: 14px;    --text-callout--line-height: 1.45;
+  --text-footnote: 13px;   --text-footnote--line-height: 1.4;
+  --text-caption: 12px;    --text-caption--line-height: 1.35;
+
+  /* ---- Motion: springs as linear(), generated from a damped-spring equation (response, damping) ---- */
+  /* smooth  (0.50s, 1.00): no overshoot. Overlays, pages, sheets. */
+  --ease-smooth: linear(0, 0.0239, 0.0821, 0.1591, 0.2444, 0.331, 0.4147, 0.4928, 0.564, 0.6277, 0.6839, 0.7329, 0.7753, 0.8117, 0.8427, 0.8691, 0.8913, 0.9099, 0.9255, 0.9386, 0.9494, 0.9584, 0.9659, 0.972, 0.9771, 0.9813, 0.9847, 0.9876, 0.9899, 0.9917, 0.9933, 0.9945, 0.9956, 0.9964, 0.9971, 0.9976, 0.9981, 0.9985, 0.9988, 1);
+  /* snappy  (0.35s, 0.85): tiny overshoot. Default for UI: menus, popovers, toggles of state. */
+  --ease-snappy: linear(0, 0.0221, 0.0779, 0.1544, 0.2419, 0.3331, 0.4232, 0.5088, 0.5877, 0.6587, 0.7214, 0.7759, 0.8224, 0.8616, 0.8941, 0.9207, 0.9422, 0.9593, 0.9726, 0.9829, 0.9906, 0.9963, 1.0003, 1.0031, 1.0048, 1.0058, 1.0062, 1.0063, 1.006, 1.0056, 1.0051, 1.0045, 1.004, 1.0034, 1.0029, 1.0024, 1.002, 1.0016, 1.0013, 1);
+  /* bouncy  (0.50s, 0.70): visible bounce. Segmented pill, switch knob, toast, success. */
+  --ease-bouncy: linear(0, 0.0307, 0.1078, 0.2127, 0.3307, 0.451, 0.5658, 0.6703, 0.7616, 0.8385, 0.901, 0.9499, 0.9866, 1.0128, 1.0301, 1.0404, 1.0452, 1.0458, 1.0437, 1.0396, 1.0346, 1.0291, 1.0236, 1.0184, 1.0138, 1.0098, 1.0065, 1.0038, 1.0017, 1.0002, 0.9991, 0.9984, 0.9981, 0.9979, 0.9979, 0.998, 0.9982, 0.9985, 0.9987, 1);
+  /* press   (0.25s, 0.60): the release of a pressed control. */
+  --ease-press: linear(0, 0.0305, 0.1089, 0.2178, 0.3428, 0.4723, 0.5976, 0.7126, 0.8133, 0.8979, 0.9656, 1.0172, 1.0539, 1.0777, 1.0906, 1.0948, 1.0923, 1.0852, 1.0751, 1.0633, 1.051, 1.0391, 1.0281, 1.0184, 1.0103, 1.0037, 0.9987, 0.9951, 0.9928, 0.9915, 0.991, 0.9912, 0.9919, 0.9928, 0.9939, 0.9951, 0.9962, 0.9973, 0.9982, 1);
+  --ease-out-quick: cubic-bezier(0.2, 0.8, 0.2, 1);   /* exits and fades only */
+
+  /* ---- Animations (use as animate-page-in, animate-pop-in, …) ---- */
+  --animate-page-in: page-in 460ms var(--ease-smooth) backwards; /* backwards, not both: a held `translate` would trap position:fixed children (dialogs) inside the page */
+  --animate-pop-in: pop-in 380ms var(--ease-snappy) both;
+  --animate-sheet-in: sheet-in 520ms var(--ease-smooth) both;
+  --animate-dialog-in: dialog-in 440ms var(--ease-bouncy) both;
+  --animate-scrim-in: fade-in 260ms var(--ease-out-quick) both;
+  --animate-toast-in: toast-in 560ms var(--ease-bouncy) both;
+  --animate-rise-in: rise-in 420ms var(--ease-smooth) backwards;
+  --animate-sheet-x: sheet-x 520ms var(--ease-smooth) backwards;
+
+  @keyframes page-in   { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
+  @keyframes rise-in   { from { opacity: 0; translate: 0 8px; scale: 0.99; } to { opacity: 1; translate: 0 0; scale: 1; } }
+  @keyframes pop-in    { from { opacity: 0; scale: 0.6; filter: blur(6px); } to { opacity: 1; scale: 1; filter: blur(0); } }
+  @keyframes dialog-in { from { opacity: 0; scale: 0.94; translate: 0 8px; } to { opacity: 1; scale: 1; translate: 0 0; } }
+  @keyframes sheet-in  { from { translate: 0 100%; } to { translate: 0 0; } }
+  @keyframes sheet-x   { from { translate: 100% 0; } to { translate: 0 0; } }
+  @keyframes fade-in   { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes toast-in  { from { opacity: 0; translate: 0 -120%; scale: 0.9; } to { opacity: 1; translate: 0 0; scale: 1; } }
+}
+
+/* Durations that go with each spring (the time it takes to settle). Use as duration-(--dur-snappy). */
+:root {
+  --dur-smooth: 520ms;
+  --dur-snappy: 420ms;
+  --dur-bouncy: 600ms;
+  --dur-press: 400ms;
+  --dur-hover: 160ms;
+
+  /* Glass recipe. Alphas lean OPAQUE: this is a work app, legibility first (iOS 26.1 added "Tinted" for the same reason). */
+  --glass-bg: rgb(255 255 255 / 0.72);
+  --glass-bg-strong: rgb(255 255 255 / 0.86);
+  --glass-bg-clear: rgb(255 255 255 / 0.4);
+  --glass-blur: 22px;
+  --glass-sat: 185%;
+  --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.7), inset 0 0 0 0.5px rgb(255 255 255 / 0.5), inset 0 -1px 0 rgb(255 255 255 / 0.15);
+  --glass-rim: rgb(0 0 0 / 0.06);
+  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 28px rgb(0 0 0 / 0.1);
+  --shadow-lift: 0 2px 6px rgb(0 0 0 / 0.06), 0 18px 48px rgb(0 0 0 / 0.16);
+  --shadow-card: 0 0.5px 0 rgb(0 0 0 / 0.04), 0 1px 3px rgb(0 0 0 / 0.04);
+
+  /* The faint wash behind everything, so glass has something to bend. */
+  --app-wash:
+    radial-gradient(1200px 600px at 0% -10%, rgb(90 79 240 / 0.09), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgb(203 48 224 / 0.06), transparent 55%),
+    radial-gradient(900px 700px at 50% 110%, rgb(0 136 255 / 0.05), transparent 60%);
+}
+
+/* ---- Dark: follows the system; [data-theme] forces either way ---- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-app: #000000;
+    --color-surface: #1c1c1e;
+    --color-surface-2: #242427;
+    --color-line: rgb(84 84 88 / 0.45);
+    --color-line-strong: rgb(84 84 88 / 0.7);
+    --color-fill: rgb(118 118 128 / 0.24);
+    --color-fill-2: rgb(118 118 128 / 0.34);
+    --color-ink: #f5f5f7;
+    --color-ink-2: rgb(235 235 245 / 0.72);
+    --color-ink-3: rgb(235 235 245 / 0.45);
+    --color-accent: #7d73ff;
+    --color-accent-hover: #918aff;
+    --color-accent-soft: rgb(125 115 255 / 0.2);
+    --color-ok: #30d158;   --color-ok-soft: rgb(48 209 88 / 0.18);
+    --color-warn: #ff9f0a; --color-warn-soft: rgb(255 159 10 / 0.18);
+    --color-bad: #ff453a;  --color-bad-soft: rgb(255 69 58 / 0.18);
+    --color-ai: #da8fff;   --color-ai-soft: rgb(218 143 255 / 0.16);
+    --color-scrim: rgb(0 0 0 / 0.5);
+    --glass-bg: rgb(30 30 32 / 0.68);
+    --glass-bg-strong: rgb(36 36 40 / 0.86);
+    --glass-bg-clear: rgb(30 30 32 / 0.35);
+    --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 0 0 0.5px rgb(255 255 255 / 0.1), inset 0 -1px 0 rgb(255 255 255 / 0.04);
+    --glass-rim: rgb(0 0 0 / 0.4);
+    --shadow-float: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 28px rgb(0 0 0 / 0.45);
+    --shadow-lift: 0 2px 6px rgb(0 0 0 / 0.4), 0 18px 48px rgb(0 0 0 / 0.6);
+    --shadow-card: none;
+    --app-wash:
+      radial-gradient(1200px 600px at 0% -10%, rgb(125 115 255 / 0.16), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, rgb(218 143 255 / 0.08), transparent 55%);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --color-app: #000000;
+  --color-surface: #1c1c1e;
+  --color-surface-2: #242427;
+  --color-line: rgb(84 84 88 / 0.45);
+  --color-line-strong: rgb(84 84 88 / 0.7);
+  --color-fill: rgb(118 118 128 / 0.24);
+  --color-fill-2: rgb(118 118 128 / 0.34);
+  --color-ink: #f5f5f7;
+  --color-ink-2: rgb(235 235 245 / 0.72);
+  --color-ink-3: rgb(235 235 245 / 0.45);
+  --color-accent: #7d73ff;
+  --color-accent-hover: #918aff;
+  --color-accent-soft: rgb(125 115 255 / 0.2);
+  --color-ok: #30d158;   --color-ok-soft: rgb(48 209 88 / 0.18);
+  --color-warn: #ff9f0a; --color-warn-soft: rgb(255 159 10 / 0.18);
+  --color-bad: #ff453a;  --color-bad-soft: rgb(255 69 58 / 0.18);
+  --color-ai: #da8fff;   --color-ai-soft: rgb(218 143 255 / 0.16);
+  --color-scrim: rgb(0 0 0 / 0.5);
+  --glass-bg: rgb(30 30 32 / 0.68);
+  --glass-bg-strong: rgb(36 36 40 / 0.86);
+  --glass-bg-clear: rgb(30 30 32 / 0.35);
+  --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 0 0 0.5px rgb(255 255 255 / 0.1), inset 0 -1px 0 rgb(255 255 255 / 0.04);
+  --glass-rim: rgb(0 0 0 / 0.4);
+  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 28px rgb(0 0 0 / 0.45);
+  --shadow-lift: 0 2px 6px rgb(0 0 0 / 0.4), 0 18px 48px rgb(0 0 0 / 0.6);
+  --shadow-card: none;
+  --app-wash:
+    radial-gradient(1200px 600px at 0% -10%, rgb(125 115 255 / 0.16), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgb(218 143 255 / 0.08), transparent 55%);
+  color-scheme: dark;
+}
+
+/* ---- Base ---- */
+html { color-scheme: light dark; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+body { background: var(--app-wash), var(--color-app); background-attachment: fixed; color: var(--color-ink); }
+::selection { background: color-mix(in srgb, var(--color-accent) 25%, transparent); }
+:focus-visible { outline: 3px solid color-mix(in srgb, var(--color-accent) 45%, transparent); outline-offset: 2px; }
+
+/* ============================================================================
+   Utilities
+   ============================================================================ */
+
+/* Regular glass: bars, sidebar, floating action bar, header over a scrolling list. */
+@utility glass {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  box-shadow: var(--glass-edge), 0 0 0 0.5px var(--glass-rim), var(--shadow-float);
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { background: var(--color-surface); }
+  @media (prefers-reduced-transparency: reduce) { background: var(--color-surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  @media (prefers-contrast: more) { background: var(--color-surface); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 0 0 0 1px var(--color-line-strong); }
+}
+/* Denser glass: menus, popovers, toasts, anything that opens OVER other glass. */
+@utility glass-strong {
+  background: var(--glass-bg-strong);
+  -webkit-backdrop-filter: blur(30px) saturate(var(--glass-sat));
+  backdrop-filter: blur(30px) saturate(var(--glass-sat));
+  box-shadow: var(--glass-edge), 0 0 0 0.5px var(--glass-rim), var(--shadow-lift);
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { background: var(--color-surface); }
+  @media (prefers-reduced-transparency: reduce) { background: var(--color-surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  @media (prefers-contrast: more) { background: var(--color-surface); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 0 0 0 1px var(--color-line-strong); }
+}
+/* Clear glass: ONLY over imagery/colour, with a dim layer under the text. Rare in this app. */
+@utility glass-clear {
+  background: var(--glass-bg-clear);
+  -webkit-backdrop-filter: blur(12px) saturate(160%) brightness(0.95);
+  backdrop-filter: blur(12px) saturate(160%) brightness(0.95);
+  box-shadow: var(--glass-edge), 0 0 0 0.5px var(--glass-rim);
+  @media (prefers-reduced-transparency: reduce) { background: var(--color-surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+/* Tinted glass for THE primary action: accent fill + a lit rim, like .glassProminent. */
+@utility glass-tint {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 88%, white) 0%, var(--color-accent) 100%);
+  color: white;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 -1px 0 rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.1), 0 4px 14px color-mix(in srgb, var(--color-accent) 35%, transparent);
+}
+
+/* Content card: solid, no border, the faintest lift. */
+@utility card {
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card), 0 0 0 0.5px var(--color-line);
+}
+
+/* Press feedback for anything tappable: sinks a little at once, springs back on release. */
+@utility press {
+  transition: scale var(--dur-press) var(--ease-press), background-color var(--dur-hover) ease, color var(--dur-hover) ease, box-shadow var(--dur-hover) ease, opacity var(--dur-hover) ease;
+  -webkit-tap-highlight-color: transparent;
+  &:active:not(:disabled):not([aria-disabled="true"]) { scale: 0.97; transition-duration: 90ms, var(--dur-hover), var(--dur-hover), var(--dur-hover), var(--dur-hover); transition-timing-function: var(--ease-out-quick); }
+}
+/* Larger surfaces (rows, cards that are links) press less. */
+@utility press-soft {
+  transition: scale var(--dur-press) var(--ease-press), background-color var(--dur-hover) ease;
+  -webkit-tap-highlight-color: transparent;
+  &:active:not(:disabled) { scale: 0.99; transition-duration: 90ms, var(--dur-hover); }
+}
+
+/* Scroll edge effect: a sticky bar whose bottom edge fades out instead of a hard hairline. Put on the sticky element. */
+@utility scroll-edge {
+  position: sticky; top: 0; z-index: 10;
+  background: linear-gradient(to bottom, var(--color-app) 0%, color-mix(in srgb, var(--color-app) 82%, transparent) 70%, transparent 100%);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  -webkit-mask-image: linear-gradient(to bottom, black 72%, transparent);
+  mask-image: linear-gradient(to bottom, black 72%, transparent);
+}
+
+/* Hairline that starts after the leading content (iOS inset separator). Put on a list row; set --inset (default 16px). */
+@utility row-sep {
+  position: relative;
+  &:not(:last-child)::after { content: ""; position: absolute; bottom: 0; right: 0; left: var(--inset, 16px); height: 0.5px; background: var(--color-line-strong); }
+}
+
+/* Enter animation for an element that mounts open (dialog, popover, menu): no JS needed. */
+@utility enter-pop {
+  transition: opacity 220ms var(--ease-out-quick), scale var(--dur-snappy) var(--ease-snappy), filter 220ms ease;
+  @starting-style { opacity: 0; scale: 0.6; filter: blur(6px); }
+}
+
+/* ---- Reduced motion: keep fades, drop movement ---- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 160ms !important;
+    animation-timing-function: ease-out !important;
+    transition-duration: 120ms !important;
+    scroll-behavior: auto !important;
+  }
+  .press:active, .press-soft:active { scale: 1 !important; }
+  @keyframes page-in   { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes rise-in   { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes pop-in    { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes dialog-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes sheet-in  { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes sheet-x   { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes toast-in  { from { opacity: 0; } to { opacity: 1; } }
 }
 
 html, body, #root { height: 100%; }
-body { margin: 0; background: var(--color-app); color: var(--color-ink); font-family: var(--font-sans); font-size: 14px; }
+body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 1.45; }
+@media (min-width: 1024px) { body { font-size: 14px; } }
 button { font: inherit; cursor: pointer; }
 button:disabled { cursor: not-allowed; }
 /* A phone zooms the page into any field whose text is under 16px, and does not zoom back. */
 @media (pointer: coarse) {
   input, select, textarea { font-size: 16px; }
 }
-:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 
 /* Google's file dialog (the Picker) is laid over the page by Google's script; its inside is Google's, but the frame around it can match the app. */
-.picker-dialog-bg { background: #101828 !important; opacity: 0.5 !important; }
-.picker-dialog { border: 0 !important; border-radius: 16px !important; overflow: hidden !important; box-shadow: 0 24px 64px rgba(16, 24, 40, 0.35) !important; }
+.picker-dialog-bg { background: #000 !important; opacity: 0.35 !important; }
+.picker-dialog { border: 0 !important; border-radius: 28px !important; overflow: hidden !important; box-shadow: 0 18px 48px rgba(0, 0, 0, 0.25) !important; }
 
-/* Every <select> in the app: the list that drops down is styled like the rest of the console. This is the browser's own control
+/* Every <select> in the app: the list that drops down is glass-strong like every other menu. This is the browser's own control
    (keyboard, screen readers and forms work as before); a browser without `base-select` keeps its plain list. */
 @supports (appearance: base-select) {
   select, select::picker(select) { appearance: base-select; }
   select { align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; }
   select:disabled { cursor: not-allowed; }
-  select::picker-icon { color: var(--color-ink-3); transition: rotate 0.15s ease; }
+  select::picker-icon { color: var(--color-ink-3); transition: rotate var(--dur-snappy) var(--ease-snappy); }
   select:open::picker-icon { rotate: 180deg; color: var(--color-accent); }
   select::picker(select) {
     margin-block: 6px; padding: 6px; min-inline-size: anchor-size(width); max-block-size: min(320px, 50vh);
-    border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-surface); color: var(--color-ink);
-    box-shadow: 0 12px 32px rgba(16, 24, 40, 0.14), 0 2px 6px rgba(16, 24, 40, 0.06);
-    animation: select-in 0.12s ease-out; /* the list is display:none while closed, so this plays on every open */
+    border: 0; border-radius: var(--radius-menu); color: var(--color-ink);
+    background: var(--glass-bg-strong);
+    -webkit-backdrop-filter: blur(30px) saturate(var(--glass-sat)); backdrop-filter: blur(30px) saturate(var(--glass-sat));
+    box-shadow: var(--glass-edge), 0 0 0 0.5px var(--glass-rim), var(--shadow-lift);
+    transform-origin: top;
+    transition: opacity 200ms var(--ease-out-quick), scale var(--dur-snappy) var(--ease-snappy), display 200ms allow-discrete, overlay 200ms allow-discrete;
+    opacity: 1; scale: 1;
   }
+  @starting-style { select:open::picker(select) { opacity: 0; scale: 0.92; } }
   select option {
-    display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 8px; font-size: 14px; font-weight: 400; cursor: pointer;
+    display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 12px; font-size: 14px; font-weight: 400; cursor: pointer;
   }
-  select option:hover, select option:focus-visible { background: var(--color-app); outline: none; }
+  select option:hover, select option:focus-visible { background: var(--color-fill); outline: none; }
   select option:checked { background: var(--color-accent-soft); color: var(--color-accent); font-weight: 600; }
   select option:disabled { color: var(--color-ink-3); cursor: not-allowed; background: transparent; }
   select option::checkmark { order: 1; margin-inline-start: auto; color: var(--color-accent); }
 }
-@keyframes select-in { from { opacity: 0; translate: 0 -4px; } to { opacity: 1; translate: 0 0; } }
