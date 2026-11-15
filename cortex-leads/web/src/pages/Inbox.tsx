@@ -64,8 +64,8 @@ function DraftCard({ d, conv }: { d: Draft; conv: Conversation }) {
   const canSend = conv.window.open && !offchannel && !d.needs_human
   const run = (action: string, edited?: string) => act.mutate({ action, edited_text: edited })
   return (
-    <article aria-label="Nháp của AI" className="card overflow-hidden self-stretch sm:mx-8">
-     <div className="flex flex-col gap-3 border-l-[3px] border-ai bg-ai-soft p-4">
+    <article aria-label="Nháp của AI" className="card self-stretch sm:mx-8">
+     <div className="flex flex-col gap-3 rounded-[inherit] border-l-[3px] border-ai bg-ai-soft p-4">
       <div className="flex flex-wrap items-center gap-2 text-footnote font-semibold text-ai">
         <Sparkles className="size-4 shrink-0" aria-hidden /><span className="min-w-0 flex-1 basis-44">{d.needs_human ? 'AI chuyển cho bạn · gợi ý' : 'Nháp AI · chờ nhân viên duyệt'}</span>
         {d.turn && <Badge tone="warn">Khách đang chờ</Badge>}{d.reason && <Badge tone="ai" className="bg-surface">{d.reason}</Badge>}

@@ -1,6 +1,7 @@
 import clsx from 'clsx'
 import { CheckCircle2, ChevronRight, CircleAlert, Ellipsis, Info, Inbox, Loader2, Search, Sparkles, TriangleAlert, X, type LucideIcon } from 'lucide-react'
 import { type ButtonHTMLAttributes, type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { initials } from './format'
 
 /* The pieces every page is made of (iOS 26 "Liquid Glass", see .claude/skills/ios26-liquid-glass). Two layers: the content layer
@@ -314,20 +315,39 @@ export const STACK_CELL = 'max-md:block max-md:min-w-0 max-md:p-0 max-md:before:
 /** The "⋯" of a row: rare actions out of the way, in a glass menu that grows from the button. Closes on a click outside, on Escape and after a choice. */
 export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
   const [open, setOpen] = useState(false)
+  // Where the menu sits, from the trigger's place on screen. It is drawn in <body> (a portal) so no card that clips, scrolls or is made of glass
+  // (backdrop-filter makes `fixed` relative to it) can cut it off; it opens upward when there is no room below.
+  const [at, setAt] = useState<{ top?: number; bottom?: number; right: number; up: boolean } | null>(null)
   const box = useRef<HTMLDivElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  const place = () => {
+    const r = box.current?.getBoundingClientRect()
+    if (!r) return
+    const room = window.innerHeight - r.bottom
+    const need = items.length * 44 + 24
+    const up = room < need && r.top > room
+    setAt({ right: Math.max(8, window.innerWidth - r.right), up, ...(up ? { bottom: window.innerHeight - r.top + 8 } : { top: r.bottom + 8 }) })
+  }
   useEffect(() => {
     if (!open) return
-    const away = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
+    const away = (e: MouseEvent) => { const t = e.target as Node; if (!box.current?.contains(t) && !list.current?.contains(t)) setOpen(false) }
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    const shut = () => setOpen(false)
     document.addEventListener('mousedown', away); document.addEventListener('keydown', key)
-    return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', key) }
+    window.addEventListener('resize', shut); window.addEventListener('scroll', shut, true)
+    return () => {
+      document.removeEventListener('mousedown', away); document.removeEventListener('keydown', key)
+      window.removeEventListener('resize', shut); window.removeEventListener('scroll', shut, true)
+    }
   }, [open])
+  const toggle = () => { if (!open) place(); setOpen(!open) }
   return (
     <div ref={box} className="relative">
-      <button type="button" aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}
+      <button type="button" aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={toggle}
         className={clsx('press grid size-9 place-items-center rounded-full text-ink-2 hover:bg-fill max-lg:size-11', open && 'bg-fill')}><Ellipsis className="size-4" aria-hidden /></button>
-      {open && (
-        <div role="menu" className="enter-pop absolute top-full right-0 z-30 mt-2 w-56 origin-top-right rounded-menu glass-strong p-1.5">
+      {open && createPortal(
+        <div ref={list} role="menu" aria-label={label} style={at ? { top: at.top, bottom: at.bottom, right: at.right } : undefined}
+          className={clsx('enter-pop fixed z-[70] w-56 rounded-menu glass-strong p-1.5', at?.up ? 'origin-bottom-right' : 'origin-top-right')}>
           {items.map((it) => (
             <div key={it.label}>
               {it.divider && <div className="mx-3 my-1 h-px bg-line" />}
@@ -335,7 +355,7 @@ export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
                 className={clsx('press flex h-10 w-full items-center gap-3 rounded-[12px] px-3 text-left text-[14px] font-medium max-lg:h-11', it.danger ? 'text-bad hover:bg-bad-soft' : 'text-ink hover:bg-fill')}>
                 <span className="min-w-0 flex-1 truncate">{it.label}</span>{it.icon && <span className="shrink-0 [&>svg]:size-4">{it.icon}</span>}</button>
             </div>))}
-        </div>)}
+        </div>, document.body)}
     </div>
   )
 }

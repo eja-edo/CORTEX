@@ -91,7 +91,7 @@ export function Data() {
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4" aria-label="Tổng quan">
           {([[String(stats.active), 'Mục đang dùng', 'text-ink'], [String(stats.soon), 'Sắp hết hạn trong 14 ngày', stats.soon ? 'text-warn' : 'text-ink'],
             [String(stats.expired), 'Đã quá hạn', stats.expired ? 'text-bad' : 'text-ink'], [stats.last_import_at ? dayMonth(stats.last_import_at) : 'Chưa có', 'Lần nhập gần nhất qua màn này', 'text-ink']] as const).map(([v, l, tone]) => (
-            <div key={l} className="card flex flex-col gap-0.5 px-[18px] py-3.5"><b className={clsx('text-[22px] font-bold tabular-nums', tone)}>{v}</b><span className="text-caption text-ink-2">{l}</span></div>))}
+            <div key={l} className="card flex flex-col gap-0.5 px-[18px] py-3.5"><b className={clsx('font-bold tabular-nums', /^[0-9]/.test(v) ? 'text-[22px]' : 'text-[17px] leading-[33px] text-ink-2', tone !== 'text-ink' && tone)}>{v}</b><span className="text-caption text-ink-2">{l}</span></div>))}
         </div>
       )}
       {items.length === 0 ? (
@@ -110,7 +110,7 @@ export function Data() {
         <SCard className="overflow-x-auto">
           <table className="w-full text-[13px] max-md:block">
             <thead className="max-md:hidden"><tr className="border-b-[0.5px] border-line-strong bg-surface-2 text-left text-caption font-semibold text-ink-2">
-              {['MÃ', 'TÊN', 'NHÓM', 'GIÁ', 'HẠN', 'PHIÊN BẢN'].map((h) => <th key={h} scope="col" className="px-5 py-2.5">{h}</th>)}</tr></thead>
+              {['Mã', 'Tên', 'Nhóm', 'Giá', 'Hạn', 'Phiên bản'].map((h) => <th key={h} scope="col" className="px-5 py-2.5">{h}</th>)}</tr></thead>
             <tbody className="max-md:block">{rows.map((r) => (
               <tr key={r.code} className={`border-b-[0.5px] border-line-strong last:border-b-0 ${STACK_ROW}`}>
                 <td data-label="Mã" className={`px-5 py-3 font-mono text-xs ${STACK_CELL}`}>{r.code}</td><td data-label="Tên" className={`px-5 py-3 font-semibold max-md:col-span-2 max-md:row-start-1 ${STACK_CELL}`}>{r.name}</td><td data-label="Nhóm" className={`px-5 py-3 ${STACK_CELL}`}>{r.category ?? '—'}</td>
