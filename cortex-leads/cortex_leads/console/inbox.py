@@ -49,15 +49,32 @@ def _w(kind: str, last: datetime | None, now: datetime) -> dict[str, Any]:
     return {"open": w["open"], "basis": w["basis"], "expires_at": wire(w["expires_at"])}
 
 
+def _unanswered():
+    c = m.Conversation
+    return or_(c.answered_at.is_(None), c.answered_at < c.last_customer_at)  # 0052: Cortex's own sends answer too
+
+
+async def need_human_ids(s: AsyncSession) -> list[UUID]:
+    """"Cần người": a card the AI left for a person, then customers nobody answered where the AI is paused (their turn is
+    kept for the resume, but until then only staff will answer them)."""
+    c = m.Conversation
+    ids = [r for (r,) in (await s.execute(select(m.Draft.conversation_id).where(
+        m.Draft.status == "proposed", m.Draft.needs_human.is_(True)).group_by(m.Draft.conversation_id)
+        .order_by(func.min(m.Draft.created_at)))).all()]
+    paused = (await s.execute(select(c.id).where(
+        c.state == "open", c.last_customer_at.is_not(None), _unanswered(), c.offchannel_contact.is_not(True),
+        c.sandbox_id.in_(select(m.Sandbox.id).where(m.Sandbox.status == "paused")))
+        .order_by(c.last_customer_at.asc()).limit(200))).scalars().all()
+    return ids + [i for i in paused if i not in set(ids)]
+
+
 async def _sets(s: AsyncSession, now: datetime) -> dict[str, list[m.Conversation]]:
     """The four lists, each ordered the way a person should work through it."""
     c = m.Conversation
-    need_ids = [r for (r,) in (await s.execute(select(m.Draft.conversation_id).where(
-        m.Draft.status == "proposed", m.Draft.needs_human.is_(True)).group_by(m.Draft.conversation_id)
-        .order_by(func.min(m.Draft.created_at)))).all()]
-    by_id = {x.id: x for x in (await s.execute(select(c).where(c.id.in_(need_ids)))).scalars()} if need_ids else {}
+    need_ids = await need_human_ids(s)
     open_q = select(c).where(c.state == "open", c.last_customer_at.is_not(None))
-    waiting = (await s.execute(open_q.where(or_(c.last_staff_at.is_(None), c.last_staff_at < c.last_customer_at),
+    by_id = {x.id: x for x in (await s.execute(select(c).where(c.id.in_(need_ids)))).scalars()} if need_ids else {}
+    waiting = (await s.execute(open_q.where(_unanswered(),
                                             c.last_customer_at > now - timedelta(hours=24))
                                .order_by(c.last_customer_at.asc()).limit(200))).scalars().all()
     silent: list[m.Conversation] = []

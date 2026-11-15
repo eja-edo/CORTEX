@@ -191,6 +191,20 @@ describe('Bài tập của lớp', () => {
     expect(s.calls.find((c) => c.method === 'POST')!.body).toMatchObject({ action: 'approve', publish: true })
   })
 
+  it('reopening a draft shows its saved publish time and due date in the business\'s clock, and approving untouched sends them back unchanged', async () => {
+    const saved = { ...DRAFTS.items[0], publish: true, posting: 'draft' as const, scheduled: '2030-12-01T01:00:00Z', due: '2030-12-05T13:00:00Z' }
+    const s = tab({ 'GET /assignments': { ...DRAFTS, items: [saved] }, 'POST /assignments/d1/decision': { status: 'created', coursework_id: 'w9', published: false, scheduled: true } })
+    renderApp(TAB)
+    await userEvent.click(await screen.findByText('Viết 5 câu về em'))
+    expect(await screen.findByRole('radio', { name: /Hẹn giờ/ })).toBeChecked()
+    expect(screen.getByLabelText('Giờ đăng')).toHaveValue('2030-12-01T08:00')  // 08:00 in Vietnam; the test browser is in Los Angeles
+    expect(screen.getByLabelText('Hạn nộp')).toHaveValue('2030-12-05T20:00')
+    expect(screen.queryByText('Chọn giờ đăng.')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Duyệt và tạo trên Classroom' }))
+    await waitFor(() => expect(s.posted('/assignments/d1/decision').length).toBe(1))
+    expect(s.posted('/assignments/d1/decision')[0].body).toEqual({ action: 'approve', publish: true, scheduled: '2030-12-01T01:00:00Z', due: '2030-12-05T13:00:00Z' })
+  })
+
   it('a new assignment cannot be saved until its criteria add up to the total', async () => {
     tab({}, OWNER)
     renderApp(TAB)

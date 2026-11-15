@@ -151,3 +151,46 @@ async def test_confirming_and_rejecting_what_the_ai_remembered(app_client, world
     assert (await app_client.post(f"/api/v1/facts/{f.id}/reject", headers=h(csrf))).json() == {"status": "rejected"}
     assert (await app_client.post(f"/api/v1/facts/{f.id}/maybe", headers=h(csrf))).status_code == 422
     assert (await app_client.post(f"/api/v1/facts/{uuid4()}/confirm", headers=h(csrf))).status_code == 409
+
+
+def _bridge():
+    """Answers every action "sent", as a bridge does; the platform's echo (role `bot`) is not replayed, like the dev channel."""
+    import httpx
+    return httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(200, json={"status": "sent", "external_message_id": "mid.9"})))
+
+
+async def test_a_reply_sent_through_cortex_takes_the_customer_off_waiting_and_silent(app_client, world, api_key_factory, owner_engine):
+    from cortex_leads.outbound.worker import deliver_once
+    await recent(owner_engine, hours=1)
+    await sql(owner_engine, "update connector set trust = 'official', outbound = cast(:o as jsonb) where id = :i",
+              o=json.dumps({"enabled": True, "url": URL}), i=world.cn.id)
+    csrf = await staff(app_client, world, api_key_factory)
+    assert (await app_client.get("/api/v1/conversations?filter=waiting")).json()["counts"]["waiting"] == 1
+    r = await app_client.post(f"/api/v1/conversations/{world.conv.id}/reply", json={"text": "Dạ em chào chị"}, headers=h(csrf))
+    assert r.status_code == 200
+    assert (await app_client.get("/api/v1/conversations")).json()["counts"]["waiting"] == 1  # queued is not answered yet
+    async with _bridge() as client:
+        assert await deliver_once(datetime.now(UTC), client=client) == 1
+    (conv,) = await rows(world, m.Conversation)
+    assert conv.last_sent_at is not None and conv.last_staff_at is None  # answered, but no "staff active" for the AI
+    counts = (await app_client.get("/api/v1/conversations")).json()["counts"]
+    assert counts["waiting"] == 0 and counts["silent"] == 0
+    await recent(owner_engine, hours=30)  # a day on, the customer still quiet: not "nobody answered" either
+    await sql(owner_engine, "update conversation set last_sent_at = now() - interval '29 hours'")
+    assert (await app_client.get("/api/v1/conversations")).json()["counts"]["silent"] == 0
+
+
+async def test_a_customer_who_writes_while_the_ai_is_paused_needs_a_person_until_it_runs_again(
+        app_client, world, api_key_factory, owner_engine):
+    await recent(owner_engine, hours=1)
+    await staff(app_client, world, api_key_factory)
+    assert (await app_client.get("/api/v1/conversations")).json()["counts"]["need_human"] == 0
+    await sql(owner_engine, "update sandbox set status = 'paused' where id = :i", i=world.sb.id)
+    r = (await app_client.get("/api/v1/conversations?filter=need_human")).json()
+    assert [i["id"] for i in r["items"]] == [str(world.conv.id)] and "need_human" in r["items"][0]["badges"]
+    assert r["counts"]["need_human"] == 1
+    await sql(owner_engine, "update conversation set last_staff_at = now()")  # staff answered by hand: done
+    assert (await app_client.get("/api/v1/conversations")).json()["counts"]["need_human"] == 0
+    await sql(owner_engine, "update conversation set last_staff_at = null")
+    await sql(owner_engine, "update sandbox set status = 'active' where id = :i", i=world.sb.id)  # the AI has it again
+    assert (await app_client.get("/api/v1/conversations")).json()["counts"]["need_human"] == 0

@@ -1,4 +1,6 @@
 """WP39-41: the business profile, where pushes go, the channels, and the AI overview. Owner only; a secret is shown once."""
+from uuid import uuid4
+
 import pytest
 from cryptography.fernet import Fernet
 from sqlalchemy import select
@@ -57,6 +59,23 @@ async def test_the_profile_is_read_and_saved_to_every_sandbox_and_the_change_is_
     assert len(ev) == 1 and {c["field"] for c in ev[0].metadata_["changes"]} >= {"name", "hours.start", "hours.end", "ai_name"}
     await client.put(f"{B}/business", json=GOOD, headers=hd)  # nothing changed: no second line
     assert len([e for e in await rows(world, m.AuditEvent) if e.action == "settings.updated"]) == 1
+
+
+async def test_renaming_the_assistant_leaves_each_sandboxs_own_hours_alone(owner, world, sandbox_factory):
+    """Bug: the page showed the narrowest hours and saving anything wrote them to every sandbox."""
+    client, hd = owner
+    await sandbox_factory(world.t, name="study_support", business_hours={"start": "13:00", "end": "17:00"})
+    before = (await client.get(f"{B}/business")).json()
+    assert before["hours_differ"] and sorted((j["start"], j["end"]) for j in before["hours_by_job"]) == [("08:00", "21:00"), ("13:00", "17:00")]
+    r = await client.put(f"{B}/business", json={"name": "Acme", "timezone": before["timezone"], "ai_name": "Mai"}, headers=hd)
+    assert r.status_code == 200, r.text
+    async with tenant_session(world.t.id) as s:
+        hours = sorted((sb.business_hours["start"], sb.business_hours["end"]) for sb in (await s.execute(select(m.Sandbox))).scalars())
+    assert hours == [("08:00", "21:00"), ("13:00", "17:00")]
+    (ev,) = [e for e in await rows(world, m.AuditEvent) if e.action == "settings.updated"]
+    assert {c["field"] for c in ev.metadata_["changes"]} == {"ai_name"}
+    r = await client.put(f"{B}/business", json={**GOOD, "name": "Acme"}, headers=hd)  # hours sent on purpose: they go to every sandbox
+    assert r.json()["hours_differ"] is False and r.json()["hours"] == {"start": "07:30", "end": "20:00"}
 
 
 @pytest.mark.parametrize("patch,code", [
@@ -245,3 +264,44 @@ async def test_the_ai_overview_gathers_mode_status_and_what_the_skills_forbid(ow
     assert {k["name"] for k in sb["skills"]} >= {"hoi-lai-khach-im", "hoi-lai-dung-hen"} and isinstance(sb["never_say"], list)
     assert (await client.post(f"/api/v1/sandboxes/{world.sb.id}/send-mode", json={"mode": "auto"}, headers=hd)).status_code == 200
     assert (await client.get(f"{B}/ai")).json()["sandboxes"][0]["send_mode"] == "auto"  # it reads the same state the existing endpoint writes
+
+
+async def test_the_ai_overview_says_how_many_queued_sends_the_kill_switch_would_cancel(owner, world, seed):
+    client, _ = owner
+    assert (await client.get(f"{B}/ai")).json()["queued"] == 0
+    for status in ("queued", "queued", "sent", "cancelled"):
+        await seed(m.Outbox(tenant_id=world.t.id, action_id=uuid4(), conversation_id=world.conv.id, connector_id=world.cn.id,
+                            actor="staff:nv1", text="x", status=status))
+    assert (await client.get(f"{B}/ai")).json()["queued"] == 2
+
+
+async def test_the_owner_sets_the_wait_before_the_ai_answers_and_can_give_it_back_to_the_skill(owner, world):
+    client, hd = owner
+    url = f"/api/v1/sandboxes/{world.sb.id}/reply-wait"
+    assert (await client.get(f"{B}/ai")).json()["sandboxes"][0]["reply_after_s"] is None
+    r = await client.post(url, json={"seconds": 90}, headers=hd)
+    assert r.status_code == 200 and r.json() == {"reply_after_s": 90, "changed": True}
+    assert (await client.get(f"{B}/ai")).json()["sandboxes"][0]["reply_after_s"] == 90
+    async with tenant_session(world.t.id) as s:
+        (ev,) = [e for e in (await s.execute(select(m.AuditEvent))).scalars() if e.action == "reply_wait.changed"]
+        assert "1 phút 30 giây" in ev.summary and ev.metadata_ == {"from": None, "to": 90}
+    assert (await client.post(url, json={"seconds": None}, headers=hd)).json() == {"reply_after_s": None, "changed": True}
+    assert (await client.get(f"{B}/ai")).json()["sandboxes"][0]["reply_after_s"] is None
+
+
+@pytest.mark.parametrize("seconds", [0, 9, 901, 3600])
+async def test_a_wait_too_short_or_too_long_is_refused(owner, world, seconds):
+    client, hd = owner
+    assert (await client.post(f"/api/v1/sandboxes/{world.sb.id}/reply-wait", json={"seconds": seconds}, headers=hd)).status_code == 422
+
+
+async def test_staff_cannot_change_the_wait(app_client, world, api_key_factory):
+    _, key = await api_key_factory(world.t, "staff", "nv1")
+    hd = h(await sign_in(app_client, key))
+    assert (await app_client.post(f"/api/v1/sandboxes/{world.sb.id}/reply-wait", json={"seconds": 60}, headers=hd)).status_code == 403
+
+
+async def test_another_businesss_sandbox_cannot_be_reached(owner, tenant_factory, sandbox_factory):
+    client, hd = owner
+    other = await sandbox_factory(await tenant_factory("Khác"))
+    assert (await client.post(f"/api/v1/sandboxes/{other.id}/reply-wait", json={"seconds": 60}, headers=hd)).status_code == 404

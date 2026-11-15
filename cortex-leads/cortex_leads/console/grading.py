@@ -326,8 +326,10 @@ async def assignment_decision(draft_id: UUID, body: AssignmentDecision, sess: Se
             await assignments.reject(sess.caller.tenant_id, draft_id, by=sess.actor)
             out: dict[str, Any] = {"status": "rejected"}
         else:
+            # an absent field keeps the draft's own; an explicit null empties it (the form sends what its boxes hold)
+            emptied = frozenset(k for k in ("due", "scheduled") if k in body.model_fields_set and getattr(body, k) is None)
             out = await assignments.approve(sess.caller.tenant_id, draft_id, by=sess.actor, publish=body.publish, due=body.due, scheduled=body.scheduled,
-                                      client_factory=_client)
+                                      client_factory=_client, clear=emptied)
     except DecisionRefused as e:
         raise refuse(e) from None
     async with tenant_session(sess.caller.tenant_id) as s:

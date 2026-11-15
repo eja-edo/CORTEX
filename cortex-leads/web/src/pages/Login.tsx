@@ -1,10 +1,14 @@
 import { ArrowLeft, Brain, ShieldCheck } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import { homeOf } from '../components/can'
 import { ApiError, explain } from '../api/client'
 import { useLogin, useLoginCode, useRecovery, useSession } from '../api/hooks'
-import { Button, Card } from '../components/ui'
+import { Button, Card, Notice } from '../components/ui'
+
+/** What the login page is told: where the person was (to go back there after signing in) and whether their sign-in ran out under them. */
+export interface LoginState { from?: string; expired?: boolean }
 
 const input = 'rounded-lg border border-line px-3 py-2.5 text-sm font-normal'
 
@@ -55,7 +59,12 @@ export function Login() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [asked, setAsked] = useState(false)  // the password was right and the account wants a code
-  if (me) return <Navigate to={homeOf(me)} replace />  // straight to where this person starts, not via the inbox
+  const qc = useQueryClient()
+  const { from, expired } = (useLocation().state ?? {}) as LoginState
+  // what the last sign-in loaded is not shown to the next one (it may be another person, of another business); the session query stays
+  useEffect(() => { if (expired) qc.removeQueries({ type: 'inactive' }) }, [expired, qc])
+  // back where the sign-in ran out (an address inside the app, from the router's own state, never from the URL), else where this person starts
+  if (me) return <Navigate to={from?.startsWith('/') && !from.startsWith('/login') ? from : homeOf(me)} replace />
   const submit = (e: FormEvent) => {
     e.preventDefault()
     login.mutate({ email: email.trim(), password }, { onSuccess: (r) => { if ('mfa_required' in r) { setAsked(true); setPassword('') } } })
@@ -67,6 +76,7 @@ export function Login() {
           <span className="flex size-10 items-center justify-center rounded-lg bg-accent text-white" aria-hidden><Brain className="size-5" /></span>
           <div><h1 className="text-xl font-bold">Cortex</h1><p className="text-xs text-ink-2">{asked ? 'Xác thực 2 lớp' : 'Đăng nhập vào trung tâm của bạn'}</p></div>
         </div>
+        {expired && !asked && <div className="mb-4"><Notice tone="warn">Phiên đăng nhập đã hết, vui lòng đăng nhập lại.</Notice></div>}
         {asked ? <CodeStep onBack={() => { setAsked(false); login.reset() }} /> : <form onSubmit={submit} className="flex flex-col gap-3">
           <label className="flex flex-col gap-1.5 text-[13px] font-semibold">Email
             <input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={input} placeholder="ten@trungtam.vn" /></label>

@@ -145,7 +145,8 @@ def _check_times(now: datetime, due: datetime | None, scheduled: datetime | None
 
 
 async def approve(tenant_id: UUID, draft_id: UUID, *, by: str, publish: bool, due: datetime | None, scheduled: datetime | None = None,
-                  client_factory: ClientFactory = open_source, now: datetime | None = None) -> dict[str, Any]:
+                  client_factory: ClientFactory = open_source, now: datetime | None = None, clear: frozenset[str] = frozenset()) -> dict[str, Any]:
+    """`due`/`scheduled` left None keep what the draft holds; naming one in `clear` drops it (the teacher emptied the box, or chose not to schedule)."""
     now = now or datetime.now(UTC)
     async with tenant_session(tenant_id) as s:
         draft = await s.get(m.Assignment, draft_id, with_for_update=True)
@@ -157,8 +158,8 @@ async def approve(tenant_id: UUID, draft_id: UUID, *, by: str, publish: bool, du
         if not valid_id(cls.course_id or ""):
             raise DecisionRefused("INVALID_ARGUMENT")
         title, text, points, materials = draft.title, draft.description or "", int(draft.max_points or 0), list(draft.materials)
-        due = due or draft.due_at
-        scheduled = scheduled or draft.scheduled_at
+        due = None if "due" in clear else due or draft.due_at
+        scheduled = None if "scheduled" in clear else scheduled or draft.scheduled_at
         _check_times(now, due, scheduled)
         topic_id, topic_name = draft.topic_id, draft.topic_name
         assignees = [x["id"] for x in draft.assignees or [] if valid_id(x.get("id", ""))]

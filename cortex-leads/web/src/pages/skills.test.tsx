@@ -27,18 +27,44 @@ describe('Kỹ năng', () => {
     expect(screen.getByText(/Cần thêm 3 lượt thử/)).toBeInTheDocument()
     expect(screen.getByText(/Chị ơi lớp IELTS còn chỗ ạ/)).toBeInTheDocument()
     expect(screen.getByText('Bị bộ kiểm chặn')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Bật \(cần đủ 10 lượt\)/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Bật (chưa đủ điều kiện)' })).toBeDisabled()
     expect(screen.getByText('Chỉ soạn nháp cho nhân viên duyệt.', { exact: false })).toBeInTheDocument()
   })
 
   it('lets the owner go live once the trial is long enough, and reports the server rule if it still refuses', async () => {
-    const ready = { ...SHADOW, runs: 10, ready: true, can: { ...SHADOW.can, live: true } }
-    const s = base(OWNER, { 'GET /skills/s2': ready, 'POST /skills/s2/live': fail(409, { code: 'SKILL_RULE', message: 'needs 10 trial runs before going live, has 9' }) })
+    const ready = { ...SHADOW, runs: 10, ready: true, waiting_for: null, waiting_text: null, read_at: '2026-10-19T02:00:00Z', can: { ...SHADOW.can, live: true } }
+    const s = base(OWNER, { 'GET /skills/s2': ready, 'POST /skills/s2/live': fail(409, { code: 'TRIAL_NOT_DONE', message: 'Hãy đọc các nháp thử rồi bấm «Tôi đã đọc nháp thử» trước khi bật.' }) })
     renderApp('/skills')
     await userEvent.click(await screen.findByText('Kỹ năng riêng: nhac-gia'))
     await userEvent.click(await screen.findByRole('button', { name: 'Bật' }))
     await waitFor(() => expect(s.posted('/skills/s2/live')).toHaveLength(1))
-    expect(await screen.findByText(/needs 10 trial runs/)).toBeInTheDocument()
+    expect(await screen.findByText(/Hãy đọc các nháp thử rồi bấm/)).toBeInTheDocument()
+  })
+
+  it('keeps Bật shut after enough runs until the owner says the trial drafts were read, and says so', async () => {
+    const unread = { ...SHADOW, runs: 12, waiting_for: 'read', waiting_text: 'Hãy đọc các nháp thử rồi bấm «Tôi đã đọc nháp thử» trước khi bật.' }
+    let read = false
+    const s = base(OWNER, {
+      'GET /skills/s2': () => (read ? { ...unread, ready: true, waiting_for: null, waiting_text: null, read_at: '2026-10-19T02:00:00Z', can: { ...SHADOW.can, live: true } } : unread),
+      'POST /skills/s2/trial-read': () => { read = true; return { ready: true } },
+    })
+    renderApp('/skills')
+    await userEvent.click(await screen.findByText('Kỹ năng riêng: nhac-gia'))
+    expect(await screen.findByText(/Hãy đọc các nháp thử rồi bấm/)).toHaveTextContent('Có 2 nháp thử để đọc.')
+    expect(screen.getByRole('button', { name: 'Bật (chưa đủ điều kiện)' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Tôi đã đọc nháp thử' }))
+    await waitFor(() => expect(s.posted('/skills/s2/trial-read')).toHaveLength(1))
+    expect(await screen.findByRole('button', { name: 'Bật' })).toBeEnabled()
+    expect(screen.getByText(/Đã đọc 2 nháp thử/)).toBeInTheDocument()
+  })
+
+  it('tells the owner when the trial has run but written nothing to read, and offers no "read" button', async () => {
+    base(OWNER, { 'GET /skills/s2': { ...SHADOW, runs: 12, drafts: 0, trial_drafts: [], waiting_for: 'drafts', waiting_text: 'Kỹ năng chưa viết nháp thử nào nên chưa biết nó viết ra sao.' } })
+    renderApp('/skills')
+    await userEvent.click(await screen.findByText('Kỹ năng riêng: nhac-gia'))
+    expect(await screen.findByText(/chưa viết nháp thử nào/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Tôi đã đọc nháp thử' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Bật (chưa đủ điều kiện)' })).toBeDisabled()
   })
 
   it('starts a trial for a draft and can switch a trial off', async () => {

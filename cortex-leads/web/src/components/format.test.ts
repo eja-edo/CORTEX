@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { ago, clock, compact, dateTime, dayMonth, full, initials, setTimezone, when } from './format'
+import { ago, clock, compact, dateTime, dayMonth, fromInput, full, initials, inputValue, setTimezone, when } from './format'
 
 const NOW = new Date('2026-10-21T08:00:00Z') // 15:00 on 21/10 in Vietnam, 01:00 in Los Angeles (the test process zone)
 
@@ -36,6 +36,17 @@ describe('format (the business zone, never the browser)', () => {
     expect(when('2026-10-20T17:30:00Z', NOW)).toBe('00:30') // 00:30 on the 21st in Vietnam: today, though it is the 20th in UTC
     expect(when('2026-10-20T16:59:00Z', NOW)).toBe('Hôm qua') // 23:59 on the 20th in Vietnam
     expect(when('2026-10-10T08:00:00Z', NOW)).toBe('10/10')
+  })
+  it('fills and reads a date-time box on the business\'s clock, and the two are inverses', () => {
+    expect(inputValue('2030-12-01T01:00:00Z')).toBe('2030-12-01T08:00')  // 08:00 in Vietnam, though the browser is in Los Angeles
+    expect(fromInput('2030-12-01T08:00')).toBe('2030-12-01T01:00:00Z')
+    expect(fromInput('2030-12-01T03:30')).toBe('2030-11-30T20:30:00Z')  // the day before in UTC
+    expect(inputValue(null)).toBe('')
+    expect(fromInput('')).toBeNull()
+    setTimezone('America/New_York')  // a zone that changes its clocks: either side of the change
+    expect(fromInput('2030-07-01T09:00')).toBe('2030-07-01T13:00:00Z')
+    expect(fromInput('2030-01-01T09:00')).toBe('2030-01-01T14:00:00Z')
+    expect(inputValue(fromInput('2030-03-10T12:15'))).toBe('2030-03-10T12:15')
   })
   it('says how long ago in minutes, hours, days', () => {
     expect(ago('2026-10-21T07:48:00Z', NOW)).toBe('12 phút')

@@ -1,5 +1,6 @@
 import { Plus, Trash2 } from 'lucide-react'
 import type { ClassroomOptions, Criterion, MaterialIn } from '../api/types'
+import { fromInput, inputValue } from '../components/format'
 import { Label, type Tone } from '../components/ui'
 
 export const POSTING: Record<string, [string, Tone]> = { draft: ['Chưa tạo trên Classroom', 'warn'], classroom_draft: ['Bản nháp trong Classroom (học sinh chưa thấy)', 'warn'], scheduled: ['Đã hẹn giờ đăng', 'accent'], published: ['Đã đăng cho học sinh', 'ok'], classroom: ['Tạo trên Classroom', 'neutral'], deleted: ['Đã xoá', 'neutral'] }
@@ -23,15 +24,10 @@ export const addPicked = (have: MaterialIn[], picked: MaterialIn[]): MaterialIn[
 export const field = 'rounded-lg border border-line bg-surface px-2.5 py-2 text-[13px]'
 export const slug = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 24) || 'tieu_chi'
 
-/** `datetime-local` text (the browser's own time zone) to the UTC instant the server wants; empty is null. */
-export const toIso = (local: string) => (local ? new Date(local).toISOString() : null)
+/** `datetime-local` text (the business's wall clock, DESIGN §5.13) to the UTC instant the server wants; empty is null. */
+export const toIso = (local: string) => fromInput(local)
 /** The reverse, to fill a `datetime-local` box from a UTC instant. */
-export const toLocal = (iso: string | null) => {
-  if (!iso) return ''
-  const d = new Date(iso)
-  const p = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`
-}
+export const toLocal = (iso: string | null) => inputValue(iso)
 
 export type When = { mode: 'now' | 'draft' | 'schedule'; due: string; scheduled: string }
 export const NOW_MODE: When = { mode: 'now', due: '', scheduled: '' }

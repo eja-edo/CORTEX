@@ -81,6 +81,23 @@ async def test_turn_mark_slides_and_fires_once(tw) -> None:
                                            "conversation.awaiting_reply", NOW + timedelta(seconds=95)) == []
 
 
+async def test_the_owners_wait_beats_the_skills_from_the_next_message(tw, owner_engine) -> None:
+    await sql(owner_engine, "update sandbox set reply_after_s = 120 where id = :i", i=tw.sb.id)
+    await say(tw, "a", "customer", "xin chào", NOW)
+    assert (await conv_of(tw)).reply_check_at == NOW + timedelta(seconds=120)  # not the skill's 30 s
+    assert await sweep_once(NOW + timedelta(seconds=60)) == 0  # 60 s quiet is not enough now
+    assert await sweep_once(NOW + timedelta(seconds=121)) == 1
+    await sql(owner_engine, "update sandbox set reply_after_s = null where id = :i", i=tw.sb.id)
+    await say(tw, "b", "customer", "cho em hỏi", NOW + timedelta(minutes=5))
+    assert (await conv_of(tw)).reply_check_at == NOW + timedelta(minutes=5, seconds=30)  # back to the skill's
+
+
+async def test_the_owners_wait_never_makes_the_ai_answer_where_no_skill_would(world, owner_engine) -> None:
+    await sql(owner_engine, "update sandbox set reply_after_s = 60 where id = :i", i=world.sb.id)
+    await say(world, "a", "customer", "xin chào", NOW)  # `world` has no live turn skill
+    assert (await conv_of(world)).reply_check_at is None
+
+
 async def test_staff_answering_clears_the_mark_and_activity_blocks_the_turn(tw) -> None:
     await say(tw, "a", "customer", "xin chào", NOW)
     await say(tw, "s", "staff", "Dạ chào anh", NOW + timedelta(seconds=10))
@@ -341,3 +358,89 @@ async def test_a_contact_over_the_turn_cap_gets_one_card_and_no_more_model_calls
     assert len(outs) == 3  # two replies + one holding line
     runs = [r for r in await rows(tw, m.TriggerRun) if r.blocked_codes == ["CONTACT_CAP"]]
     assert len(runs) == 2 and all(r.tokens_in == 0 for r in runs)
+
+
+async def pause(w, paused: bool, at: datetime) -> None:
+    from cortex_leads.console.killswitch import set_paused
+    async with tenant_session(w.t.id) as s:
+        await set_paused(s, w.t.id, paused, by="staff:owner", now=at, sandbox_id=w.sb.id)
+
+
+async def test_a_customer_who_writes_while_the_ai_is_paused_gets_the_turn_back_on_resume(tw) -> None:
+    await pause(tw, True, NOW)
+    await say(tw, "a", "customer", "xin chào", NOW)
+    assert await sweep_once(NOW + timedelta(seconds=40)) == 0  # passed by, not fired and lost
+    assert (await conv_of(tw)).reply_check_at == NOW + timedelta(seconds=30) and not await turn_jobs(tw)
+    await pause(tw, False, NOW + timedelta(minutes=20))
+    assert await sweep_once(NOW + timedelta(minutes=20)) == 1
+    (job,) = await turn_jobs(tw)
+    assert job.dedupe_key.endswith(":a:0")
+    assert await run_pending(NOW + timedelta(minutes=20), gateway(reply(HELLO))[0]) == 1
+
+
+async def test_a_resume_hours_later_does_not_answer_a_stale_turn(tw) -> None:
+    await pause(tw, True, NOW)
+    await say(tw, "a", "customer", "xin chào", NOW)
+    await sweep_once(NOW + timedelta(seconds=40))
+    await pause(tw, False, NOW + timedelta(hours=7))
+    assert await sweep_once(NOW + timedelta(hours=7)) == 1
+    assert not await turn_jobs(tw) and "turn_too_old" in await log_reasons(tw)  # 6h limit: staff's list, not the AI's
+    assert (await conv_of(tw)).reply_check_at is None
+
+
+async def test_a_turn_staff_answered_by_hand_during_the_pause_stays_answered(tw) -> None:
+    await pause(tw, True, NOW)
+    await say(tw, "a", "customer", "xin chào", NOW)
+    await say(tw, "s", "staff", "Dạ chào anh", NOW + timedelta(minutes=1))  # clears the mark, as it always did
+    await pause(tw, False, NOW + timedelta(minutes=30))
+    assert await sweep_once(NOW + timedelta(minutes=30)) == 0 and not await turn_jobs(tw)
+
+
+async def test_a_silence_that_comes_due_during_a_pause_waits_for_the_resume(tw) -> None:
+    await say(tw, "a", "customer", "xin chào", NOW)
+    await sql_set_next_check(tw, NOW + timedelta(hours=1))
+    await pause(tw, True, NOW)
+    await sweep_once(NOW + timedelta(seconds=40))  # the turn waits too
+    assert await sweep_once(NOW + timedelta(hours=2)) == 0
+    assert (await conv_of(tw)).next_check_at == NOW + timedelta(hours=1)
+    await pause(tw, False, NOW + timedelta(hours=3))
+    assert await sweep_once(NOW + timedelta(hours=3)) == 1  # the silence (the 3h-old turn is answered first, once)
+
+
+async def sql_set_next_check(w, at: datetime) -> None:
+    async with tenant_session(w.t.id) as s:
+        await s.execute(update(m.Conversation).where(m.Conversation.external_id == "ct1").values(next_check_at=at))
+
+
+async def test_the_engine_keeps_a_turn_it_meets_on_a_paused_sandbox(tw) -> None:
+    await say(tw, "a", "customer", "xin chào", NOW)
+    await pause(tw, True, NOW)
+    async with tenant_session(tw.t.id) as s:  # the sweeper cleared the mark, then the pause landed
+        conv = await s.get(m.Conversation, (await conv_of(tw)).id)
+        conv.reply_check_at = None
+        assert await on_conversation_event(s, conv, "conversation.awaiting_reply", NOW + timedelta(seconds=40)) == []
+    assert (await conv_of(tw)).reply_check_at == NOW + timedelta(seconds=40) and "paused" in await log_reasons(tw)
+
+
+async def test_an_ai_auto_reply_counts_as_answered_but_not_as_staff_active(tw, owner_engine) -> None:
+    from cortex_leads.tools.v0 import dropped_leads
+    bridge = await go_auto(tw, owner_engine)
+    await say(tw, "a", "customer", "xin chào", NOW)
+    await sweep_once(NOW + timedelta(seconds=40))
+    await run_pending(NOW + timedelta(seconds=40), gateway(reply(HELLO))[0])
+    assert await deliver_once(NOW + timedelta(seconds=41), client=bridge.client) == 1
+    conv = await conv_of(tw)
+    assert conv.last_sent_at == NOW + timedelta(seconds=41) and conv.last_staff_at is None
+    async with tenant_session(tw.t.id) as s:  # a day later: answered, so not a dropped lead
+        assert conv.id not in [c.id for c in await dropped_leads(s, tw.t.id, tw.sb.id, NOW + timedelta(hours=30))]
+    await say(tw, "b", "customer", "giá bao nhiêu", NOW + timedelta(minutes=2))  # the AI is not held off 10 minutes
+    assert await sweep_once(NOW + timedelta(minutes=3)) == 1 and len(await turn_jobs(tw)) == 2
+
+
+async def test_a_reply_staff_sent_through_cortex_before_the_turn_fired_answers_it(tw, owner_engine) -> None:
+    await go_auto(tw, owner_engine)
+    await sql(owner_engine, "update sandbox set reply_after_s = 120 where id = :i", i=tw.sb.id)
+    await say(tw, "a", "customer", "xin chào", NOW)
+    await sql(owner_engine, "update conversation set last_sent_at = :t", t=NOW + timedelta(seconds=60))  # outbox sent it, no echo yet
+    assert await sweep_once(NOW + timedelta(seconds=121)) == 1
+    assert not await turn_jobs(tw) and "answered" in await log_reasons(tw)

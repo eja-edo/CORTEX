@@ -17,14 +17,26 @@ export function SettingsBusiness() {
   const q = useBusiness()
   const save = useSaveBusiness()
   const [f, setF] = useState({ name: '', timezone: 'Asia/Ho_Chi_Minh', start: '08:00', end: '21:00', ai_name: '' })
-  useEffect(() => { if (q.data) setF({ name: q.data.name, timezone: q.data.timezone, start: q.data.hours.start, end: q.data.hours.end, ai_name: q.data.ai_name ?? '' }) }, [q.data])
+  /** The hours as loaded. When the AI jobs have different hours there is no single value to show: the boxes start empty and
+   * staying empty keeps each job's own. Hours are sent only when changed, so renaming the assistant never touches them. */
+  const [base, setBase] = useState({ start: '', end: '' })
+  useEffect(() => {
+    if (!q.data) return
+    const h = q.data.hours_differ ? { start: '', end: '' } : q.data.hours
+    setBase(h)
+    setF({ name: q.data.name, timezone: q.data.timezone, start: h.start, end: h.end, ai_name: q.data.ai_name ?? '' })
+  }, [q.data])
   if (q.isPending) return <Loading />
   if (q.isError) return <ErrorBox onRetry={() => q.refetch()} />
   const zones = ZONES.includes(f.timezone) ? ZONES : [f.timezone, ...ZONES]
   const start = clock(f.start), end = clock(f.end)
-  const badClock = !validClock(start) || !validClock(end)
-  const wrongOrder = !badClock && end <= start
-  const submit = (e: FormEvent) => { e.preventDefault(); save.mutate({ name: f.name, timezone: f.timezone, hours: { start, end }, ai_name: f.ai_name.trim() || null }) }
+  const touched = start !== base.start || end !== base.end
+  const badClock = touched && (!validClock(start) || !validClock(end))
+  const wrongOrder = touched && !badClock && end <= start
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    save.mutate({ name: f.name, timezone: f.timezone, ...(touched ? { hours: { start, end } } : {}), ai_name: f.ai_name.trim() || null })
+  }
   return (
     <SCard>
       <form onSubmit={submit}>
@@ -35,14 +47,19 @@ export function SettingsBusiness() {
           <select id="biz-tz" className={fieldCls} value={f.timezone} onChange={(e) => setF({ ...f, timezone: e.target.value })}>{zones.map((z) => <option key={z}>{z}</option>)}</select></SRow>
         <SRow label="Giờ làm việc" desc="Ngoài giờ này AI không tự nhắn khách: tin chờ tới giờ mở cửa kế tiếp.">
           <div className="flex flex-wrap items-center gap-3">
-            <input aria-label="Giờ mở cửa" inputMode="numeric" placeholder="08:00" maxLength={5} className={`${fieldCls} !w-28`} value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} />
+            <input aria-label="Giờ mở cửa" inputMode="numeric" placeholder={q.data.hours_differ ? 'giữ nguyên' : '08:00'} maxLength={5} className={`${fieldCls} !w-28`} value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} />
             <span className="text-[13px] text-ink-2">đến</span>
-            <input aria-label="Giờ đóng cửa" inputMode="numeric" placeholder="21:00" maxLength={5} className={`${fieldCls} !w-28`} value={f.end} onChange={(e) => setF({ ...f, end: e.target.value })} />
+            <input aria-label="Giờ đóng cửa" inputMode="numeric" placeholder={q.data.hours_differ ? 'giữ nguyên' : '21:00'} maxLength={5} className={`${fieldCls} !w-28`} value={f.end} onChange={(e) => setF({ ...f, end: e.target.value })} />
           </div>
           <span className="text-xs text-ink-3">Định dạng 24 giờ, ví dụ 08:00 hoặc 21:30.</span>
           {badClock && <span role="alert" className="text-[13px] text-bad">Nhập giờ dạng 08:00 (từ 00:00 đến 23:59).</span>}
           {wrongOrder && <span role="alert" className="text-[13px] text-bad">Giờ đóng cửa phải sau giờ mở cửa.</span>}
-          {q.data.hours_differ && <Notice tone="warn">Các việc của AI đang có giờ khác nhau. Lưu ở đây sẽ đặt cùng một giờ cho tất cả.</Notice>}
+          {q.data.hours_differ && (
+            <Notice tone="warn">
+              <span className="block">Các việc của AI đang có giờ khác nhau:</span>
+              {q.data.hours_by_job.map((j, i) => <span key={i} className="block pl-3">• {j.title}: {j.start} đến {j.end}</span>)}
+              <span className="block">Để trống thì mỗi việc giữ giờ riêng. Nhập giờ ở đây sẽ đặt cùng một giờ cho tất cả.</span>
+            </Notice>)}
         </SRow>
         <SRow label="Tên trợ lý AI" htmlFor="biz-ai" desc="Không bắt buộc. Khách luôn được báo đây là AI.">
           <input id="biz-ai" className={fieldCls} value={f.ai_name} maxLength={40} placeholder="Mai" onChange={(e) => setF({ ...f, ai_name: e.target.value })} />

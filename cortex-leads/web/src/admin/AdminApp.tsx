@@ -1,9 +1,10 @@
 import { LogOut, ShieldCheck, ShieldHalf } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
-import { Link, Navigate, Outlet, Route, Routes } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { ApiError } from '../api/client'
-import { Button, Card, ErrorBox, Loading } from '../components/ui'
-import { adminProblem, useAdminCode, useAdminLogin, useAdminLogout, useAdminSession } from './api'
+import { Button, Card, ErrorBox, Loading, Notice } from '../components/ui'
+import { adminProblem, onAdminSignedOut, useAdminCode, useAdminLogin, useAdminLogout, useAdminSession } from './api'
 import { codeInput, input } from './bits'
 import { TenantPage } from './TenantPage'
 import { Tenants } from './Tenants'
@@ -19,7 +20,10 @@ function AdminLogin() {
   const [code, setCode] = useState('')
   const [spare, setSpare] = useState(false)
   const asked = login.isSuccess
-  if (me) return <Navigate to="/admin" replace />
+  const { from, expired: ranOut } = (useLocation().state ?? {}) as { from?: string; expired?: boolean }
+  const qc = useQueryClient()
+  useEffect(() => { if (ranOut) qc.removeQueries({ queryKey: ['admin', 'tenants'] }) }, [ranOut, qc])  // the pages are gone; so is what they loaded
+  if (me) return <Navigate to={from?.startsWith('/admin') && !from.startsWith('/admin/login') ? from : '/admin'} replace />
   const expired = send.error instanceof ApiError && send.error.code === 'MFA_EXPIRED'
   const back = () => { login.reset(); send.reset(); setCode('') }
   return (
@@ -29,6 +33,7 @@ function AdminLogin() {
           <span className="flex size-10 items-center justify-center rounded-lg bg-ink text-white" aria-hidden><ShieldHalf className="size-5" /></span>
           <div><h1 className="text-xl font-bold">Quản trị Cortex</h1><p className="text-xs text-ink-2">{asked ? 'Xác thực 2 lớp' : 'Chỉ dành cho người vận hành máy chủ'}</p></div>
         </div>
+        {ranOut && !asked && <div className="mb-4"><Notice tone="warn">Phiên quản trị đã hết, vui lòng đăng nhập lại.</Notice></div>}
         {!asked ? (
           <form className="flex flex-col gap-3" onSubmit={(e: FormEvent) => { e.preventDefault(); login.mutate({ email: email.trim(), password }, { onSuccess: () => setPassword('') }) }}>
             <label className="flex flex-col gap-1.5 text-[13px] font-semibold">Email
@@ -67,10 +72,19 @@ function AdminLogin() {
 function AdminShell() {
   const { data: me, isPending, isError, refetch } = useAdminSession()
   const logout = useAdminLogout()
+  const qc = useQueryClient()
+  const at = useLocation()
+  const [expired, setExpired] = useState(false)
+  const signedIn = Boolean(me)
+  useEffect(() => {  // a call that finds the sign-in over ends it here, for every page (see Authed in App.tsx)
+    if (!signedIn) return
+    onAdminSignedOut(() => { setExpired(true); qc.setQueryData(['admin', 'session'], null) })
+    return () => onAdminSignedOut(null)
+  }, [signedIn, qc])
   if (isPending) return <Loading />
   // a failed background check keeps the last answer (see Authed in App.tsx)
   if (isError && me === undefined) return <ErrorBox onRetry={() => refetch()}>Không kết nối được máy chủ. Trang sẽ tự kết nối lại khi mạng ổn định.</ErrorBox>
-  if (!me) return <Navigate to="/admin/login" replace />
+  if (!me) return <Navigate to="/admin/login" replace state={{ from: `${at.pathname}${at.search}`, expired }} />
   return (
     <div className="flex h-full flex-col overflow-hidden">
       <header className="flex shrink-0 items-center gap-3 border-b border-line bg-ink px-4 py-3 text-white sm:px-6">

@@ -13,14 +13,16 @@ from cortex_leads.triggers.engine import on_conversation_event
 
 async def _sweep_tenant(session: AsyncSession, tenant_id, tz: str, now: datetime, limit: int) -> int:
     c = m.Conversation
+    # A paused sandbox keeps its clocks set and is passed by: its turns and silences wait for the resume (§5.7 kill switch).
+    running = c.sandbox_id.in_(select(m.Sandbox.id).where(m.Sandbox.status != "paused"))
     turns = (await session.execute(  # DESIGN §5.7 `turn`: customers who finished talking come first
-        select(c).where(c.reply_check_at.is_not(None), c.reply_check_at <= now, c.state == "open")
+        select(c).where(c.reply_check_at.is_not(None), c.reply_check_at <= now, c.state == "open", running)
         .order_by(c.reply_check_at).limit(limit).with_for_update(skip_locked=True))).scalars().all()
     for conv in turns:
         conv.reply_check_at = None  # one shot per turn; the next customer message re-arms it
         await on_conversation_event(session, conv, TURN_EVENT, now)
     due = (await session.execute(
-        select(c).where(c.next_check_at.is_not(None), c.next_check_at <= now, c.state == "open",
+        select(c).where(c.next_check_at.is_not(None), c.next_check_at <= now, c.state == "open", running,
                         c.id.not_in([t.id for t in turns]))
         .order_by(c.next_check_at).limit(max(limit - len(turns), 0))
         .with_for_update(skip_locked=True))).scalars().all()

@@ -22,12 +22,15 @@ from cortex_leads.skills.forms import (
     MIN_SHADOW_RUNS,
     PREFIX,
     TEMPLATES,
+    TRIAL_READ,
+    TRIAL_WAIT_TEXT,
     FormSpec,
     build,
     go_live,
     preview,
     save_draft,
     start_trial,
+    trial_gate,
     update_in_place,
 )
 from cortex_leads.skills.loader import SkillError
@@ -76,6 +79,13 @@ async def _counts(s: AsyncSession, r: m.SkillVersion) -> tuple[int, int]:
     return runs, blocked
 
 
+async def _gate(s: AsyncSession, r: m.SkillVersion) -> dict[str, Any]:
+    """The trial gate as the page shows it; `ready` is the same answer the `live` move enforces."""
+    _, drafts, read_at, wait = await trial_gate(s, r)
+    return {"drafts": drafts, "read_at": wire(read_at) if read_at else None, "ready": wait is None,
+            "waiting_for": wait, "waiting_text": TRIAL_WAIT_TEXT[wait] if wait else None}
+
+
 def _can(r: m.SkillVersion, ready: bool) -> dict[str, bool]:
     custom = r.name.startswith(PREFIX)
     gone = r.deleted_at is not None
@@ -105,10 +115,10 @@ async def list_skills(sess: Session = need(Perm.SKILLS_READ)) -> dict[str, Any]:
         for r in [*sorted(shown, key=lambda x: (x.status != "live", x.name, -x.version)), *trash]:
             runs, blocked = await _counts(s, r)
             sb = sandboxes[r.sandbox_id]
-            ready = runs >= MIN_SHADOW_RUNS
+            gate = await _gate(s, r)
             items.append({"id": str(r.id), "name": r.name, "version": r.version, "description": r.manifest.get("description", ""),
                           "trigger": trigger_text(r.manifest, load_pack(sb).intents), "status": r.status, "source": _source(r),
-                          "sandbox": label_of(sb), "runs": runs, "blocked": blocked, "ready": ready, "can": _can(r, ready),
+                          "sandbox": label_of(sb), "runs": runs, "blocked": blocked, **gate, "can": _can(r, gate["ready"]),
                           "deleted": r.deleted_at is not None})
     kept = [i for i in items if not i["deleted"]]
     counts = {"all": len(kept), **{k: sum(1 for i in kept if i["status"] == k) for k in ("live", "shadow", "draft", "retired")},
@@ -133,9 +143,11 @@ async def skill_detail(skill_id: UUID, sess: Session = need(Perm.SKILLS_READ)) -
             raise HTTPException(404, "skill not found")
         sb = await s.get(m.Sandbox, r.sandbox_id)
         runs, blocked = await _counts(s, r)
-        found = (await s.execute(
+        gate = await _gate(s, r)
+        found = (await s.execute(  # the drafts of the current text: the ones the gate counts and the owner is asked to read
             select(m.Draft, m.TriggerRun).join(m.TriggerRun, m.TriggerRun.id == m.Draft.run_id)
-            .where(m.TriggerRun.skill_name == r.name, m.TriggerRun.skill_version == r.version, m.Draft.status.in_(("shadow", "blocked")))
+            .where(m.TriggerRun.sandbox_id == r.sandbox_id, m.TriggerRun.skill_name == r.name, m.TriggerRun.skill_version == r.version,
+                   m.Draft.status.in_(("shadow", "blocked")), *((m.Draft.created_at >= r.edited_at,) if r.edited_at else ()))
             .order_by(m.Draft.created_at.desc()).limit(10))).all()
         trial = []
         for d, _ in found:
@@ -145,7 +157,6 @@ async def skill_detail(skill_id: UUID, sess: Session = need(Perm.SKILLS_READ)) -
         await audit(sess, s, "view", "skill.viewed", f"Xem kỹ năng «{r.name}»", obj=("skill", str(r.id), r.name),
                     once_within=VIEW_ONCE)
     man = r.manifest
-    ready = runs >= MIN_SHADOW_RUNS
     history = []
     if sess.can(Perm.SKILLS_MANAGE):
         async with tenant_session(sess.caller.tenant_id) as s:
@@ -156,8 +167,8 @@ async def skill_detail(skill_id: UUID, sess: Session = need(Perm.SKILLS_READ)) -
     return {"id": str(r.id), "deleted": r.deleted_at is not None, "deleted_by": r.deleted_by,
             "deleted_at": wire(r.deleted_at) if r.deleted_at else None, "form": r.form_spec, "history": history,
             "body": r.body if sess.can(Perm.SKILLS_MANAGE) else None, "sandbox": label_of(sb), "created_at": wire(r.created_at), "name": r.name, "version": r.version, "description": man.get("description", ""), "status": r.status,
-            "source": _source(r), "trigger": trigger_text(man, load_pack(sb).intents), "runs": runs, "blocked": blocked, "ready": ready,
-            "min_trial_runs": MIN_SHADOW_RUNS, "can": _can(r, ready), "trial_drafts": trial,
+            "source": _source(r), "trigger": trigger_text(man, load_pack(sb).intents), "runs": runs, "blocked": blocked, **gate,
+            "min_trial_runs": MIN_SHADOW_RUNS, "can": _can(r, gate["ready"]), "trial_drafts": trial,
             "tools": [TOOL_LABELS.get(t, t) for t in man.get("requires_tools", [])], "must_handoff": man.get("must_handoff", []),
             "never_say_count": len(man.get("never_say", [])), "limits": man.get("limits", {}),
             "sends": man.get("output_kind") == "send_to_customer"}
@@ -241,6 +252,24 @@ async def revert_skill(skill_id: UUID, body: Revert, sess: Session = need(Perm.S
     return await _edit(skill_id, None, sess, body.event_id)
 
 
+@router.post("/skills/{skill_id}/trial-read")
+async def trial_read(skill_id: UUID, sess: Session = need(Perm.SKILLS_MANAGE)) -> dict[str, Any]:
+    """The owner says "I have read the trial drafts". It is the human half of the gate before `live` (DESIGN §5.8 "đọc tay"), so it
+    is refused while there is nothing to read; an edit later voids it, because the drafts it vouched for came from other text."""
+    async with tenant_session(sess.caller.tenant_id) as s:
+        r = await s.get(m.SkillVersion, skill_id)
+        if r is None or r.deleted_at is not None:
+            raise HTTPException(404, "skill not found")
+        if r.status != "shadow":
+            raise HTTPException(409, {"code": "NOT_ON_TRIAL", "message": "Kỹ năng không ở giai đoạn chạy thử."})
+        _, drafts, _, _ = await trial_gate(s, r)
+        if drafts == 0:
+            raise HTTPException(409, {"code": "NO_TRIAL_DRAFTS", "message": TRIAL_WAIT_TEXT["drafts"]})
+        await audit(sess, s, "config", TRIAL_READ, f"Đã đọc nháp thử của kỹ năng «{r.name}»", obj=("skill", str(r.id), r.name),
+                    metadata={"version": r.version, "drafts": drafts})
+        return await _gate(s, r)
+
+
 @router.post("/skills/{skill_id}/{verb}")
 async def skill_verb(skill_id: UUID, verb: Literal["trial", "live", "off", "again", "delete", "restore"], sess: Session = need(Perm.SKILLS_MANAGE)) -> dict[str, str]:
     """Owner only: switching what the AI does is the owner's call."""
@@ -262,6 +291,8 @@ async def skill_verb(skill_id: UUID, verb: Literal["trial", "live", "off", "agai
             elif verb == "trial":
                 await start_trial(s, r.sandbox_id, r.name, r.version)
             elif verb == "live":
+                if r.status == "shadow" and (wait := (await trial_gate(s, r))[3]):  # not just a hidden button: the move itself is refused
+                    raise HTTPException(409, {"code": "TRIAL_NOT_DONE", "waiting_for": wait, "message": TRIAL_WAIT_TEXT[wait]})
                 await go_live(s, r.sandbox_id, r.name, r.version)
             elif verb == "again":
                 await promote(s, r.sandbox_id, r.name, r.version, "live")

@@ -6,8 +6,10 @@ import pytest
 from sqlalchemy import select, update
 from wp5_support import rows
 
+from cortex_leads.audit.service import record_new
 from cortex_leads.db import models as m
 from cortex_leads.db.session import tenant_session
+from cortex_leads.skills.forms import TRIAL_READ
 
 
 async def make_draft(w, seed, text="Chào chị, em hỏi lại ạ", age_days=30):
@@ -346,6 +348,10 @@ async def test_owner_builds_a_skill_from_a_form_and_takes_it_through_trial_to_li
     assert "Chị ơi lớp IELTS còn chỗ" in trial and "Khách hỏi" in trial and "Không có nháp nào được gửi" in trial
     html = (await app_client.get("/staff/skills")).text
     assert "10 lượt chạy" in html and "formaction=\"/staff/skills/%s/live\"" % sk.id in html
+    # the console's gate holds here too: nobody has said they read the trial drafts yet
+    assert (await app_client.post(f"/staff/skills/{sk.id}/live", data={"csrf": csrf})).headers["location"].endswith("msg=bad")
+    assert await record_new(world.t.id, actor="staff:owner", role="owner", category="config", action=TRIAL_READ,
+                            summary="Đã đọc nháp thử", obj=("skill", str(sk.id), sk.name))
     assert (await app_client.post(f"/staff/skills/{sk.id}/live", data={"csrf": csrf})).headers["location"].endswith("msg=ok")
     assert [v.status for v in await rows(world, m.SkillVersion) if v.id == sk.id] == ["live"]
     await app_client.post(f"/staff/skills/{sk.id}/off", data={"csrf": csrf})

@@ -36,6 +36,24 @@ export function dayMonth(iso: string, now = new Date()): string {
 
 export const dateTime = (iso: string, now = new Date()) => `${clock(iso)} ${dayMonth(iso, now)}`
 
+/** A UTC instant as a `datetime-local` box shows it (`2026-12-01T08:00`), read in the business's zone; null or empty is an empty box. */
+export function inputValue(iso: string | null | undefined): string {
+  if (!iso) return ''
+  const p = parts(new Date(iso))
+  return `${p.y}-${p2(p.mo)}-${p2(p.d)}T${p2(p.h)}:${p2(p.mi)}`
+}
+
+/** The reverse: what was typed in a `datetime-local` box is the business's wall clock, never the browser's. Sent as UTC `…Z`; empty is null. */
+export function fromInput(local: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(local)
+  if (!m) return null
+  const wall = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5])
+  const offset = (t: number) => { const p = parts(new Date(t)); return Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi) - t }
+  let t = wall - offset(wall)
+  t = wall - offset(t)  // a second look settles a guess that landed on the other side of a clock change
+  return new Date(t).toISOString().replace(/\.\d{3}Z$/, 'Z')
+}
+
 /** For a tooltip: always complete. */
 export function full(iso: string): string {
   const p = parts(new Date(iso))

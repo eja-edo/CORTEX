@@ -7,7 +7,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from cortex_leads.audit import context as audit_context
 from cortex_leads.audit.service import record_new
@@ -17,6 +17,7 @@ from cortex_leads.auth.users import AccountError, lookup_for_login, set_password
 from cortex_leads.config import get_settings
 from cortex_leads.console import auth
 from cortex_leads.console.auth import ANY, Session, need
+from cortex_leads.console.inbox import need_human_ids
 from cortex_leads.console.killswitch import set_paused
 from cortex_leads.console.trail import audit
 from cortex_leads.core.timefmt import wire
@@ -35,8 +36,7 @@ async def _state(sess: Session) -> dict[str, Any]:
     """What the sidebar shows: is the AI running, in which mode, how many customers need a person."""
     async with tenant_session(sess.caller.tenant_id) as s:
         sbs = (await s.execute(select(m.Sandbox).where(m.Sandbox.purpose == "customer_care"))).scalars().all()
-        need_ = (await s.execute(select(func.count(func.distinct(m.Draft.conversation_id))).where(
-            m.Draft.status == "proposed", m.Draft.needs_human.is_(True)))).scalar_one()
+        need_ = len(await need_human_ids(s))  # same list as the Inbox's "Cần người", paused sandboxes included
     paused = bool(sbs) and all(x.status == "paused" for x in sbs)
     modes = {x.send_mode for x in sbs}
     return {"ai": "paused" if paused else "running" if sbs else "none",

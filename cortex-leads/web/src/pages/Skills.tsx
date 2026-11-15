@@ -3,14 +3,29 @@ import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { explain } from '../api/client'
-import { useSession, useSkill, useSkillVerb, useSkills } from '../api/hooks'
-import type { SkillItem, SkillStatus } from '../api/types'
+import { useSession, useSkill, useSkillTrialRead, useSkillVerb, useSkills } from '../api/hooks'
+import type { SkillDetail, SkillItem, SkillStatus } from '../api/types'
 import { Badge, Button, Card, Empty, ErrorBox, Label, Loading, Notice, PageHeader, SidePanel, Tabs, type Tone } from '../components/ui'
 import { skillTitle } from '../components/skillName'
 import { Role } from '../api/enums'
 
 const STATUS: Record<SkillStatus, [string, Tone]> = { live: ['Đang bật', 'ok'], shadow: ['Đang chạy thử', 'warn'], draft: ['Bản nháp', 'neutral'], retired: ['Đã tắt', 'neutral'] }
 type Tab = 'all' | SkillStatus | 'deleted'
+
+/** Why "Bật" is not available yet and what to do, in the order the server checks it (enough runs, a draft to read, read by the
+ * owner). The owner's "I have read them" button lives here: it is the step the server refuses `live` without. */
+export function TrialGate({ s, owner }: { s: SkillDetail; owner: boolean }) {
+  const read = useSkillTrialRead()
+  if (s.status !== 'shadow' || s.deleted) return null
+  if (s.ready) return <p className="text-xs text-ok">Đã đọc {s.drafts} nháp thử. Bạn có thể bật khi yên tâm.</p>
+  return (
+    <div id={`gate-${s.id}`} className="flex flex-col gap-2 rounded-lg bg-warn-soft p-3 text-[13px]">
+      <p>{s.waiting_text}{s.waiting_for === 'read' && ` Có ${s.drafts} nháp thử để đọc.`}</p>
+      {owner && s.waiting_for === 'read' && <Button className="self-start" busy={read.isPending} onClick={() => read.mutate(s.id)}>Tôi đã đọc nháp thử</Button>}
+      {read.isError && <p role="alert" className="text-xs text-bad">{explain(read.error)}</p>}
+    </div>
+  )
+}
 
 function Detail({ id, owner }: { id: string; owner: boolean }) {
   const q = useSkill(id)
@@ -31,7 +46,8 @@ function Detail({ id, owner }: { id: string; owner: boolean }) {
         <div className="flex flex-col gap-2">
           <div className="flex justify-between text-[13px]"><span className="text-ink-2">Lượt chạy thử</span><b>{s.runs} / {s.min_trial_runs}</b></div>
           <div role="progressbar" aria-label="Tiến độ chạy thử" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="h-2 rounded-full bg-app"><div className="h-2 rounded-full bg-warn" style={{ width: `${pct}%` }} /></div>
-          <p className="text-xs text-ink-2">{need > 0 ? `Cần thêm ${need} lượt thử và bạn đọc nháp thử trước khi bật.` : 'Đủ lượt thử. Đọc nháp thử rồi bật khi bạn yên tâm.'}</p>
+          {need > 0 && <p className="text-xs text-ink-2">Cần thêm {need} lượt thử, rồi bạn đọc nháp thử trước khi bật.</p>}
+          {need === 0 && <TrialGate s={s} owner={owner} />}
         </div>)}
       {s.trial_drafts.length > 0 && (
         <div className="flex flex-col gap-2"><Label>Nháp thử gần nhất</Label>
@@ -46,7 +62,7 @@ function Detail({ id, owner }: { id: string; owner: boolean }) {
       {verb.isError && <Notice tone="bad">{explain(verb.error)}</Notice>}
       {owner ? (
         <div className="flex flex-col gap-2">
-          {s.status === 'shadow' && <Button variant="primary" disabled={!s.can.live} busy={verb.isPending} onClick={() => go('live')}>{s.can.live ? 'Bật' : `Bật (cần đủ ${s.min_trial_runs} lượt)`}</Button>}
+          {s.status === 'shadow' && <Button variant="primary" disabled={!s.can.live} aria-describedby={s.can.live ? undefined : `gate-${s.id}`} busy={verb.isPending} onClick={() => go('live')}>{s.can.live ? 'Bật' : 'Bật (chưa đủ điều kiện)'}</Button>}
           {s.can.trial && <Button variant="primary" busy={verb.isPending} onClick={() => go('trial')}>Chạy thử</Button>}
           {s.can.again && <Button busy={verb.isPending} onClick={() => go('again')}>Bật lại</Button>}
           {s.can.off && <Button busy={verb.isPending} onClick={() => go('off')}>Tắt kỹ năng</Button>}

@@ -8,6 +8,7 @@ and gets a SKILL.md-equivalent, without touching code. The form can only make th
   * every save is a new immutable version, linted by the same `lint` as a file, and starts as `draft`."""
 import hashlib
 import re
+from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
@@ -15,7 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from cortex_leads.db.models import Sandbox, SkillVersion, TriggerRun
+from cortex_leads.db.models import AuditEvent, Draft, Sandbox, SkillVersion, TriggerRun
 from cortex_leads.domain.pack import load_pack
 from cortex_leads.skills.loader import SkillError, lint, parse_skill_md
 from cortex_leads.skills.manifest import SkillManifest, Trigger
@@ -172,3 +173,46 @@ async def go_live(session: AsyncSession, sandbox_id: UUID, name: str, version: i
     if n < MIN_SHADOW_RUNS:
         raise SkillError(f"{name}@{version}: needs {MIN_SHADOW_RUNS} trial runs before going live, has {n}")
     return await promote(session, sandbox_id, name, version, "live")
+
+
+# --- the trial gate (DESIGN §5.8 "shadow ... đọc tay", PLAN WP22 "chủ đọc nháp thử") -----------------------------------
+TRIAL_READ = "skill.trial_read"  # the audit line the owner leaves by saying "I have read the trial drafts"
+TrialWait = Literal["runs", "drafts", "read"]
+
+
+async def trial_drafts(session: AsyncSession, row: SkillVersion) -> int:
+    """What this text wrote while on trial: kept as `shadow`, or `blocked` by the validator (a refusal is worth reading too)."""
+    q = (select(func.count()).select_from(Draft).join(TriggerRun, TriggerRun.id == Draft.run_id)
+         .where(TriggerRun.sandbox_id == row.sandbox_id, TriggerRun.skill_name == row.name, TriggerRun.skill_version == row.version,
+                Draft.status.in_(("shadow", "blocked"))))
+    if row.edited_at is not None:
+        q = q.where(Draft.created_at >= row.edited_at)
+    return (await session.execute(q)).scalar_one()
+
+
+async def trial_read_at(session: AsyncSession, row: SkillVersion) -> datetime | None:
+    """When the owner last confirmed reading the trial drafts of the current text. An edit changes the text, so a read from
+    before it no longer counts."""
+    q = select(func.max(AuditEvent.at)).where(AuditEvent.object_type == "skill", AuditEvent.object_id == str(row.id),
+                                              AuditEvent.action == TRIAL_READ, AuditEvent.result == "success")
+    if row.edited_at is not None:
+        q = q.where(AuditEvent.at >= row.edited_at)
+    return (await session.execute(q)).scalar_one()
+
+
+async def trial_gate(session: AsyncSession, row: SkillVersion) -> tuple[int, int, datetime | None, TrialWait | None]:
+    """(runs, drafts, read_at, what is still missing). Going live needs all three, in this order: enough runs on real events,
+    at least one draft to read (ten runs that all decided "nothing to say" show nothing about how it writes), and a person who
+    read them. The console refuses the move server side; the page shows the same answer."""
+    runs = await shadow_runs(session, row.sandbox_id, row.name, row.version)
+    drafts = await trial_drafts(session, row)
+    read_at = await trial_read_at(session, row)
+    wait: TrialWait | None = "runs" if runs < MIN_SHADOW_RUNS else "drafts" if drafts == 0 else "read" if read_at is None else None
+    return runs, drafts, read_at, wait
+
+
+TRIAL_WAIT_TEXT: dict[str, str] = {
+    "runs": f"Cần ít nhất {MIN_SHADOW_RUNS} lượt chạy thử trên tin thật trước khi bật.",
+    "drafts": "Kỹ năng chưa viết nháp thử nào nên chưa biết nó viết ra sao. Chờ tới khi có nháp thử rồi đọc trước khi bật.",
+    "read": "Hãy đọc các nháp thử rồi bấm «Tôi đã đọc nháp thử» trước khi bật.",
+}

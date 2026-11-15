@@ -290,6 +290,20 @@ async def test_the_form_can_set_due_date_schedule_topic_and_students_before_appr
     assert listing[d["id"]]["posting"] == "scheduled"
 
 
+async def test_approving_with_an_emptied_schedule_and_due_date_drops_them_instead_of_reusing_the_saved_ones(app_client, world, api_key_factory, gradebook):
+    fc, _, src, *_ = gradebook
+    csrf = await as_(app_client, world, api_key_factory, "owner")
+    due, when = datetime.now(UTC) + timedelta(days=5), datetime.now(UTC) + timedelta(days=1)
+    d = await post_draft(app_client, csrf, src, due=due.isoformat(), scheduled=when.isoformat())
+    # the form restored both, then the teacher chose «Đăng ngay» and emptied the due date: its body carries explicit nulls
+    ok = await app_client.post(f"/api/v1/assignments/{d['id']}/decision", headers=h(csrf), json={"action": "approve", "publish": True, "due": None, "scheduled": None})
+    assert ok.status_code == 200 and ok.json()["scheduled"] is False and ok.json()["published"] is True
+    w = fc.work[ok.json()["coursework_id"]]
+    assert w["state"] == "PUBLISHED" and "scheduledTime" not in w and "dueDate" not in w
+    listing = {x["id"]: x for x in (await app_client.get("/api/v1/assignments")).json()["items"]}
+    assert listing[d["id"]]["posting"] == "published" and listing[d["id"]]["due"] is None and listing[d["id"]]["scheduled"] is None
+
+
 async def test_a_schedule_in_the_past_is_refused_when_the_draft_is_written(app_client, world, api_key_factory, gradebook):
     _, _, src, *_ = gradebook
     csrf = await as_(app_client, world, api_key_factory, "owner")

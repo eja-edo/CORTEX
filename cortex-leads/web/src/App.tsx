@@ -1,5 +1,7 @@
-import type { ReactNode } from 'react'
-import { Navigate, Route, Routes, useParams } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
+import { onSignedOut } from './api/client'
 import { useSession } from './api/hooks'
 import { can, homeOf } from './components/can'
 import { Shell } from './components/Shell'
@@ -15,7 +17,7 @@ import { Inbox } from './pages/Inbox'
 import { ClassPage, LessonLink } from './pages/ClassPage'
 import { Lessons } from './pages/Lessons'
 import { Forgot, ResetPassword } from './pages/Recovery'
-import { Login } from './pages/Login'
+import { Login, type LoginState } from './pages/Login'
 import { SandboxDetail } from './pages/SandboxDetail'
 import { SkillForm } from './pages/SkillForm'
 import { SkillDetail } from './pages/SkillDetail'
@@ -45,11 +47,23 @@ function RedirectClass() {
 
 function Authed() {
   const { data: me, isPending, isError, refetch } = useSession()
+  const qc = useQueryClient()
+  const at = useLocation()
+  const [expired, setExpired] = useState(false)
+  const signedIn = Boolean(me)
+  // Any call that finds the sign-in over (a 401 no refresh could save) ends it here, once for every page: the session becomes "nobody" and the
+  // redirect below takes the person to the login page with a word on why.
+  useEffect(() => {
+    if (!signedIn) return
+    onSignedOut(() => { setExpired(true); void qc.cancelQueries({ queryKey: ['session'] }); qc.setQueryData(['session'], null) })  // a check still on its way must not bring the old answer back
+    return () => onSignedOut(null)
+  }, [signedIn, qc])
   if (isPending) return <Loading />
   // A background check that fails keeps the last answer: the person goes on working instead of losing the page to one dropped request.
   if (me) return <Shell me={me} />
   if (isError) return <ErrorBox onRetry={() => refetch()}>Không kết nối được máy chủ. Trang sẽ tự kết nối lại khi mạng ổn định.</ErrorBox>
-  return <Navigate to="/login" replace />
+  const state: LoginState = { from: `${at.pathname}${at.search}`, expired }
+  return <Navigate to="/login" replace state={state} />
 }
 
 export default function App() {

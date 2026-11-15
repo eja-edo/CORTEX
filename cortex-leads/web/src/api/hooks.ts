@@ -140,6 +140,18 @@ export function useSkillVerb() {
   })
 }
 
+/** The owner confirms reading a skill's trial drafts: the last step before it may go live. */
+export function useSkillTrialRead() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => post(`/skills/${id}/trial-read`),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ['skills'] })
+      qc.invalidateQueries({ queryKey: ['skill'] })
+    },
+  })
+}
+
 export const useSandboxes = () => useQuery({ queryKey: ['sandboxes'], queryFn: () => get<SandboxList>('/sandboxes'), refetchInterval: 20_000 })
 export function useCreateSandbox() {
   const qc = useQueryClient()
@@ -248,6 +260,15 @@ export const useSetTeacherClasses = () => useTeamChange(({ id, class_ids }: { id
 export const useSendMemberLink = () => useTeamChange((id: string) => post<{ id: string; email: string; mail_sent: boolean; kind: 'invite' | 'reset' }>(`/team/${id}/send-link`))
 export const useEndMemberSessions = () => useTeamChange((id: string) => post<{ ended: number }>(`/team/${id}/end-sessions`))
 
+/** null = follow the skill. The owner's wait before the AI answers a customer who just wrote. */
+export function useReplyWait(sandbox: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (seconds: number | null) => post<{ reply_after_s: number | null; changed: boolean }>(`/sandboxes/${sandbox}/reply-wait`, { seconds }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['settings', 'ai'] }),
+  })
+}
+
 export function useSendMode(sandbox: string) {
   const qc = useQueryClient()
   return useMutation({
@@ -354,7 +375,7 @@ export const useBusiness = () => useQuery({ queryKey: ['settings', 'business'], 
 export function useSaveBusiness() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (b: { name: string; timezone: string; hours: { start: string; end: string }; ai_name: string | null }) => put<BusinessSettings>('/settings/business', b),
+    mutationFn: (b: { name: string; timezone: string; hours?: { start: string; end: string }; ai_name: string | null }) => put<BusinessSettings>('/settings/business', b),  // no hours = keep each AI job's own
     onSuccess: (data) => {
       qc.setQueryData(['settings', 'business'], data)
       qc.invalidateQueries({ queryKey: ['session'] })  // the name in the sidebar and the time zone of every time shown

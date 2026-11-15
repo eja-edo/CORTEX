@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { AiOverview, BusinessSettings, Channels, NotifyTargets } from '../api/types'
 import { OWNER, STAFF, fail, renderApp, server } from '../test/harness'
 
-const BIZ: BusinessSettings = { name: 'Trung tâm Minh Khai', timezone: 'Asia/Ho_Chi_Minh', hours: { start: '08:00', end: '21:00' }, hours_differ: false, ai_name: null, disclosure: 'Trợ lý AI của Trung tâm Minh Khai' }
+const BIZ: BusinessSettings = { name: 'Trung tâm Minh Khai', timezone: 'Asia/Ho_Chi_Minh', hours: { start: '08:00', end: '21:00' }, hours_differ: false, hours_by_job: [{ title: 'Chăm sóc khách', start: '08:00', end: '21:00' }], ai_name: null, disclosure: 'Trợ lý AI của Trung tâm Minh Khai' }
 const NOTIFY: NotifyTargets = { telegram_ready: true, sandboxes: [{ id: 'sb1', title: 'Chăm sóc khách' }],
   items: [{ id: 't1', kind: 'telegram', address: '…7890', label: 'Nhóm tư vấn', sandbox_id: null, sandbox: null, created_at: '2026-10-20T01:00:00Z' },
     { id: 't2', kind: 'mezon', address: 'webhook.mezon.ai/…', label: null, sandbox_id: 'sb1', sandbox: 'Chăm sóc khách', created_at: '2026-10-20T01:00:00Z' }] }
@@ -12,7 +12,7 @@ const TWO = [{ id: 'sb1', title: 'Chăm sóc khách' }, { id: 'sb2', title: 'H�
 const TWO_NOTIFY: NotifyTargets = { ...NOTIFY, sandboxes: TWO }
 const CHANNELS: Channels = { kinds: ['messenger', 'web', 'zalo_oa'], ingest_url: 'https://cortex.example.vn/ingest/v1/events', sandboxes: [{ id: 'sb1', title: 'Chăm sóc khách' }],
   items: [{ id: 'conn_abc', kind: 'messenger', status: 'active', sandbox: 'Chăm sóc khách', sandbox_id: 'sb1', sends: false, created_at: '2026-10-20T01:00:00Z', last_event_at: null }] }
-const AI: AiOverview = { disclosure: 'Trợ lý AI của Trung tâm Minh Khai', sandboxes: [{ id: 'sb1', title: 'Chăm sóc khách', send_mode: 'manual', status: 'active',
+const AI: AiOverview = { disclosure: 'Trợ lý AI của Trung tâm Minh Khai', queued: 3, sandboxes: [{ id: 'sb1', title: 'Chăm sóc khách', send_mode: 'manual', status: 'active', reply_after_s: null, skill_reply_after_s: 30,
   skills: [{ name: 'hoi-lai-khach-im', status: 'live', sends: false }], never_say: ['cam kết đậu'], must_handoff: ['hoàn tiền'] }] }
 
 describe('Cài đặt', () => {
@@ -74,10 +74,29 @@ describe('Hồ sơ doanh nghiệp', () => {
     expect(await screen.findByText(/Múi giờ không hợp lệ/)).toBeInTheDocument()
   })
 
-  it('warns that saving will set the same hours on sandboxes that had different ones', async () => {
-    server({ 'GET /session': OWNER, 'GET /settings/business': { ...BIZ, hours_differ: true } })
+  it('sends no hours when only the assistant name changed, so no AI job loses its own hours', async () => {
+    const s = server({ 'GET /session': OWNER, 'GET /settings/business': BIZ, 'PUT /settings/business': { ...BIZ, ai_name: 'Mai' } })
     renderApp('/settings')
-    expect(await screen.findByText(/giờ khác nhau/)).toBeInTheDocument()
+    await userEvent.type(await screen.findByLabelText(/Tên trợ lý AI/), 'Mai')
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
+    await waitFor(() => expect(s.calls.find((c) => c.method === 'PUT')?.body).toEqual({ name: 'Trung tâm Minh Khai', timezone: 'Asia/Ho_Chi_Minh', ai_name: 'Mai' }))
+  })
+
+  it('lists each AI job\'s hours when they differ instead of showing one, and keeps them unless the owner types new ones', async () => {
+    const differ = { ...BIZ, hours_differ: true, hours_by_job: [{ title: 'Chăm sóc khách', start: '08:00', end: '21:00' }, { title: 'Hỗ trợ học viên', start: '13:00', end: '17:00' }] }
+    const s = server({ 'GET /session': OWNER, 'GET /settings/business': differ, 'PUT /settings/business': differ })
+    renderApp('/settings')
+    const note = await screen.findByText(/giờ khác nhau/)
+    expect(note.closest('[role="status"]')).toHaveTextContent('Hỗ trợ học viên: 13:00 đến 17:00')
+    expect(screen.getByLabelText('Giờ mở cửa')).toHaveValue('')
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
+    await waitFor(() => expect(s.calls.filter((c) => c.method === 'PUT')).toHaveLength(1))
+    expect(s.calls.find((c) => c.method === 'PUT')?.body).not.toHaveProperty('hours')
+    await userEvent.type(screen.getByLabelText('Giờ mở cửa'), '09:00')
+    expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled()  // a closing time is needed too
+    await userEvent.type(screen.getByLabelText('Giờ đóng cửa'), '18:00')
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
+    await waitFor(() => expect(s.calls.filter((c) => c.method === 'PUT')[1]?.body).toMatchObject({ hours: { start: '09:00', end: '18:00' } }))
   })
 })
 
@@ -205,6 +224,24 @@ describe('AI', () => {
     await waitFor(() => expect(s.posted('/sandboxes/sb1/send-mode')[0].body).toEqual({ mode: 'auto' }))
   })
 
+  it('lets the owner set how long the AI waits for the customer to finish, and give it back to the skill', async () => {
+    const s = server({ 'GET /session': OWNER, 'GET /settings/ai': AI, 'POST /sandboxes/sb1/reply-wait': { reply_after_s: 120, changed: true } })
+    renderApp('/settings?tab=ai')
+    const box = await screen.findByLabelText('Chờ khách nhắn xong')
+    expect(box).toHaveValue('')
+    expect(within(box).getByRole('option', { name: 'Theo kỹ năng (30 giây)' })).toBeInTheDocument()
+    await userEvent.selectOptions(box, '2 phút')
+    await waitFor(() => expect(s.posted('/sandboxes/sb1/reply-wait')[0].body).toEqual({ seconds: 120 }))
+    await userEvent.selectOptions(box, 'Theo kỹ năng (30 giây)')
+    await waitFor(() => expect(s.posted('/sandboxes/sb1/reply-wait')[1].body).toEqual({ seconds: null }))
+  })
+
+  it('shows a wait set elsewhere even when it is not one of the usual choices', async () => {
+    server({ 'GET /session': OWNER, 'GET /settings/ai': { ...AI, sandboxes: [{ ...AI.sandboxes[0], reply_after_s: 90 }] } })
+    renderApp('/settings?tab=ai')
+    expect(await screen.findByLabelText('Chờ khách nhắn xong')).toHaveDisplayValue('1 phút 30 giây')
+  })
+
   it('goes back to manual in one click, with no question', async () => {
     const s = server({ 'GET /session': OWNER, 'GET /settings/ai': { ...AI, sandboxes: [{ ...AI.sandboxes[0], send_mode: 'auto' }] }, 'POST /sandboxes/sb1/send-mode': { send_mode: 'manual', changed: true } })
     renderApp('/settings?tab=ai')
@@ -212,11 +249,29 @@ describe('AI', () => {
     await waitFor(() => expect(s.posted('/sandboxes/sb1/send-mode')[0].body).toEqual({ mode: 'manual' }))
   })
 
-  it('stops the AI with the existing kill switch', async () => {
+  it('asks before stopping the AI, says the queued messages will be cancelled, and Hủy changes nothing', async () => {
     const s = server({ 'GET /session': OWNER, 'GET /settings/ai': AI, 'POST /kill-switch': { changed: 1 } })
     renderApp('/settings?tab=ai')
     await userEvent.click(await screen.findByRole('button', { name: 'Dừng AI' }))
-    await waitFor(() => expect(s.posted('/kill-switch')[0].body).toEqual({ paused: true }))
+    const dialog = screen.getByRole('dialog', { name: 'Dừng AI ở mọi việc?' })
+    expect(dialog).toHaveTextContent('3 tin đang chờ gửi sẽ bị huỷ')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Hủy' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(s.posted('/kill-switch')).toHaveLength(0)
+    await userEvent.click(screen.getByRole('button', { name: 'Dừng AI' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Dừng AI' }))
+    await waitFor(() => expect(s.posted('/kill-switch')).toHaveLength(1))
+    expect(s.posted('/kill-switch')[0].body).toEqual({ paused: true })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('resumes with one click', async () => {
+    const paused = { ...AI, queued: 0, sandboxes: [{ ...AI.sandboxes[0], status: 'paused' as const }] }
+    const s = server({ 'GET /session': OWNER, 'GET /settings/ai': paused, 'POST /kill-switch': { changed: 1 } })
+    renderApp('/settings?tab=ai')
+    await userEvent.click(await screen.findByRole('button', { name: 'Cho AI chạy lại' }))
+    await waitFor(() => expect(s.posted('/kill-switch')[0].body).toEqual({ paused: false }))
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 })
 

@@ -40,14 +40,14 @@ async def owed_followups(session: AsyncSession, sandbox: m.Sandbox, slot: date, 
     queries = {
         "due": select(c.id).where(*base, c.promised_date <= slot).order_by(c.promised_date.asc()),
         "quiet": select(c.id).where(
-            *base, c.last_staff_at.is_not(None), c.last_staff_at <= now - timedelta(hours=SILENT_HOURS),
-            c.last_staff_at >= now - timedelta(days=QUIET_MAX_DAYS),
-            or_(c.last_customer_at.is_(None), c.last_staff_at >= c.last_customer_at),
+            *base, c.answered_at.is_not(None), c.answered_at <= now - timedelta(hours=SILENT_HOURS),
+            c.answered_at >= now - timedelta(days=QUIET_MAX_DAYS),
+            or_(c.last_customer_at.is_(None), c.answered_at >= c.last_customer_at),
             or_(c.promised_date.is_(None), c.promised_date <= slot),
-            *([c.intent.in_(priority)] if priority else [])).order_by(c.last_staff_at.asc()),
+            *([c.intent.in_(priority)] if priority else [])).order_by(c.answered_at.asc()),
         "capped": select(c.id).join(m.DecisionLog, m.DecisionLog.conversation_id == c.id).where(
             *base, m.DecisionLog.decision == "job_skipped_budget", m.DecisionLog.at >= now - CAPPED_LOOKBACK,
-            or_(c.last_staff_at.is_(None), c.last_staff_at < m.DecisionLog.at)).order_by(m.DecisionLog.at.asc()),
+            or_(c.answered_at.is_(None), c.answered_at < m.DecisionLog.at)).order_by(m.DecisionLog.at.asc()),
     }
     out: dict[str, list[str]] = {}
     for key, q in queries.items():

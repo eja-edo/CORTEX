@@ -7,7 +7,7 @@ import type { AssignmentDraft, AssignmentTemplate, Criterion, Material, Material
 import { Badge, Button, Card, Label, Notice, type Tone } from '../components/ui'
 import { AttachedFiles, DriveAttach, SHARE } from './DriveAttach'
 import { EditWork } from './ManageWork'
-import { addPicked, AudienceFields, audienceReady, criteriaOf, CriteriaEditor, EVERYONE, field, NOW_MODE, rowsOf, type Audience, type Row, type When, WhenFields, whenBody, whenReady } from './PostingFields'
+import { addPicked, AudienceFields, audienceReady, criteriaOf, CriteriaEditor, EVERYONE, field, NOW_MODE, rowsOf, toLocal, type Audience, type Row, type When, WhenFields, whenBody, whenReady } from './PostingFields'
 
 const STATUS: Record<AssignmentDraft['status'], [string, Tone]> = { draft: ['Bản nháp', 'warn'], created: ['Đã tạo trên Classroom', 'ok'], rejected: ['Đã bỏ', 'neutral'], failed: ['Lỗi', 'bad'] }
 const label = (x: Material) => x.title || (x.kind === 'drive' ? 'Tệp trên Drive' : x.kind === 'youtube' ? 'Video YouTube' : x.kind === 'form' ? 'Google Form' : x.url)
@@ -32,7 +32,13 @@ export function AssignmentBody({ a }: { a: { description: string | null; max_poi
 
 export function Draft({ d }: { d: AssignmentDraft }) {
   const decide = useAssignmentDecision()
-  const [when, setWhen] = useState<When>({ ...NOW_MODE, mode: d.scheduled ? 'schedule' : d.publish ? 'now' : 'draft' })
+  // the time and due date saved with the draft come back with it: approving without touching them keeps them
+  const [when, setWhen] = useState<When>({ mode: d.scheduled ? 'schedule' : d.publish ? 'now' : 'draft', due: toLocal(d.due), scheduled: toLocal(d.scheduled) })
+  const [saved, setSaved] = useState([d.due, d.scheduled])
+  if (saved[0] !== d.due || saved[1] !== d.scheduled) {  // changed through «Sửa»: the boxes follow what is now saved
+    setSaved([d.due, d.scheduled])
+    setWhen((w) => ({ mode: d.scheduled ? 'schedule' : w.mode === 'schedule' ? (d.publish ? 'now' : 'draft') : w.mode, due: toLocal(d.due), scheduled: toLocal(d.scheduled) }))
+  }
   const [editing, setEditing] = useState(false)
   return (
     <div className="flex flex-col gap-3">

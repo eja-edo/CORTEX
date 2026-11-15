@@ -26,6 +26,7 @@ from sqlalchemy import (
 from sqlalchemy import text as sql_text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
+from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, validates
 
 from cortex_leads.auth.roles import ApiRole
@@ -91,10 +92,12 @@ class Sandbox(Base):
     business_hours: Mapped[dict[str, Any]] = mapped_column(
         server_default=sql_text('\'{"start":"08:00","end":"21:00"}\'::jsonb'))
     tools_off: Mapped[list[str]] = mapped_column(JSONB, server_default=sql_text("'[]'::jsonb"))  # tools the owner switched off here
+    reply_after_s: Mapped[int | None] = mapped_column()  # the owner's wait before the AI answers; None = the skill's (0051)
     created_at: Mapped[datetime] = created()
     __table_args__ = (
         _enum("status", "active", "paused"),
         _enum("send_mode", "auto", "manual"),
+        CheckConstraint("reply_after_s IS NULL OR reply_after_s BETWEEN 10 AND 900", name="reply_after_s"),  # -> ck_sandbox_reply_after_s
         Index("ix_sandbox_tenant", "tenant_id", "id"),
     )
 
@@ -163,6 +166,7 @@ class Conversation(Base):
     last_customer_at: Mapped[datetime | None]
     last_customer_msg_id: Mapped[str | None] = mapped_column(Text)
     last_staff_at: Mapped[datetime | None]
+    last_sent_at: Mapped[datetime | None]  # last message the outbox got out, staff's or the AI's (0052); see answered_at
     next_check_at: Mapped[datetime | None]
     reply_check_at: Mapped[datetime | None]  # WP16: customer finished a turn nobody answered
     reply_waits: Mapped[int] = mapped_column(SmallInteger, server_default="0")
@@ -172,6 +176,19 @@ class Conversation(Base):
     state: Mapped[str] = mapped_column(Text, server_default="open")
     created_at: Mapped[datetime] = created()
     updated_at: Mapped[datetime] = created()
+
+    @hybrid_property
+    def answered_at(self) -> datetime | None:
+        """When the business last answered: a person on the platform, or anything sent through Cortex (0052). The platform
+        echoes Cortex's sends as `bot`, which moves no clock, so `last_staff_at` alone left them all "waiting".
+        The Inbox buckets and the morning lists key on this; STAFF_ACTIVE and the silence clock stay on `last_staff_at`."""
+        return max((t for t in (self.last_staff_at, self.last_sent_at) if t is not None), default=None)
+
+    @answered_at.inplace.expression
+    @classmethod
+    def _answered_at(cls):
+        return func.greatest(cls.last_staff_at, cls.last_sent_at)  # Postgres skips NULLs
+
     __table_args__ = (
         UniqueConstraint("tenant_id", "connector_id", "external_id"),
         _enum("state", "open", "booked", "won", "lost", "opted_out"),

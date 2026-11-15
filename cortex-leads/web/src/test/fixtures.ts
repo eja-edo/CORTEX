@@ -16,7 +16,8 @@ export const CONV: Conversation = {
   log: [{ at: new Date().toISOString(), label: 'AI soạn nháp, đã qua bộ kiểm', skill: 'tra-loi-khach' }],
 }
 
-const base = { description: 'Hỏi lại khách đã hỏi giá', trigger: 'Khách im 4 giờ (Hỏi giá)', source: 'custom' as const, blocked: 0, can: { trial: false, live: false, off: false, again: false, edit: false, delete: false, restore: false }, deleted: false }
+const base = { description: 'Hỏi lại khách đã hỏi giá', trigger: 'Khách im 4 giờ (Hỏi giá)', source: 'custom' as const, blocked: 0, can: { trial: false, live: false, off: false, again: false, edit: false, delete: false, restore: false }, deleted: false,
+  drafts: 0, read_at: null, waiting_for: null, waiting_text: null }
 export const SKILLS: SkillList = {
   counts: { all: 3, live: 1, shadow: 1, draft: 1, retired: 0, deleted: 0 }, min_trial_runs: 10,
   items: [
@@ -27,6 +28,7 @@ export const SKILLS: SkillList = {
 }
 export const SHADOW: SkillDetail = {
   id: 's2', name: 'tuy-chinh-nhac-gia', version: 2, description: 'x', trigger: 'Khách im 4 giờ (Hỏi giá)', status: 'shadow', source: 'custom', runs: 7, blocked: 1, ready: false,
+  drafts: 2, read_at: null, waiting_for: 'runs', waiting_text: 'Cần ít nhất 10 lượt chạy thử trên tin thật trước khi bật.',
   min_trial_runs: 10, can: { trial: false, live: false, off: true, again: false, edit: true, delete: true, restore: false }, deleted: false, sandbox: 'Chăm sóc khách', created_at: '2026-10-18T02:05:00Z', deleted_at: null, deleted_by: null, form: null, history: [], tools: ['Soạn nháp cho nhân viên duyệt'], must_handoff: ['giảm giá'], never_say_count: 27, limits: {}, sends: false,
   trial_drafts: [{ asked: 'để em xem lại giá', text: 'Chị ơi lớp IELTS còn chỗ ạ', blocked: false }, { asked: 'giá bao nhiêu', text: 'Khoá IELTS giá 1.000.000đ thôi', blocked: true }],
 }

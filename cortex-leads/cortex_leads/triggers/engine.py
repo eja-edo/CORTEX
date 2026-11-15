@@ -46,6 +46,8 @@ async def _turn_skip(session: AsyncSession, conv: m.Conversation, now: datetime)
         m.Message.conversation_id == conv.id).order_by(m.Message.occurred_at.desc()).limit(1))).scalar_one_or_none()
     if last != "customer":
         return "last_not_customer"
+    if conv.last_sent_at is not None and conv.last_customer_at is not None and conv.last_sent_at >= conv.last_customer_at:
+        return "answered"  # sent through Cortex (staff typed or approved it); the platform's echo may not be in yet
     if conv.last_staff_at is not None and now - conv.last_staff_at <= STAFF_ACTIVE:
         return "staff_active"
     if conv.last_customer_at is not None and now - conv.last_customer_at > TURN_MAX_AGE:
@@ -89,6 +91,13 @@ async def on_conversation_event(session: AsyncSession, conversation: m.Conversat
         return []
     sandbox = await session.get(m.Sandbox, conversation.sandbox_id)
     if sandbox is None or is_paused(sandbox):
+        # Nothing is dropped while the AI is paused: the clock stays set, the sweeper passes paused sandboxes by, and
+        # on resume the event comes back through the rules above and below (6-hour turn limit, staff_active, the
+        # window), so a long pause does not answer stale customers. Meanwhile the Inbox lists them under "Cần người".
+        if sandbox is not None and event_type == TURN_EVENT:
+            conversation.reply_check_at = conversation.reply_check_at or now
+        elif sandbox is not None:
+            conversation.next_check_at = conversation.next_check_at or now
         _log(session, conversation, "event_ignored", "paused", now, {"event": event_type})
         return []
     if event_type == TURN_EVENT and (why := await _turn_skip(session, conversation, now)):

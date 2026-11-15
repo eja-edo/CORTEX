@@ -28,6 +28,7 @@ from cortex_leads.core.timefmt import wire
 from cortex_leads.db import models as m
 from cortex_leads.db.session import system_session, tenant_session
 from cortex_leads.notify.probe import send_test
+from cortex_leads.skills.registry import skill_reply_after
 
 router = APIRouter(prefix="/settings")
 HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
@@ -47,11 +48,11 @@ class Hours(BaseModel):
 class Business(BaseModel):
     name: str = Field(min_length=2, max_length=80)
     timezone: str = Field(min_length=1, max_length=64)
-    hours: Hours
+    hours: Hours | None = None  # absent = leave every sandbox's hours as they are (renaming must not reset them)
     ai_name: str | None = Field(default=None, max_length=60)
 
 
-def _check_business(b: Business) -> tuple[str, str, Hours, str | None]:
+def _check_business(b: Business) -> tuple[str, str, Hours | None, str | None]:
     name = " ".join(b.name.split())
     if len(name) < 2:
         raise _refuse("BAD_NAME", "Tên doanh nghiệp cần ít nhất 2 ký tự.")
@@ -59,10 +60,11 @@ def _check_business(b: Business) -> tuple[str, str, Hours, str | None]:
         ZoneInfo(b.timezone)
     except (ZoneInfoNotFoundError, ValueError, OSError):
         raise _refuse("BAD_TIMEZONE", "Múi giờ không hợp lệ (ví dụ Asia/Ho_Chi_Minh).") from None
-    if not HHMM.match(b.hours.start) or not HHMM.match(b.hours.end):
-        raise _refuse("BAD_HOURS", "Giờ làm việc phải có dạng HH:MM, ví dụ 08:00.")
-    if time.fromisoformat(b.hours.end) <= time.fromisoformat(b.hours.start):
-        raise _refuse("BAD_HOURS", "Giờ đóng cửa phải sau giờ mở cửa.")
+    if b.hours is not None:
+        if not HHMM.match(b.hours.start) or not HHMM.match(b.hours.end):
+            raise _refuse("BAD_HOURS", "Giờ làm việc phải có dạng HH:MM, ví dụ 08:00.")
+        if time.fromisoformat(b.hours.end) <= time.fromisoformat(b.hours.start):
+            raise _refuse("BAD_HOURS", "Giờ đóng cửa phải sau giờ mở cửa.")
     try:
         ai_name = clean_ai_name(b.ai_name)
     except ValueError:
@@ -71,11 +73,15 @@ def _check_business(b: Business) -> tuple[str, str, Hours, str | None]:
 
 
 async def _business(s: Any, tenant_id: UUID) -> dict[str, Any]:
+    """Hours live on each sandbox. When they differ the page lists them (`hours_by_job`) rather than show one of them as if it were
+    the business's; `hours` is then only the earliest pair, kept so the audit diff has something stable to compare."""
     t = await s.get(m.Tenant, tenant_id)
-    hours = {(sb.business_hours.get("start", "08:00"), sb.business_hours.get("end", "21:00")) for sb in (await s.execute(select(m.Sandbox))).scalars()}
+    jobs = [{"title": label_of(sb), "start": sb.business_hours.get("start", "08:00"), "end": sb.business_hours.get("end", "21:00")}
+            for sb in (await s.execute(select(m.Sandbox).order_by(m.Sandbox.created_at))).scalars()]
+    hours = {(j["start"], j["end"]) for j in jobs}
     start, end = min(hours) if hours else ("08:00", "21:00")
     return {"name": t.name, "timezone": t.timezone, "hours": {"start": start, "end": end}, "hours_differ": len(hours) > 1,
-            "ai_name": t.ai_name, "disclosure": ai_disclosure(t.name, t.ai_name)}
+            "hours_by_job": jobs, "ai_name": t.ai_name, "disclosure": ai_disclosure(t.name, t.ai_name)}
 
 
 @router.get("/business")
@@ -86,15 +92,16 @@ async def get_business(sess: Session = need(Perm.SETTINGS_MANAGE)) -> dict[str, 
 
 @router.put("/business")
 async def put_business(body: Business, sess: Session = need(Perm.SETTINGS_MANAGE)) -> dict[str, Any]:
-    """The hours go to every sandbox of the business: `send_message` reads them from the sandbox it runs in, and one business has one
-    set of opening hours."""
+    """Hours are sent only when the owner changed them, and then go to every sandbox (`send_message` reads them from the sandbox it
+    runs in). Without them the sandboxes keep their own: saving a new assistant name once reset every sandbox to the narrowest hours."""
     name, tz, hours, ai_name = _check_business(body)
     async with tenant_session(sess.caller.tenant_id) as s:
         before = await _business(s, sess.caller.tenant_id)
         t = await s.get(m.Tenant, sess.caller.tenant_id)
         t.name, t.timezone, t.ai_name = name, tz, ai_name
-        for sb in (await s.execute(select(m.Sandbox))).scalars():
-            sb.business_hours = {**sb.business_hours, "start": hours.start, "end": hours.end}
+        if hours is not None:
+            for sb in (await s.execute(select(m.Sandbox))).scalars():
+                sb.business_hours = {**sb.business_hours, "start": hours.start, "end": hours.end}
         after = await _business(s, sess.caller.tenant_id)
         changes = diff({k: before[k] for k in ("name", "timezone", "hours", "ai_name")}, {k: after[k] for k in ("name", "timezone", "hours", "ai_name")})
         if changes:
@@ -262,7 +269,12 @@ async def ai_overview(sess: Session = need(Perm.SETTINGS_MANAGE)) -> dict[str, A
             for k in skills:
                 never |= {str(x) for x in k.manifest.get("never_say", [])}
                 handoff |= {str(x) for x in k.manifest.get("must_handoff", [])}
+            skill_wait = await skill_reply_after(s, sb.id)
             out.append({"id": str(sb.id), "title": label_of(sb), "send_mode": sb.send_mode, "status": sb.status,
+                        # the owner's wait (None = the skill's) and the skill's, so the page can say what "theo kỹ năng" means
+                        "reply_after_s": sb.reply_after_s, "skill_reply_after_s": int(skill_wait.total_seconds()) if skill_wait else None,
                         "skills": [{"name": k.name, "status": k.status, "sends": k.manifest.get("output_kind") == "send_to_customer"} for k in skills],
                         "never_say": sorted(never), "must_handoff": sorted(handoff)})
-    return {"sandboxes": out, "disclosure": ai_disclosure(t.name, t.ai_name), "generated_at": wire(datetime.now(UTC))}
+        # what the kill switch would cancel: the worker ends every queued row of a paused sandbox (`outbound/worker.py`)
+        queued = (await s.execute(select(func.count()).select_from(m.Outbox).where(m.Outbox.status == "queued", m.Outbox.kind == "message"))).scalar_one()
+    return {"sandboxes": out, "queued": queued, "disclosure": ai_disclosure(t.name, t.ai_name), "generated_at": wire(datetime.now(UTC))}

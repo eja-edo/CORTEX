@@ -41,6 +41,34 @@ describe('Trang quản trị nền tảng', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Email hoặc mật khẩu không đúng.')
   })
 
+  it('goes to the sign-in with a word on why when a page finds the admin\'s 30 minutes over, and back to that page after signing in', async () => {
+    let on = true
+    let asked = 0
+    server({
+      'GET /api/admin/session': () => (on ? ME : SIGNED_OUT),
+      'GET /api/admin/tenants/t1': () => { if (++asked === 1) on = false; return on ? DETAIL : SIGNED_OUT },  // the cookie ran out as the page asked
+      'POST /api/admin/session/login': { mfa_required: true },
+      'POST /api/admin/session/mfa': () => { on = true; return ME },
+    })
+    renderApp('/admin/tenants/t1')
+    expect(await screen.findByText('Phiên quản trị đã hết, vui lòng đăng nhập lại.')).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Email'), 'ops@cortex.vn')
+    await userEvent.type(screen.getByLabelText('Mật khẩu'), 'Admin-pass-98765')
+    await userEvent.click(screen.getByRole('button', { name: 'Tiếp tục' }))
+    await userEvent.type(await screen.findByLabelText('Mã xác thực'), '123456')
+    await userEvent.click(screen.getByRole('button', { name: 'Xác nhận' }))
+    expect(await screen.findByText('chu@minhkhai.vn')).toBeInTheDocument()  // the business's page again
+  })
+
+  it('keeps the admin signed in when a page\'s request is dropped', async () => {
+    server({ 'GET /api/admin/session': ME, 'GET /api/admin/tenants': () => { throw new TypeError('Failed to fetch') } })
+    renderApp('/admin')
+    expect(await screen.findByRole('button', { name: 'Đăng xuất' })).toBeInTheDocument()
+    await new Promise((r) => setTimeout(r, 50))
+    expect(screen.queryByLabelText('Mật khẩu')).toBeNull()
+    expect(screen.queryByText(/Phiên quản trị đã hết/)).toBeNull()
+  })
+
   it('creates a business and invites its owner by mail, never showing a password', async () => {
     const s = server({ 'GET /api/admin/session': ME, 'GET /api/admin/tenants': { items: [] }, 'POST /api/admin/tenants': { id: 't9', owner: { email: 'chu@moi.vn', mail_sent: true } } })
     renderApp('/admin')

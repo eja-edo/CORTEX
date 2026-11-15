@@ -188,7 +188,7 @@ async def dropped_leads(session: AsyncSession, tenant_id: UUID, sandbox_id: UUID
             c.tenant_id == tenant_id, c.sandbox_id == sandbox_id, c.state == "open",
             c.offchannel_contact.is_not(True),
             c.last_customer_at.is_not(None), c.last_customer_at <= now - timedelta(hours=silent_hours),
-            or_(c.last_staff_at.is_(None), c.last_staff_at < c.last_customer_at))
+            or_(c.answered_at.is_(None), c.answered_at < c.last_customer_at))  # 0052: Cortex's own sends answer too
         .order_by(c.last_customer_at.asc()).limit(limit))).scalars().all())
 
 

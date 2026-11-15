@@ -121,6 +121,54 @@ describe('sign-in and shell', () => {
     expect(retryTransient(4, new TypeError('x'))).toBe(false)
   })
 
+  const DEVICES = { items: [{ id: 's1', current: true, created_at: '2026-10-18T02:00:00Z', last_seen_at: '2026-10-19T02:00:00Z', ip: '203.0.113.5', user_agent: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130' }] }
+  const MFA = { enabled: false, enabled_at: null, recovery_left: 0 }
+
+  it('takes the person to the login page with a word on why when a page finds the sign-in over, and back to that page after signing in', async () => {
+    let on = true  // the server's side: the cookie is revoked the moment the page asks for its data
+    const s = server({
+      'GET /session': () => (on ? OWNER : fail(401, 'not signed in')),
+      'GET /account/mfa': () => (on ? MFA : fail(401, 'not signed in')),
+      'GET /session/sessions': () => { if (s.calls.filter((c) => c.path === '/session/sessions').length === 1) on = false; return on ? DEVICES : fail(401, 'not signed in') },
+      'POST /session/login': () => { on = true; return OWNER },
+    })
+    renderApp('/account')
+    expect(await screen.findByText('Phiên đăng nhập đã hết, vui lòng đăng nhập lại.')).toBeInTheDocument()
+    expect(screen.queryByText(/Không tải được/)).toBeNull()
+    expect(s.posted('/session/refresh').length).toBeGreaterThan(0)  // the short token was swapped first; only a refused swap signs out
+    await userEvent.type(screen.getByLabelText('Email'), 'chu@minhkhai.vn')
+    await userEvent.type(screen.getByLabelText('Mật khẩu'), 'dung-mat-khau-1')
+    await userEvent.click(screen.getByRole('button', { name: 'Đăng nhập' }))
+    expect(await screen.findByRole('list', { name: 'Thiết bị gần đây' })).toBeInTheDocument()  // the account page again, not the inbox
+  })
+
+  it('a signed-out visitor sees no "sign-in ran out" line', async () => {
+    server({ 'GET /session': fail(401, 'not signed in') })
+    renderApp('/account')
+    expect(await screen.findByLabelText('Email')).toBeInTheDocument()
+    expect(screen.queryByText(/Phiên đăng nhập đã hết/)).toBeNull()
+  })
+
+  it('keeps the person signed in when a page\'s request is dropped, or the token swap after a 401 gets no answer', async () => {
+    server({
+      'GET /session': OWNER, 'GET /account/mfa': MFA,
+      'GET /session/sessions': () => { throw new TypeError('Failed to fetch') },
+    })
+    renderApp('/account')
+    expect(await screen.findByText('Không tải được dữ liệu.')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Mật khẩu')).toBeNull()
+    expect(screen.getByRole('navigation', { name: 'Điều hướng chính' })).toBeInTheDocument()
+
+    server({
+      'GET /session': OWNER, 'GET /account/mfa': MFA,
+      'GET /session/sessions': fail(401, 'not signed in'),
+      'POST /session/refresh': () => { throw new TypeError('Failed to fetch') },
+    })
+    renderApp('/account')
+    expect((await screen.findAllByText('Không tải được dữ liệu.')).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/Phiên đăng nhập đã hết/)).toBeNull()
+  })
+
   it('has one "Lớp học" entry where lessons, grading and assignments used to be three, and the old addresses still lead there', async () => {
     server({ 'GET /session': OWNER, 'GET /classes': { items: [] }, 'GET /lessons': { items: [], limit: 100, can_upload: false, max_mb: 1, classes: [] } })
     renderApp('/lessons')  // an old bookmark

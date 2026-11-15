@@ -33,23 +33,34 @@ export const setCsrf = (token: string) => {
   csrf = token
 }
 
-/** One refresh at a time: a page that fires five requests as the access token runs out asks once, and all five wait for the answer. */
-let refreshing: Promise<boolean> | null = null
-function refreshSession(): Promise<boolean> {
+/** One refresh at a time: a page that fires five requests as the access token runs out asks once, and all five wait for the answer.
+ *  'refused' = the server said no (the sign-in is over); 'unreachable' = nobody answered, which says nothing about the sign-in. */
+type Refresh = 'ok' | 'refused' | 'unreachable'
+let refreshing: Promise<Refresh> | null = null
+function refreshSession(): Promise<Refresh> {
   refreshing ??= fetch('/api/v1/session/refresh', { method: 'POST', credentials: 'same-origin' })
-    .then(async (res) => {
-      if (!res.ok) return false
+    .then(async (res): Promise<Refresh> => {
+      if (!res.ok) return isTransient(new ApiError(res.status, null)) ? 'unreachable' : 'refused'
       const me = (await res.json().catch(() => null)) as { csrf?: string } | null
       if (me?.csrf) setCsrf(me.csrf)  // the same sign-in, so the same token; set anyway in case the page was reloaded
-      return true
+      return 'ok'
     })
-    .catch(() => false)
+    .catch((): Refresh => 'unreachable')
     .finally(() => { refreshing = null })
   return refreshing
 }
 
+/** Calls whose 401 is their own answer (a wrong password or code, a refused refresh, a reset link), not a sign-in that ran out. */
+const answersWith401 = (path: string) => path === '/session/login' || path === '/session/mfa' || path === '/session/refresh' || path.startsWith('/auth/')
+
+/** Who to tell when the sign-in is over (the cookie expired or was revoked and no refresh saves it): the signed-in shell registers itself here and
+ *  takes the person to the login page. One place for every page and form, so none of them shows "Không tải được" for what is really a sign-out. */
+let signedOut: (() => void) | null = null
+export const onSignedOut = (fn: (() => void) | null) => { signedOut = fn }
+
 /** The access token is short-lived and the refresh token (an httpOnly cookie the page never sees) is long-lived. A 401 means the access token ran out:
- *  swap it once and repeat the call. Signing in and refreshing themselves are never retried. */
+ *  swap it once and repeat the call. Signing in and refreshing themselves are never retried. A refresh nobody answered is a dropped connection, thrown
+ *  as one so react-query asks again; only a refused one ends the sign-in. */
 export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown, retried = false): Promise<T> {
   const res = await fetch(`/api/v1${path}`, {
     method,
@@ -60,7 +71,12 @@ export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
     },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   })
-  if (res.status === 401 && !retried && path !== '/session/login' && path !== '/session/refresh' && (await refreshSession())) return api<T>(method, path, body, true)
+  if (res.status === 401 && !answersWith401(path)) {
+    const r = retried ? 'refused' : await refreshSession()
+    if (r === 'ok') return api<T>(method, path, body, true)
+    if (r === 'unreachable') throw new TypeError('session refresh unreachable')
+    signedOut?.()
+  }
   const data = await res.json().catch(() => null)
   if (!res.ok) throw new ApiError(res.status, data?.detail ?? null)
   return data as T

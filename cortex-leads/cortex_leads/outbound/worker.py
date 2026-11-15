@@ -124,6 +124,11 @@ async def _deliver(session: AsyncSession, client: httpx.AsyncClient, row: m.Outb
 
     if kind == "sent":
         row.status, row.external_message_id, row.sent_at, row.reason = "sent", ext_id, now, None
+        # The customer has been answered, whoever wrote it (0052, `answered_at`). The platform echoes this send as `bot`, which moves
+        # no clock, so this is the only place it counts. Not `last_staff_at`: that one means a person is talking on
+        # the platform (the AI holds off 10 minutes) and drives the silence clock; moving it here would make the AI
+        # hold off after every draft staff approve, and after its own sends.
+        conv.last_sent_at = max(conv.last_sent_at or now, now)
         if not row.source.get("turn"):  # R36: a touch is a follow-up that went out; answering a waiting customer is not (N5)
             conv.touches += 1
         if (draft := await session.get(m.Draft, row.draft_id) if row.draft_id else None):

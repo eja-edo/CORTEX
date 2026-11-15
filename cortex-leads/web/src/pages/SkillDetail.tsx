@@ -7,6 +7,7 @@ import type { SkillDetail as Detail, SkillStatus } from '../api/types'
 import { Time } from '../components/Time'
 import { Badge, Button, Card, ErrorBox, Label, Loading, Notice, PageHeader, Tabs, type Tone } from '../components/ui'
 import { skillTitle } from '../components/skillName'
+import { TrialGate } from './Skills'
 import { Role } from '../api/enums'
 
 const STATUS: Record<SkillStatus, [string, Tone]> = { live: ['Đang bật', 'ok'], shadow: ['Đang chạy thử', 'warn'], draft: ['Bản nháp', 'neutral'], retired: ['Đã tắt', 'neutral'] }
@@ -91,7 +92,7 @@ export function SkillDetail() {
           {d.can.edit && <Link to={`/skills/${d.id}/edit`}><Button><Pencil className="size-4" aria-hidden />Sửa</Button></Link>}
           {owner && d.can.off && <Button busy={verb.isPending} onClick={() => go('off')}>Tắt kỹ năng</Button>}
           {owner && d.can.trial && <Button variant="primary" busy={verb.isPending} onClick={() => go('trial')}>Chạy thử</Button>}
-          {owner && d.status === 'shadow' && <Button variant="primary" disabled={!d.can.live} busy={verb.isPending} onClick={() => go('live')}>{d.can.live ? 'Bật' : `Bật (cần đủ ${d.min_trial_runs} lượt)`}</Button>}
+          {owner && d.status === 'shadow' && <Button variant="primary" disabled={!d.can.live} aria-describedby={d.can.live ? undefined : `gate-${d.id}`} busy={verb.isPending} onClick={() => go('live')}>{d.can.live ? 'Bật' : 'Bật (chưa đủ điều kiện)'}</Button>}
           {owner && d.can.again && <Button busy={verb.isPending} onClick={() => go('again')}>Bật lại</Button>}
         </div>} />
       <div className="-mt-3 flex flex-wrap items-center gap-2"><Badge tone={d.deleted ? 'bad' : tone}>{d.deleted ? 'Đã xoá' : label}</Badge>
@@ -99,6 +100,7 @@ export function SkillDetail() {
       {d.deleted && (
         <Notice tone="bad" action={owner && <Button busy={verb.isPending} onClick={() => go('restore')}><ArchiveRestore className="size-4" aria-hidden />Khôi phục</Button>}>
           Kỹ năng đã bị xoá{d.deleted_by ? ` bởi ${d.deleted_by}` : ''}{d.deleted_at && <> lúc <Time iso={d.deleted_at} as="dateTime" /></>}{'. '}Nội dung và lịch sử vẫn còn.</Notice>)}
+      {d.status === 'shadow' && !d.deleted && <TrialGate s={d} owner={!!owner} />}
       {verb.isError && <Notice tone="bad">{explain(verb.error)}</Notice>}
       <Tabs value={tab} onChange={setTab} tabs={[{ id: 'content', label: 'Nội dung' }, { id: 'history', label: 'Lịch sử chỉnh sửa', count: d.history.length }, { id: 'trial', label: 'Nháp thử', count: d.trial_drafts.length }]} />
       <div className="flex min-h-0 flex-col gap-5 xl:flex-row">

@@ -85,7 +85,11 @@ export interface SkillItem {
   sandbox: string
   runs: number
   blocked: number
-  ready: boolean
+  ready: boolean  // the trial gate before going live: enough runs, at least one trial draft, and the owner has read them
+  drafts: number  // trial drafts of the current text (since its last edit)
+  read_at: string | null  // when the owner confirmed reading them
+  waiting_for: 'runs' | 'drafts' | 'read' | null
+  waiting_text: string | null
   can: SkillCan
   deleted: boolean
 }
@@ -458,6 +462,7 @@ export interface BusinessSettings {
   timezone: string
   hours: { start: string; end: string }
   hours_differ: boolean
+  hours_by_job: { title: string; start: string; end: string }[]
   ai_name: string | null
   disclosure: string
 }
@@ -499,7 +504,8 @@ export interface NewChannelResult {
 }
 export interface AiOverview {
   disclosure: string
-  sandboxes: { id: string; title: string; send_mode: 'auto' | 'manual'; status: 'active' | 'paused'; skills: { name: string; status: string; sends: boolean }[]; never_say: string[]; must_handoff: string[] }[]
+  queued: number  // queued sends the kill switch would cancel
+  sandboxes: { id: string; title: string; send_mode: 'auto' | 'manual'; status: 'active' | 'paused'; reply_after_s: number | null; skill_reply_after_s: number | null; skills: { name: string; status: string; sends: boolean }[]; never_say: string[]; must_handoff: string[] }[]
 }
 export interface EraseResult {
   erased: Record<string, number>

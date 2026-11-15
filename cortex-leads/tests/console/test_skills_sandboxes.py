@@ -21,6 +21,13 @@ async def trial_runs(world, seed, name, n):
                                 profile_version=1, event_type="conversation.silent", status="ok", blocked_codes=[]))
 
 
+async def trial_draft(world, seed, name):
+    run = await seed(m.TriggerRun(tenant_id=world.t.id, sandbox_id=world.sb.id, skill_name=name, skill_version=1, profile="customer_drafter",
+                                  profile_version=1, event_type="conversation.silent", status="ok", blocked_codes=[]))
+    return await seed(m.Draft(tenant_id=world.t.id, sandbox_id=world.sb.id, conversation_id=world.conv.id, run_id=run.id, status="shadow",
+                              text="Chị ơi lớp IELTS còn chỗ, chị cần em gửi lịch không ạ?", claims=[], reason_code="khong_ro"))
+
+
 # --- skills -------------------------------------------------------------------------------------
 async def test_listing_shows_the_shipped_skills_with_plain_triggers_and_what_may_be_done(app_client, world, api_key_factory):
     await as_(app_client, world, api_key_factory, "staff")
@@ -72,15 +79,50 @@ async def test_the_lifecycle_is_the_owners_and_going_live_needs_the_trial_runs(a
     assert item["status"] == "draft" and item["can"] == {"trial": True, "live": False, "off": False, "again": False, "edit": True, "delete": True, "restore": False}
     assert (await app_client.post(f"/api/v1/skills/{sid}/trial", headers=h(csrf))).json() == {"status": "shadow"}
     r = await app_client.post(f"/api/v1/skills/{sid}/live", headers=h(csrf))
-    assert r.status_code == 409 and r.json()["detail"]["code"] == "SKILL_RULE" and "needs 10 trial runs" in r.json()["detail"]["message"]
+    assert r.status_code == 409 and r.json()["detail"]["waiting_for"] == "runs" and "Cần ít nhất 10 lượt chạy thử" in r.json()["detail"]["message"]
     await trial_runs(world, seed, "tuy-chinh-nhac-gia", 10)
+    await trial_draft(world, seed, "tuy-chinh-nhac-gia")
+    assert (await app_client.post(f"/api/v1/skills/{sid}/trial-read", headers=h(csrf))).status_code == 200
     d = (await app_client.get(f"/api/v1/skills/{sid}")).json()
-    assert d["runs"] == 10 and d["ready"] and d["can"]["live"] and d["sends"] is False
+    assert d["runs"] == 11 and d["ready"] and d["can"]["live"] and d["sends"] is False  # the run that wrote the draft counts too
     assert (await app_client.post(f"/api/v1/skills/{sid}/live", headers=h(csrf))).json() == {"status": "live"}
     assert (await app_client.post(f"/api/v1/skills/{sid}/off", headers=h(csrf))).json() == {"status": "retired"}
     assert (await app_client.post(f"/api/v1/skills/{sid}/again", headers=h(csrf))).json() == {"status": "live"}
     shipped = next(v for v in await rows(world, m.SkillVersion) if v.name == "hoi-lai-khach-im" and v.status == "live")
     assert (await app_client.post(f"/api/v1/skills/{shipped.id}/off", headers=h(csrf))).status_code == 404  # never a shipped skill
+
+
+async def test_going_live_needs_a_trial_draft_that_the_owner_has_read_and_an_edit_voids_the_reading(app_client, world, api_key_factory, seed):
+    """Bug: ten runs that wrote nothing, read by nobody, were enough to turn a new skill on."""
+    csrf = await as_(app_client, world, api_key_factory, "owner")
+    sid = (await app_client.post("/api/v1/skills", json=FORM, headers=h(csrf))).json()["id"]
+    await app_client.post(f"/api/v1/skills/{sid}/trial", headers=h(csrf))
+    await trial_runs(world, seed, "tuy-chinh-nhac-gia", 10)
+    d = (await app_client.get(f"/api/v1/skills/{sid}")).json()
+    assert (d["ready"], d["waiting_for"], d["drafts"], d["can"]["live"]) == (False, "drafts", 0, False) and "chưa viết nháp thử" in d["waiting_text"]
+    r = await app_client.post(f"/api/v1/skills/{sid}/live", headers=h(csrf))
+    assert r.status_code == 409 and r.json()["detail"]["code"] == "TRIAL_NOT_DONE" and r.json()["detail"]["waiting_for"] == "drafts"
+    r = await app_client.post(f"/api/v1/skills/{sid}/trial-read", headers=h(csrf))  # nothing to read yet: no "read" to record
+    assert r.status_code == 409 and r.json()["detail"]["code"] == "NO_TRIAL_DRAFTS"
+    await trial_draft(world, seed, "tuy-chinh-nhac-gia")
+    r = await app_client.post(f"/api/v1/skills/{sid}/live", headers=h(csrf))
+    assert r.status_code == 409 and r.json()["detail"]["waiting_for"] == "read" and "Tôi đã đọc nháp thử" in r.json()["detail"]["message"]
+    staff = await as_(app_client, world, api_key_factory, "staff")
+    assert (await app_client.post(f"/api/v1/skills/{sid}/trial-read", headers=h(staff))).status_code == 403  # the owner's reading, not staff's
+    csrf = await as_(app_client, world, api_key_factory, "owner")
+    r = await app_client.post(f"/api/v1/skills/{sid}/trial-read", headers=h(csrf))
+    assert r.status_code == 200 and r.json()["ready"] and r.json()["read_at"]
+    (ev,) = [e for e in await rows(world, m.AuditEvent) if e.action == "skill.trial_read"]
+    assert ev.object_id == sid and ev.metadata_["drafts"] == 1
+    form = (await app_client.get(f"/api/v1/skills/{sid}")).json()["form"]
+    await app_client.put(f"/api/v1/skills/{sid}", json={**form, "instructions": form["instructions"] + " Xưng em."}, headers=h(csrf))
+    d = (await app_client.get(f"/api/v1/skills/{sid}")).json()
+    assert d["read_at"] is None and d["drafts"] == 0 and d["trial_drafts"] == [] and not d["ready"]  # the new text has not been tried, nor read
+    await trial_runs(world, seed, "tuy-chinh-nhac-gia", 10)
+    await trial_draft(world, seed, "tuy-chinh-nhac-gia")
+    assert (await app_client.post(f"/api/v1/skills/{sid}/live", headers=h(csrf))).json()["detail"]["waiting_for"] == "read"
+    await app_client.post(f"/api/v1/skills/{sid}/trial-read", headers=h(csrf))
+    assert (await app_client.post(f"/api/v1/skills/{sid}/live", headers=h(csrf))).json() == {"status": "live"}
 
 
 async def test_detail_shows_the_trial_drafts_and_the_safety_summary(app_client, world, api_key_factory, seed):

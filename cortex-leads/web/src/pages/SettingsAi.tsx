@@ -2,15 +2,38 @@ import { Bot, OctagonAlert } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { explain } from '../api/client'
-import { useAiOverview, useKillSwitch, useSendMode } from '../api/hooks'
+import { useAiOverview, useKillSwitch, useReplyWait, useSendMode } from '../api/hooks'
 import type { AiOverview } from '../api/types'
-import { SCard, SHead, SRow } from '../components/settingsUi'
-import { Badge, Button, ErrorBox, Loading, Notice } from '../components/ui'
+import { SCard, SHead, SRow, fieldCls } from '../components/settingsUi'
+import { Badge, Button, ErrorBox, Loading, Modal, Notice } from '../components/ui'
 import { skillTitle } from '../components/skillName'
 import { AiJobs } from './Sandboxes'
 
 type Box = AiOverview['sandboxes'][number]
 const SHOWN = 6
+const WAITS = [15, 30, 45, 60, 120, 180, 300, 600]  // seconds; the server takes 10 to 900
+
+const waitLabel = (s: number) => s < 60 ? `${s} giây` : `${Math.floor(s / 60)} phút${s % 60 ? ` ${s % 60} giây` : ''}`
+
+/** How long a customer must stay quiet before the AI answers. "" = follow the skill (what the skill says is shown beside it). */
+function ReplyWait({ sb }: { sb: Box }) {
+  const set = useReplyWait(sb.id)
+  const id = `wait-${sb.id}`
+  const choices = sb.reply_after_s && !WAITS.includes(sb.reply_after_s) ? [...WAITS, sb.reply_after_s].sort((a, b) => a - b) : WAITS
+  return (
+    <SRow label="Chờ khách nhắn xong" htmlFor={id} desc="Khách im bao lâu thì AI mới trả lời. Ngắn quá AI dễ chen ngang khi khách còn đang gõ; dài quá khách phải đợi.">
+      <select id={id} className={`${fieldCls} max-w-xs`} value={sb.reply_after_s ?? ''} disabled={set.isPending}
+        onChange={(e) => set.mutate(e.target.value ? Number(e.target.value) : null)}>
+        <option value="">Theo kỹ năng{sb.skill_reply_after_s ? ` (${waitLabel(sb.skill_reply_after_s)})` : ''}</option>
+        {choices.map((s) => <option key={s} value={s}>{waitLabel(s)}</option>)}
+      </select>
+      <p className="text-[13px] text-ink-2">{sb.skill_reply_after_s === null
+        ? 'Chưa có kỹ năng nào trả lời khách vừa nhắn, nên AI chưa tự trả lời ở đây.'
+        : 'Áp dụng từ tin nhắn tiếp theo của khách.'}</p>
+      {set.isError && <p role="alert" className="text-xs text-bad">{explain(set.error)}</p>}
+    </SRow>
+  )
+}
 
 /** A long list is cut to the first few with "+ N more", so one sandbox's banned phrases do not push everything else off the screen. */
 function Chips({ items, tone, none }: { items: string[]; tone: 'bad' | 'warn'; none: string }) {
@@ -49,6 +72,7 @@ function SandboxCard({ sb }: { sb: Box }) {
           : 'Mọi tin gửi cho khách đều chờ nhân viên bấm gửi. AI chỉ soạn nháp.'}</p>
         {mode.isError && <p role="alert" className="text-xs text-bad">{explain(mode.error)}</p>}
       </SRow>
+      <ReplyWait sb={sb} />
       <SRow label={`Kỹ năng đang chạy (${sb.skills.length})`} desc={<>Quản lý ở trang <Link to="/skills" className="font-semibold text-accent hover:underline">Kỹ năng</Link>.</>}>
         {sb.skills.length === 0 ? <p className="text-xs text-ink-3">Chưa có kỹ năng nào chạy.</p> : sb.skills.map((k) => (
           <p key={k.name} className="flex flex-wrap items-center gap-2 text-[13px]"><b className="font-semibold">{skillTitle(k.name)}</b>
@@ -64,9 +88,25 @@ function SandboxCard({ sb }: { sb: Box }) {
   )
 }
 
+/** Stopping is not undone by resuming: the queued messages are gone. So it asks first, and says exactly that; resuming is one click. */
+function StopDialog({ queued, busy, error, onConfirm, onClose }: { queued: number; busy: boolean; error: string | null; onConfirm: () => void; onClose: () => void }) {
+  return (
+    <Modal title="Dừng AI ở mọi việc?" onClose={onClose}>
+      <ul className="flex list-disc flex-col gap-1.5 pl-5 text-[13px] leading-relaxed text-ink-2">
+        <li>AI ngừng đọc tin và soạn nháp ở mọi việc, cho tới khi bạn bấm «Cho AI chạy lại».</li>
+        <li>{queued > 0 ? <><b className="text-bad">{queued} tin đang chờ gửi sẽ bị huỷ</b>, kể cả tin nhân viên đã duyệt nhưng chưa kịp gửi. Cho AI chạy lại cũng không khôi phục các tin này.</> : 'Hiện không có tin nào đang chờ gửi.'}</li>
+        <li>Trong lúc dừng, không tin nào được gửi cho khách từ đây. Nhân viên trả lời khách trực tiếp trên kênh (ví dụ trang Messenger).</li>
+      </ul>
+      {error && <p role="alert" className="text-xs text-bad">{error}</p>}
+      <div className="flex justify-end gap-2"><Button onClick={onClose}>Hủy</Button><Button variant="dangerSolid" busy={busy} onClick={onConfirm}>Dừng AI</Button></div>
+    </Modal>
+  )
+}
+
 export function SettingsAi() {
   const q = useAiOverview()
   const kill = useKillSwitch()
+  const [asking, setAsking] = useState(false)
   if (q.isPending) return <Loading />
   if (q.isError) return <ErrorBox onRetry={() => q.refetch()} />
   const boxes = q.data.sandboxes
@@ -85,11 +125,15 @@ export function SettingsAi() {
       <SCard className={paused ? 'border-bad' : 'border-red-200'}>
         <div className="flex flex-wrap items-center gap-6 px-6 py-[18px]">
           <span className="min-w-0 flex-1 basis-64"><b className="flex items-center gap-2 text-[15px] text-bad"><OctagonAlert className="size-4" aria-hidden />Dừng khẩn cấp</b>
-            <span className="mt-1 block text-[13px] text-ink-2">{paused ? 'AI đang dừng ở mọi việc. Nhân viên vẫn trả lời bình thường.' : 'Dừng AI ngay ở mọi việc. Tin đang chờ gửi bị huỷ; nhân viên vẫn trả lời bình thường.'}</span></span>
-          <Button variant={paused ? 'primary' : 'dangerSolid'} busy={kill.isPending} onClick={() => kill.mutate(!paused, { onSuccess: () => q.refetch() })}>{paused ? 'Cho AI chạy lại' : 'Dừng AI'}</Button>
-          {kill.isError && <p role="alert" className="w-full text-[13px] text-bad">{explain(kill.error)}</p>}
+            <span className="mt-1 block text-[13px] text-ink-2">{paused ? 'AI đang dừng ở mọi việc. Không tin nào được gửi cho khách từ đây; nhân viên trả lời trực tiếp trên kênh.' : 'Dừng AI ngay ở mọi việc. Tin đang chờ gửi bị huỷ; nhân viên trả lời khách trực tiếp trên kênh.'}</span></span>
+          {paused
+            ? <Button variant="primary" busy={kill.isPending} onClick={() => kill.mutate(false, { onSuccess: () => q.refetch() })}>Cho AI chạy lại</Button>
+            : <Button variant="dangerSolid" onClick={() => { kill.reset(); setAsking(true) }}>Dừng AI</Button>}
+          {kill.isError && !asking && <p role="alert" className="w-full text-[13px] text-bad">{explain(kill.error)}</p>}
         </div>
       </SCard>
+      {asking && <StopDialog queued={q.data.queued} busy={kill.isPending} error={kill.isError ? explain(kill.error) : null} onClose={() => setAsking(false)}
+        onConfirm={() => kill.mutate(true, { onSuccess: () => { setAsking(false); q.refetch() } })} />}
       {boxes.length === 0 ? <Notice tone="warn">Thiếu việc «Chăm sóc khách» của AI. Nhờ người hỗ trợ kỹ thuật thêm.</Notice> : boxes.map((sb) => <SandboxCard key={sb.id} sb={sb} />)}
       <AiJobs />
     </>

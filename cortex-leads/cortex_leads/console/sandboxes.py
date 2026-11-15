@@ -94,6 +94,33 @@ class SendMode(BaseModel):
     mode: Literal["auto", "manual"]
 
 
+REPLY_WAIT_MIN_S, REPLY_WAIT_MAX_S = 10, 900  # = ck_sandbox_reply_after_s (0051)
+
+
+class ReplyWait(BaseModel):
+    seconds: int | None = Field(None, ge=REPLY_WAIT_MIN_S, le=REPLY_WAIT_MAX_S)  # None = follow the skill
+
+
+def wait_label(seconds: int) -> str:
+    return f"{seconds // 60} phút" + (f" {seconds % 60} giây" if seconds % 60 else "") if seconds >= 60 else f"{seconds} giây"
+
+
+@router.post("/sandboxes/{sandbox_id}/reply-wait")
+async def set_reply_wait(sandbox_id: UUID, body: ReplyWait, sess: Session = need(Perm.SANDBOXES_MANAGE)) -> dict[str, Any]:
+    """How long a customer must stay quiet before the AI answers. Short: the AI may cut in while they are still typing; long: they
+    wait. Applies from the customer's next message (a wait already running keeps its time). The owner's call, and a line in the log."""
+    async with tenant_session(sess.caller.tenant_id) as s:
+        sb = await s.get(m.Sandbox, sandbox_id)
+        if sb is None or sb.purpose != "customer_care":
+            raise HTTPException(404, "sandbox not found")
+        before, sb.reply_after_s = sb.reply_after_s, body.seconds
+        if before != body.seconds:
+            await audit(sess, s, "control", "reply_wait.changed",
+                        f"Thời gian chờ trước khi AI trả lời ở «{label_of(sb)}»: {wait_label(body.seconds) if body.seconds else 'theo kỹ năng'}",
+                        obj=("sandbox", str(sb.id), label_of(sb)), metadata={"from": before, "to": body.seconds})
+    return {"reply_after_s": body.seconds, "changed": before != body.seconds}
+
+
 @router.post("/sandboxes/{sandbox_id}/send-mode")
 async def set_send_mode(sandbox_id: UUID, body: SendMode, sess: Session = need(Perm.SANDBOXES_MANAGE)) -> dict[str, Any]:
     """`manual`: every message to a customer waits for a person. `auto`: only the skills that opted in (they answer a customer who

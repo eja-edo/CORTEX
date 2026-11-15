@@ -20,6 +20,11 @@ export interface NewTenantResult { id: string; owner: { email: string; mail_sent
 
 let csrf = ''
 
+/** Told when a call finds the admin's sign-in over (the 30 minutes ran out, or it was ended elsewhere): AdminShell registers itself and goes to the
+ *  login page. Signing in answers a wrong password or code with 401 too; that is an answer, not a sign-out. */
+let signedOut: (() => void) | null = null
+export const onAdminSignedOut = (fn: (() => void) | null) => { signedOut = fn }
+
 export async function adminApi<T>(method: 'GET' | 'POST' | 'PATCH', path: string, body?: unknown): Promise<T> {
   const res = await fetch(`/api/admin${path}`, {
     method,
@@ -27,6 +32,7 @@ export async function adminApi<T>(method: 'GET' | 'POST' | 'PATCH', path: string
     headers: { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...(method !== 'GET' ? { 'X-CSRF-Token': csrf } : {}) },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   })
+  if (res.status === 401 && path !== '/session/login' && path !== '/session/mfa') signedOut?.()
   const data = await res.json().catch(() => null)
   if (!res.ok) throw new ApiError(res.status, data?.detail ?? null)
   return data as T

@@ -106,7 +106,6 @@ export function Shell({ me }: { me: Me }) {
       <aside id="main-menu" className={clsx('flex min-h-0 flex-col gap-3 overflow-hidden border-r border-line bg-surface p-4 transition-transform duration-200 max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-40 max-lg:w-[min(18rem,85vw)] max-lg:shadow-xl motion-reduce:transition-none lg:h-full lg:w-58 lg:shrink-0', !menu && 'max-lg:invisible max-lg:-translate-x-full')}>
         <nav aria-label="Điều hướng chính" className="flex min-h-0 flex-1 flex-col overflow-y-auto">
           <div className="flex items-center gap-2.5 px-2 pb-3">
-            <span className="flex size-8 items-center justify-center rounded-lg bg-accent text-white" aria-hidden><Brain className="size-[18px]" /></span>
             <div className="min-w-0 flex-1"><div className="text-base font-bold">Cortex</div><div className="truncate text-[11px] text-ink-3">{me.tenant}</div></div>
             <button ref={closer} type="button" aria-label="Đóng menu" onClick={shut} className="grid size-10 place-items-center rounded-lg text-ink-2 hover:bg-app lg:hidden"><X className="size-5" aria-hidden /></button>
           </div>

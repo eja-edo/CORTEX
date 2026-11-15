@@ -7,7 +7,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from cortex_leads.db.models import SkillVersion
+from cortex_leads.db.models import Sandbox, SkillVersion
 from cortex_leads.skills.loader import MATCH_FIELDS, SkillError
 from cortex_leads.skills.manifest import SkillManifest, parse_duration
 
@@ -55,11 +55,21 @@ TURN_EVENT = "conversation.awaiting_reply"  # WP16: DESIGN §5.7 `turn`
 DEFAULT_TURN_AFTER = timedelta(seconds=30)
 
 
-async def reply_after_for(session: AsyncSession, sandbox_id: UUID) -> timedelta | None:
-    """How long a customer must stay quiet before the turn is theirs to answer; None = no live skill."""
+async def skill_reply_after(session: AsyncSession, sandbox_id: UUID) -> timedelta | None:
+    """The wait the live turn skills ask for (`trigger.after`, else 30 s; the shortest wins); None = no live skill."""
     skills = await live_skills_for(session, sandbox_id, TURN_EVENT)
     return min((parse_duration(s.manifest.trigger.after) if s.manifest.trigger.after
                 else DEFAULT_TURN_AFTER for s in skills), default=None)
+
+
+async def reply_after_for(session: AsyncSession, sandbox_id: UUID) -> timedelta | None:
+    """How long a customer must stay quiet before the turn is theirs to answer; None = no live skill (the owner's
+    setting never makes the AI answer where no skill would). The owner's `sandbox.reply_after_s` beats the skill's."""
+    skill = await skill_reply_after(session, sandbox_id)
+    if skill is None:
+        return None
+    own = (await session.execute(select(Sandbox.reply_after_s).where(Sandbox.id == sandbox_id))).scalar()
+    return timedelta(seconds=own) if own else skill
 
 
 def match(skill: LoadedSkill, conversation: Any) -> bool:

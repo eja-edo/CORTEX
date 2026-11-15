@@ -40,6 +40,7 @@ from cortex_leads.skills.forms import (
     save_draft,
     shadow_runs,
     start_trial,
+    trial_gate,
 )
 from cortex_leads.skills.loader import SkillError
 from cortex_leads.skills.registry import TURN_EVENT, promote, retire
@@ -196,7 +197,7 @@ async def _tasks(s: Any, now: datetime, tz: ZoneInfo) -> list[dict[str, Any]]:
         leads = []
         for cid in t.payload.get("leads", []):
             conv = await s.get(m.Conversation, UUID(cid))
-            if conv is None or conv.state != "open" or (conv.last_staff_at and conv.last_staff_at >= conv.last_customer_at):
+            if conv is None or conv.state != "open" or (conv.answered_at and conv.answered_at >= conv.last_customer_at):
                 continue  # somebody already answered
             ct = await s.get(m.Contact, conv.contact_id)
             leads.append({"conv_id": conv.id, "name": (ct.display_name if ct else None) or "Khách",
@@ -206,7 +207,7 @@ async def _tasks(s: Any, now: datetime, tz: ZoneInfo) -> list[dict[str, Any]]:
             rows = []
             for cid in t.payload.get(key, []):
                 conv = await s.get(m.Conversation, UUID(cid))
-                last = max((x for x in (conv.last_staff_at, conv.last_customer_at) if x), default=None) if conv else None
+                last = max((x for x in (conv.answered_at, conv.last_customer_at) if x), default=None) if conv else None
                 if conv is None or conv.state != "open" or (last and last > t.created_at):
                     continue  # closed, or somebody spoke since the list was made
                 ct = await s.get(m.Contact, conv.contact_id)
@@ -404,6 +405,8 @@ async def skill_verb(skill_id: UUID, verb: str, csrf: str = Form(""), sess: Sess
             if verb == "trial":
                 await start_trial(s, r.sandbox_id, r.name, r.version)
             elif verb == "live":
+                if r.status == "shadow" and (await trial_gate(s, r))[3] is not None:  # same gate as the console: drafts read
+                    return _redirect("/staff/skills?msg=bad")
                 await go_live(s, r.sandbox_id, r.name, r.version)
             elif verb == "again":
                 await promote(s, r.sandbox_id, r.name, r.version, "live")
