@@ -43,12 +43,12 @@ function menuOf(me: Me): Section[] {
 
 function Item({ leaf, nested }: { leaf: Leaf; nested?: boolean }) {
   const Icon = leaf.icon
-  // iPadOS 26 sidebar (Files, Mail): rows 44, Body 17, monochrome icons; the chosen row is a grey capsule with its label and icon in the accent.
-  const row = 'press flex h-11 items-center gap-3 rounded-full px-3 text-body'
+  // iPadOS 26 sidebar (Files, Mail): rows 44, Body 17, monochrome icons; the chosen row is a pill of Liquid Glass (specimen .glass: clear, lit rim, soft shadow) with its label and icon in the accent.
+  const row = 'flex h-11 items-center gap-3 rounded-full px-3 text-body'
   const glyph = <Icon className="size-5 shrink-0" aria-hidden />
   if (!leaf.to) return <span aria-disabled title="Sắp có" className={clsx(row, 'cursor-not-allowed text-ink-3')}>{glyph}{leaf.label}</span>
   return (
-    <NavLink to={leaf.to} className={({ isActive }) => clsx(row, nested && 'pl-4', isActive ? 'bg-fill-2 font-semibold text-accent' : 'text-ink hover:bg-fill')}>
+    <NavLink to={leaf.to} className={({ isActive }) => clsx(row, nested && 'pl-4', isActive ? 'glass press-glass font-semibold text-accent' : 'press text-ink hover:bg-fill')}>
       {glyph}<span className="min-w-0 flex-1 truncate">{leaf.label}</span>{!!leaf.badge && <Badge tone="solid">{leaf.badge}</Badge>}
     </NavLink>
   )
