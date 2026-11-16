@@ -25,7 +25,7 @@ function ConversationList({ filter, setFilter, activeId, onOpen }: { filter: Con
   const q = useConversations(filter)
   const c = q.data?.counts
   return (
-    <section aria-label="Danh sách hội thoại" className={clsx('flex w-full shrink-0 flex-col border-line bg-surface md:w-85 md:border-r-[0.5px] xl:w-110', activeId && 'max-md:hidden')}>
+    <section aria-label="Danh sách hội thoại" className={clsx('flex w-full shrink-0 flex-col border-line bg-surface md:w-80 md:border-r-[0.5px] xl:w-90', activeId && 'max-md:hidden')}>
       <div className="flex flex-col gap-3 px-4 pt-5 pb-2">
         <div className="flex items-center justify-between"><h1 className="text-large-title max-sm:text-title">Hộp thư</h1><Search className="size-[18px] text-ink-2" aria-hidden /></div>
         <Tabs tight full value={filter} onChange={setFilter} tabs={[
@@ -224,7 +224,7 @@ function Detail({ id }: { id: string }) {
 
 function Welcome({ counts, name, paused, settings }: { counts?: Record<ConvFilter, number>; name: string; paused: boolean; settings: boolean }) {
   const stat = (n: number | undefined, label: string, tone: string) => (
-    <div className="card flex min-w-0 flex-col gap-1 px-5 py-4">
+    <div className="flex min-w-0 flex-col gap-1 rounded-[18px] bg-surface-2 px-5 py-4">
       <b className={clsx('text-title tabular-nums', tone)}>{n ?? '–'}</b><span className="text-footnote text-ink-2">{label}</span>
     </div>
   )

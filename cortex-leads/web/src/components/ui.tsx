@@ -302,7 +302,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, tight, full }: {
         <button key={t.id} role="tab" aria-selected={t.id === value} onClick={() => onChange(t.id)}
           className={clsx('relative z-[1] flex h-8 items-center justify-center rounded-full text-footnote font-semibold whitespace-nowrap text-ink', tight ? 'gap-1 px-2' : 'gap-1.5 px-3.5',
             !pill && t.id === value && 'bg-seg-pill shadow-[0_3px_8px_rgb(0_0_0/0.12)]')}>
-          {t.label}{t.count !== undefined && <span className="font-normal text-ink-2 tabular-nums">{t.count}</span>}
+          {t.label}{!!t.count && <span className="font-normal text-ink-2 tabular-nums">{t.count}</span>}
         </button>
       ))}
     </div>

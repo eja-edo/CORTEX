@@ -103,7 +103,7 @@ export function Shell({ me }: { me: Me }) {
   return (
     <div className="flex h-full overflow-hidden bg-surface">
       {menu && <div aria-hidden className="fixed inset-0 z-30 animate-scrim-in bg-scrim backdrop-blur-[2px] lg:hidden" onClick={shut} />}
-      <aside id="main-menu" className={clsx('flex min-h-0 flex-col gap-3 overflow-hidden p-3 transition-[translate,visibility] duration-(--dur-smooth) ease-smooth max-lg:fixed max-lg:inset-y-2 max-lg:left-2 max-lg:z-40 max-lg:w-[min(18rem,85vw)] max-lg:rounded-pane max-lg:glass-strong motion-reduce:transition-none lg:m-2 lg:w-60 lg:shrink-0 lg:rounded-pane lg:glass-strong', !menu && 'max-lg:invisible max-lg:-translate-x-[115%]')}>
+      <aside id="main-menu" className={clsx('flex min-h-0 flex-col gap-3 overflow-hidden p-3 transition-[translate,visibility] duration-(--dur-smooth) ease-smooth max-lg:fixed max-lg:inset-y-2 max-lg:left-2 max-lg:z-40 max-lg:w-[min(18rem,85vw)] max-lg:rounded-pane max-lg:glass-strong motion-reduce:transition-none lg:m-2 lg:w-[304px] lg:shrink-0 lg:rounded-pane lg:glass-strong', !menu && 'max-lg:invisible max-lg:-translate-x-[115%]')}>
         <nav aria-label="Điều hướng chính" className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-4 [mask-image:linear-gradient(to_bottom,black_calc(100%-28px),transparent)]">
           <div className="flex items-center gap-2.5 px-2 pb-3">
             <div className="min-w-0 flex-1"><div className="text-title3">Cortex</div><div className="truncate text-footnote text-ink-2">{me.tenant}</div></div>
