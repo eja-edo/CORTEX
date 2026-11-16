@@ -50,7 +50,7 @@ function UploadBox({ maxMb, classId, hero }: { maxMb: number; classId: string; h
   }
   const limit = `mp4, mov, webm, mkv, mp3, m4a, wav, ogg · tối đa ${limitOf(maxMb)}`
   const language_ = (
-    <label className="flex h-[34px] items-center gap-2 rounded-full bg-fill px-3.5 text-subhead text-ink-2"><Languages className="size-[17px] shrink-0" aria-hidden />
+    <label className="flex h-btn items-center gap-2 rounded-field bg-fill px-3.5 text-subhead text-ink-2"><Languages className="size-[17px] shrink-0" aria-hidden />
       <select value={language} onChange={(e) => setLanguage(e.target.value)} disabled={up.isPending} aria-label="Ngôn ngữ bản ghi" className="bg-transparent text-subhead text-ink disabled:opacity-50">
         {Object.entries(LANG).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>)
   const chosen = file && (

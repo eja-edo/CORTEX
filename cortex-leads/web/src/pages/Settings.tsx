@@ -28,7 +28,7 @@ export function Settings() {
             const on = t.id === tab
             return (
               <button key={t.id} role="tab" aria-selected={on} onClick={() => setQ({ tab: t.id }, { replace: true })}
-                className={clsx('press flex shrink-0 items-center gap-3 rounded-full whitespace-nowrap max-lg:h-8 max-lg:justify-center max-lg:px-3.5 max-lg:text-footnote max-lg:font-semibold lg:h-field lg:px-3 lg:text-left lg:text-body',
+                className={clsx('press flex shrink-0 items-center gap-3 rounded-full whitespace-nowrap lg:rounded-[10px] max-lg:h-8 max-lg:justify-center max-lg:px-3.5 max-lg:text-footnote max-lg:font-semibold lg:h-field lg:px-3 lg:text-left lg:text-body',
                 on ? 'text-ink max-lg:bg-surface max-lg:shadow-[0_3px_8px_rgb(0_0_0/0.12),0_3px_1px_rgb(0_0_0/0.04)] lg:bg-fill-2' : 'text-ink-2 lg:text-ink lg:hover:bg-fill')}>
                 <t.icon className="size-5 shrink-0 text-accent max-lg:hidden" aria-hidden />{t.label}
               </button>)

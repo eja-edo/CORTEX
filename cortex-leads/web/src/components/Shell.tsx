@@ -43,8 +43,8 @@ function menuOf(me: Me): Section[] {
 
 function Item({ leaf, nested }: { leaf: Leaf; nested?: boolean }) {
   const Icon = leaf.icon
-  // iPadOS 26 sidebar (Files, Mail): rows 44, Body 17, monochrome icons; the chosen row is a pill of Liquid Glass (specimen .glass: clear, lit rim, soft shadow) with its label and icon in the accent.
-  const row = 'flex h-field items-center gap-3 rounded-full px-3 text-body'
+  // iPadOS 26 sidebar (Files, Mail): rows 44, Body 17, monochrome icons; rows are rounded rectangles (10 = pane 22 − padding 12), not capsules; the chosen row is Liquid Glass (specimen .glass: clear, lit rim, soft shadow) with its label and icon in the accent.
+  const row = 'flex h-field items-center gap-3 rounded-[10px] px-3 text-body'
   const glyph = <Icon className="size-5 shrink-0" aria-hidden />
   if (!leaf.to) return <span aria-disabled title="Sắp có" className={clsx(row, 'cursor-not-allowed text-ink-3')}>{glyph}{leaf.label}</span>
   return (
@@ -74,7 +74,7 @@ function MenuGroup({ g }: { g: Group }) {
   return (
     <div className="flex flex-col gap-0.5">
       <button type="button" aria-expanded={!folded} aria-controls={`menu-${g.id}`} onClick={toggle}
-        className="press flex h-field w-full items-center gap-3 rounded-full px-3 text-left text-body text-ink hover:bg-fill">
+        className="press flex h-field w-full items-center gap-3 rounded-[10px] px-3 text-left text-body text-ink hover:bg-fill">
         <Icon className="size-5 shrink-0" aria-hidden /><span className="min-w-0 flex-1 truncate">{g.label}</span><ChevronRight className={clsx('size-4 shrink-0 text-ink-3 transition-[rotate] duration-(--dur-snappy) ease-snappy', !folded && 'rotate-90')} strokeWidth={2.5} aria-hidden />
       </button>
       {!folded && <div id={`menu-${g.id}`} className="flex flex-col gap-0.5 pl-4">{g.items.map((i) => <Item key={i.label} leaf={i} nested />)}</div>}
@@ -117,7 +117,7 @@ export function Shell({ me }: { me: Me }) {
         </nav>
         <div className="flex shrink-0 flex-col gap-3">
           <NavLink to="/account" className="press flex flex-col rounded-field px-3 py-2 hover:bg-fill"><b className="truncate text-subhead font-semibold">{me.name}</b><span className="truncate text-footnote text-ink-2">Tài khoản và mật khẩu</span></NavLink>
-          <button onClick={() => logout.mutate()} className="press flex h-9 items-center gap-3 rounded-full px-3 text-footnote text-ink-2 hover:bg-fill hover:text-ink max-lg:h-11">
+          <button onClick={() => logout.mutate()} className="press flex h-9 items-center gap-3 rounded-[10px] px-3 text-footnote text-ink-2 hover:bg-fill hover:text-ink max-lg:h-11">
             <LogOut className="size-[17px]" aria-hidden />Đăng xuất · {me.staff_ref ?? me.email}
           </button>
         </div>

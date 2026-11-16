@@ -106,7 +106,7 @@ export function Templates() {
           {items.length === 0 && <p className="px-1.5 text-subhead text-ink-2">{manage ? 'Chưa có loại lớp nào. Thêm loại đầu tiên, ví dụ «IELTS» hay «Thiếu nhi».' : 'Chưa có loại lớp nào.'}</p>}
           <ul className="flex flex-col gap-0.5">{items.map((k) => (
             <li key={k.id}><button aria-pressed={current?.id === k.id} onClick={() => setPicked(k.id)}
-              className={`press-soft flex min-h-11 w-full items-center justify-between gap-2 rounded-full px-4 py-2 text-left text-subhead ${current?.id === k.id ? 'bg-accent-soft font-semibold text-accent' : 'hover:bg-fill'}`}>
+              className={`press-soft flex min-h-11 w-full items-center justify-between gap-2 rounded-[10px] px-4 py-2 text-left text-subhead ${current?.id === k.id ? 'bg-accent-soft font-semibold text-accent' : 'hover:bg-fill'}`}>
               <span className="truncate">{k.name}</span><span className="flex shrink-0 gap-1"><Badge>{k.templates} mẫu</Badge></span></button></li>))}</ul>
           {manage && <div className="grid grid-cols-[minmax(0,1fr)_5rem] gap-2"><input aria-label="Tên loại lớp mới" placeholder="Tên loại lớp mới" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && name.trim().length >= 2 && add()} className={`${field} min-w-0`} />
             <Button size="field" busy={create.isPending} disabled={name.trim().length < 2} onClick={add}>Thêm</Button></div>}
