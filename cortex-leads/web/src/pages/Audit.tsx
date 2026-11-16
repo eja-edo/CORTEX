@@ -87,8 +87,8 @@ export function Audit() {
   return (
     <Page title="Nhật ký hoạt động" subtitle={owner ? 'Ai làm gì, lúc nào, từ đâu. Không ghi nội dung tin nhắn hay khoá truy cập.' : 'Các việc bạn đã làm trong hệ thống.'}
       actions={owner ? <>
-          <Button type="button" variant="glass" busy={verify.isPending} onClick={() => verify.mutate()}><ShieldCheck aria-hidden />Kiểm tra toàn vẹn</Button>
-          <a href={`/api/v1/audit/export?${auditQueryString({ ...q, page: undefined, page_size: undefined })}`} className={buttonCls('glass')}><Download aria-hidden />Xuất CSV</a>
+          <Button type="button" busy={verify.isPending} onClick={() => verify.mutate()}><ShieldCheck aria-hidden />Kiểm tra toàn vẹn</Button>
+          <a href={`/api/v1/audit/export?${auditQueryString({ ...q, page: undefined, page_size: undefined })}`} className={buttonCls()}><Download aria-hidden />Xuất CSV</a>
         </> : undefined}>
       {verify.data && (verify.data.ok
         ? <Notice tone="ok">Nhật ký nguyên vẹn: {verify.data.checked} dòng liên kết đúng.</Notice>

@@ -235,7 +235,7 @@ export function Team() {
   const reset = (fn: () => void) => { fn(); setPage(1) }
   return (
     <Page title="Nhân viên & quyền" subtitle={q.data ? `${q.data.items.length} tài khoản.` : undefined}
-      actions={<Button variant="glass" onClick={() => setCreating(true)}><Plus aria-hidden />Tạo tài khoản</Button>}>
+      actions={<Button onClick={() => setCreating(true)}><Plus aria-hidden />Tạo tài khoản</Button>}>
       {sent && <SentBox s={sent} onClose={() => setSent(null)} />}
       <div className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr]">
         <SearchField label="Tìm tài khoản" placeholder="Tìm theo tên hoặc email" value={search} onChange={(v) => reset(() => setSearch(v))} />

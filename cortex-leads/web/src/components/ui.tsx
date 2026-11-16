@@ -8,48 +8,17 @@ import { initials } from './format'
  * .claude/skills/ios26-liquid-glass). Two layers: the content layer (Card, List, fields, tables) is solid; the function layer (toolbar,
  * menus, the sidebar, floating bars) is glass. Sizes come from three control sizes only — 28 · 34 · 50 — and the Dynamic Type table. */
 
-/** Liquid Glass touch (iOS 26 `.interactive()`), installed once at start-up:
- *  - every glass surface lights up from the point it is pressed (--gx/--gy/--glow, drawn by the glass utilities);
- *  - every `.liquid` control behaves like a drop of glass: it swells when pressed, stretches toward the finger while held and dragged,
- *    and springs back with a bounce when let go. Reduced motion: only the light, no movement. */
+/** Liquid Glass touch (as in public/specimen.html): a glass surface or prominent button lights up from the point it is pressed
+ *  (--gx/--gy/--glow, drawn by the glass utilities); the swell itself is CSS (press-glass). Call once at start-up. */
 export function installGlassTouch() {
   if (typeof document === 'undefined') return
-  const css = getComputedStyle(document.documentElement)
-  const bouncy = css.getPropertyValue('--ease-bouncy').trim() || 'cubic-bezier(0.3, 1.5, 0.5, 1)'
-  const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   document.addEventListener('pointerdown', (e) => {
-    const target = e.target as Element | null
-    const lit = target?.closest?.<HTMLElement>('.glass, .glass-strong, .glass-tint, .liquid')
-    if (lit) {
-      const r = lit.getBoundingClientRect()
-      lit.style.setProperty('--gx', `${e.clientX - r.left}px`); lit.style.setProperty('--gy', `${e.clientY - r.top}px`); lit.style.setProperty('--glow', '1')
-    }
-    const drop = target?.closest?.<HTMLElement>('.liquid')
-    const usable = drop && !(drop as HTMLButtonElement).disabled && drop.getAttribute('aria-disabled') !== 'true'
-    if (usable && !calm()) {
-      const r = drop.getBoundingClientRect()
-      const swell = r.width > 240 ? 1.04 : r.width > 120 ? 1.08 : 1.14   // a wide button swells less, as a big drop does
-      drop.style.transition = `scale 0.3s ${bouncy}, translate 0.3s ${bouncy}`
-      drop.style.scale = String(swell)
-      const move = (ev: PointerEvent) => {
-        const dx = Math.max(-0.7, Math.min(0.7, (ev.clientX - (r.left + r.width / 2)) / r.width))
-        const dy = Math.max(-0.7, Math.min(0.7, (ev.clientY - (r.top + r.height / 2)) / r.height))
-        drop.style.transition = 'scale 0.12s ease-out, translate 0.12s ease-out'
-        drop.style.scale = `${swell + Math.abs(dx) * 0.12} ${swell - Math.abs(dx) * 0.06 + Math.abs(dy) * 0.08}`
-        drop.style.translate = `${dx * 6}px ${dy * 4}px`
-        drop.style.setProperty('--gx', `${ev.clientX - r.left}px`); drop.style.setProperty('--gy', `${ev.clientY - r.top}px`)
-      }
-      const release = () => {
-        drop.style.transition = `scale 0.6s ${bouncy}, translate 0.6s ${bouncy}`
-        drop.style.scale = ''; drop.style.translate = ''
-        window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', release); window.removeEventListener('pointercancel', release)
-      }
-      window.addEventListener('pointermove', move); window.addEventListener('pointerup', release); window.addEventListener('pointercancel', release)
-    }
-    if (lit) {
-      const off = () => { lit.style.setProperty('--glow', '0'); window.removeEventListener('pointerup', off); window.removeEventListener('pointercancel', off) }
-      window.addEventListener('pointerup', off); window.addEventListener('pointercancel', off)
-    }
+    const el = (e.target as Element | null)?.closest?.<HTMLElement>('.glass, .glass-strong, .glass-tint')
+    if (!el) return
+    const r = el.getBoundingClientRect()
+    el.style.setProperty('--gx', `${e.clientX - r.left}px`); el.style.setProperty('--gy', `${e.clientY - r.top}px`); el.style.setProperty('--glow', '1')
+    const off = () => { el.style.setProperty('--glow', '0'); window.removeEventListener('pointerup', off); window.removeEventListener('pointercancel', off) }
+    window.addEventListener('pointerup', off); window.addEventListener('pointercancel', off)
   }, { passive: true })
 }
 
@@ -72,14 +41,16 @@ export function Badge({ tone = 'neutral', children, className }: { tone?: Tone; 
 type Variant = 'primary' | 'secondary' | 'tinted' | 'glass' | 'danger' | 'dangerSolid' | 'ghost' | 'segOn'
 type Size = 'sm' | 'md' | 'lg' | 'field' | 'icon' | 'bar'
 /* Styles (HIG): one prominent button per region; the others differ by style, never by size. */
+/* = public/specimen.html (the approved sheet), class for class: .btn.prominent, .btn.gray.mono-label, .btn.tinted, .btn.glass,
+   .btn.destructive(.solid), .btn.plain — and its press: glass and prominent swell ×1.08 with a glow; gray/tinted dim to 0.6; plain to 0.35. */
 const VARIANTS: Record<Variant, string> = {
-  primary: 'liquid bg-accent text-white [--sheen:0.38] [--rim:0.55]',        // .glassProminent — tinted glass, THE action of a region
-  secondary: 'liquid bg-glassfill text-ink',                                 // .glass — a clear bubble that takes the colour behind it
-  tinted: 'liquid bg-accent/14 text-accent',                                 // clear glass with a wash of the accent
-  glass: 'liquid bg-glassfill text-ink',                                     // the same clear bubble (kept for floating bars)
-  danger: 'liquid bg-bad/12 text-bad',                                       // clear glass with a wash of red
-  dangerSolid: 'liquid bg-system-red text-white [--sheen:0.38] [--rim:0.55]',
-  ghost: 'bg-transparent text-accent press hover:bg-fill',                   // .borderless — accent text, no body
+  primary: 'glass-tint press-glass active:brightness-110',                    // .glassProminent
+  secondary: 'bg-fill text-ink press hover:bg-fill-2',                       // gray, neutral label
+  tinted: 'bg-accent/15 text-accent press',
+  glass: 'glass text-ink press-glass',                                       // .glass — clear Liquid Glass
+  danger: 'bg-bad/13 text-bad press',
+  dangerSolid: 'bg-system-red text-white press-glass',
+  ghost: 'bg-transparent text-accent press-plain',                           // .borderless
   segOn: 'bg-surface text-ink shadow-[0_3px_8px_rgb(0_0_0/0.12),0_3px_1px_rgb(0_0_0/0.04)]', // the chosen half of a hand-made segmented control (prefer <Tabs>)
 }
 /* Three control sizes; every other number follows the height. A finger gets a 44pt target through a transparent margin (pointer: coarse). */
@@ -199,7 +170,8 @@ export const Toolbar = ({ children, className, label }: { children: ReactNode; c
   <div role="group" aria-label={label} className={clsx('glass inline-flex h-11 max-w-full items-center rounded-full px-1', className)}>{children}</div>
 
 /** The title row of a page (iPadOS 26): a Large Title (34) on the left with a Subhead line under it; the page's actions on the right as a row
- *  of glass buttons (`variant="glass"`; at most one `primary`). `back` puts a round glass back button before the title. */
+ *  of gray buttons (the default `secondary`; at most one `primary`). Glass is only for things that float over content or imagery
+ *  (specimen.html: "Trên thanh nổi, trên nền có hình"). `back` puts a round glass back button (it belongs to the navigation bar) before the title. */
 export function PageHeader({ title, subtitle, action, back }: { title: ReactNode; subtitle?: ReactNode; action?: ReactNode; back?: ReactNode }) {
   return (
     <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
@@ -218,7 +190,7 @@ export function PageHeader({ title, subtitle, action, back }: { title: ReactNode
  *  - `grouped`: settings, forms, the detail of one thing — the grouped grey background with inset white cards (Settings, Contacts).
  *  The header is a Large Title with the page's actions at the right; `fill` makes the page itself not scroll (a master–detail page that
  *  scrolls inside its columns). Content width: `narrow` (720) for forms and settings, otherwise the full width.
- *  `<Page title="Kỹ năng" subtitle="…" actions={<Button variant="glass"><Plus />Tạo kỹ năng</Button>}>…</Page>` */
+ *  `<Page title="Kỹ năng" subtitle="…" actions={<Button><Plus />Tạo kỹ năng</Button>}>…</Page>` */
 export function Page({ title, subtitle, actions, back, grouped, fill, narrow, children, className }:
   { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; back?: ReactNode; grouped?: boolean; fill?: boolean; narrow?: boolean; children: ReactNode; className?: string }) {
   return (

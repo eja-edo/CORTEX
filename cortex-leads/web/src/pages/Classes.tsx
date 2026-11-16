@@ -169,7 +169,7 @@ export function TeacherClassEdit({ c, header }: { c: ClassItem; header?: boolean
   return (
     <>
       {header
-        ? <Button variant="glass" onClick={() => setOpen(true)}><Pencil aria-hidden />Sửa</Button>
+        ? <Button onClick={() => setOpen(true)}><Pencil aria-hidden />Sửa</Button>
         : <Button size="icon" variant="ghost" aria-label="Sửa" title="Sửa lớp" onClick={() => setOpen(true)} className="text-ink-2"><Pencil aria-hidden /></Button>}
       {open && <EditClassDialog c={c} teacher onClose={() => setOpen(false)} />}
     </>
@@ -184,7 +184,7 @@ export function ClassActions({ c, header, onDeleted }: { c: ClassItem; header?: 
   return (
     <div className="flex items-center gap-1">
       {header
-        ? <Button variant="glass" onClick={() => setDialog('edit')}><Pencil aria-hidden />Sửa</Button>
+        ? <Button onClick={() => setDialog('edit')}><Pencil aria-hidden />Sửa</Button>
         : <Button size="icon" variant="ghost" aria-label="Sửa" title="Sửa lớp" onClick={() => setDialog('edit')} className="text-ink-2"><Pencil aria-hidden /></Button>}
       <Menu label="Thêm thao tác" items={[
         { label: 'Sửa lớp', icon: <Pencil className="size-4" aria-hidden />, onClick: () => setDialog('edit') },

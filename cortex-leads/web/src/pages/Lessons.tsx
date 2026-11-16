@@ -68,7 +68,7 @@ export function Lessons() {
   const shown = items.filter((c) => (filter === 'all' || (filter === 'on') === c.active) && [c.name, c.account ?? '', c.webhook ?? ''].some((v) => plain(v).includes(plain(term.trim()))))
   return (
     <Page title="Lớp học" subtitle="Mỗi lớp có bài giảng (bản ghi và tổng kết AI) và bài tập (nộp bài và chấm điểm). Mở lớp để xem."
-      actions={owner && <Button variant="glass" onClick={() => setAdding(true)}><Plus aria-hidden />Thêm lớp</Button>}>
+      actions={owner && <Button onClick={() => setAdding(true)}><Plus aria-hidden />Thêm lớp</Button>}>
       {adding && <AddClassDialog onClose={() => setAdding(false)} />}
       {q.isPending ? <Loading /> : q.isError ? <ErrorBox onRetry={() => q.refetch()} /> : items.length === 0 ? (
         <Empty icon={Folder}>{owner ? 'Chưa có lớp nào. Bấm «Thêm lớp» để tạo lớp đầu tiên.' : teacher ? 'Bạn chưa được giao lớp nào. Nhờ chủ trung tâm giao lớp cho bạn.' : 'Chưa có lớp nào. Nhờ chủ thêm lớp.'}</Empty>

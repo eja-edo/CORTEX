@@ -251,7 +251,7 @@ function AssignmentsTab({ c }: { c: ClassItem }) {
     <div className="grid gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <section aria-label="Bài tập của lớp" className="flex min-w-0 flex-col gap-3">
         <div className="flex items-center justify-between gap-2"><h2 className="text-headline">Bài tập</h2>
-          <Button variant="glass" onClick={() => { setComposing(true); setPicked(null) }}><Plus aria-hidden />Soạn bài tập</Button></div>
+          <Button onClick={() => { setComposing(true); setPicked(null) }}><Plus aria-hidden />Soạn bài tập</Button></div>
         {works.data.items.length === 0 && <Card><Empty>Chưa có bài tập nào. Soạn bài mới, hoặc bài giáo viên tạo trên Classroom sẽ hiện ở đây khi có thang điểm.</Empty></Card>}
         {works.data.items.map((a) => {
           const body = (
@@ -318,7 +318,7 @@ export function ClassPage() {
       subtitle={<span className="flex flex-col items-start gap-1.5"><Badge tone={c.active ? 'ok' : 'neutral'}>{c.active ? 'Đang chạy' : 'Đã tắt'}</Badge><span>Lớp này nhận bản ghi từ thư mục Drive và gửi tổng kết qua webhook bên dưới.</span></span>}
       actions={<>
         {owner ? <ClassActions c={c} header onDeleted={() => nav('/classes', { replace: true })} /> : can(me, Perm.CLASSES_EDIT) && <TeacherClassEdit c={c} header />}
-        {canUpload && <Button variant="glass" onClick={() => document.getElementById('lesson-file')?.click()}><Upload aria-hidden />Tải bản ghi lên</Button>}
+        {canUpload && <Button onClick={() => document.getElementById('lesson-file')?.click()}><Upload aria-hidden />Tải bản ghi lên</Button>}
       </>}>
       {!c.linked && <Notice tone="bad" action={owner && <Button variant="primary" onClick={() => setRelink(true)}>Nối lại với Google</Button>}>
         Tài khoản Google của lớp {c.account ? `«${c.account}» đã bị ngắt kết nối` : 'đã bị xóa'}, nên lớp tạm dừng đọc thư mục và tải lên. Các buổi học và tổng kết vẫn được giữ.</Notice>}

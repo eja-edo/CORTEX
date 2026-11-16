@@ -92,11 +92,11 @@ export function SkillDetail() {
     <Page grouped back={<Link to="/skills" aria-label="Về Kỹ năng" className={backCls}><ChevronLeft strokeWidth={2.5} aria-hidden /></Link>}
       title={skillTitle(d.name)} subtitle={d.description}
       actions={<>
-        {d.can.edit && <Link to={`/skills/${d.id}/edit`} className={buttonCls('glass')}><Pencil aria-hidden />Sửa</Link>}
-        {owner && d.can.off && <Button variant="glass" busy={verb.isPending} onClick={() => go('off')}>Tắt kỹ năng</Button>}
+        {d.can.edit && <Link to={`/skills/${d.id}/edit`} className={buttonCls()}><Pencil aria-hidden />Sửa</Link>}
+        {owner && d.can.off && <Button busy={verb.isPending} onClick={() => go('off')}>Tắt kỹ năng</Button>}
         {owner && d.can.trial && <Button variant="primary" busy={verb.isPending} onClick={() => go('trial')}>Chạy thử</Button>}
         {owner && d.status === 'shadow' && <Button variant="primary" disabled={!d.can.live} aria-describedby={d.can.live ? undefined : `gate-${d.id}`} busy={verb.isPending} onClick={() => go('live')}>{d.can.live ? 'Bật' : 'Bật (chưa đủ điều kiện)'}</Button>}
-        {owner && d.can.again && <Button variant="glass" busy={verb.isPending} onClick={() => go('again')}>Bật lại</Button>}
+        {owner && d.can.again && <Button busy={verb.isPending} onClick={() => go('again')}>Bật lại</Button>}
       </>}>
       <div className="-mt-3 flex flex-wrap items-center gap-2"><Badge tone={d.deleted ? 'bad' : tone}>{d.deleted ? 'Đã xoá' : label}</Badge>
         {d.source === 'card' && <Badge tone="ai">Từ thẻ chiến lược</Badge>}<span className="text-caption text-ink-2"><span className="font-mono">{d.name}</span> · bản {d.version} · tạo <Time iso={d.created_at} as="when" /></span></div>

@@ -101,7 +101,7 @@ export function Skills() {
   const c = q.data?.counts
   return (
     <Page fill title="Kỹ năng" subtitle="Mỗi kỹ năng là một cách AI xử lý một tình huống. Kỹ năng mới phải chạy thử trước khi bật."
-      actions={<Link to="/skills/new" className={buttonCls('glass')}><Plus aria-hidden />Tạo kỹ năng</Link>}>
+      actions={<Link to="/skills/new" className={buttonCls()}><Plus aria-hidden />Tạo kỹ năng</Link>}>
       <Tabs value={tab} onChange={setTab} tabs={[{ id: 'all', label: 'Tất cả', count: c?.all }, { id: 'live', label: 'Đang bật', count: c?.live }, { id: 'shadow', label: 'Đang chạy thử', count: c?.shadow }, { id: 'draft', label: 'Bản nháp', count: c?.draft }, { id: 'retired', label: 'Đã tắt', count: c?.retired }, { id: 'deleted', label: 'Đã xoá', count: c?.deleted }]} />
       <div className="-mx-4 flex min-h-0 sm:-mx-6 lg:-mx-8 xl:flex-1 xl:-mb-6">
         <div className="min-w-0 flex-1 xl:overflow-y-auto">

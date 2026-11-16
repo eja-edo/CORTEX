@@ -69,7 +69,7 @@ function KindTemplates({ kindId, manage }: { kindId: string; manage: boolean }) 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="min-w-0 text-headline">Bài tập mẫu của «{list.data.kind.name}»</h2>
-        {!editing && manage && <Button variant="glass" onClick={() => setEditing('new')}><Plus aria-hidden />Thêm bài tập mẫu</Button>}</div>
+        {!editing && manage && <Button onClick={() => setEditing('new')}><Plus aria-hidden />Thêm bài tập mẫu</Button>}</div>
       {open}
       {!editing && list.data.items.length === 0 && <Empty>Loại lớp này chưa có bài tập mẫu.</Empty>}
       {!editing && list.data.items.length > 0 && <List plain label="Bài tập mẫu">{list.data.items.map((t) => (
@@ -109,7 +109,7 @@ export function Templates() {
               className={`press-soft flex min-h-11 w-full items-center justify-between gap-2 rounded-full px-4 py-2 text-left text-subhead ${current?.id === k.id ? 'bg-accent-soft font-semibold text-accent' : 'hover:bg-fill'}`}>
               <span className="truncate">{k.name}</span><span className="flex shrink-0 gap-1"><Badge>{k.templates} mẫu</Badge></span></button></li>))}</ul>
           {manage && <div className="grid grid-cols-[minmax(0,1fr)_5rem] gap-2"><input aria-label="Tên loại lớp mới" placeholder="Tên loại lớp mới" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && name.trim().length >= 2 && add()} className={`${field} min-w-0`} />
-            <Button variant="glass" size="field" busy={create.isPending} disabled={name.trim().length < 2} onClick={add}>Thêm</Button></div>}
+            <Button size="field" busy={create.isPending} disabled={name.trim().length < 2} onClick={add}>Thêm</Button></div>}
           {create.isError && <Notice tone="bad">{explain(create.error)}</Notice>}
           {current && manage && <EqualRow className="border-t-[0.5px] border-line pt-3">
             <Button onClick={() => { const n = window.prompt('Tên mới của loại lớp', current.name); if (n && n.trim().length >= 2) rename.mutate({ id: current.id, name: n.trim() }) }}>Đổi tên</Button>

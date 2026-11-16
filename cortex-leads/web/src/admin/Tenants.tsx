@@ -73,9 +73,9 @@ export function Tenants() {
   return (
     <Page className="mx-auto max-w-6xl" title="Doanh nghiệp" subtitle="Mọi doanh nghiệp trên máy chủ này. Trang này chỉ thấy số đếm và tài khoản, không thấy khách hay hội thoại."
       actions={<>
-        <Button variant="glass" onClick={() => setAll(true)}><CirclePause aria-hidden />Dừng tất cả</Button>
-        <Button variant="glass" onClick={() => setAll(false)}><CirclePlay aria-hidden />Chạy lại tất cả</Button>
-        <Button variant="glass" onClick={() => setCreating(true)}><Plus aria-hidden />Tạo doanh nghiệp</Button></>}>
+        <Button onClick={() => setAll(true)}><CirclePause aria-hidden />Dừng tất cả</Button>
+        <Button onClick={() => setAll(false)}><CirclePlay aria-hidden />Chạy lại tất cả</Button>
+        <Button onClick={() => setCreating(true)}><Plus aria-hidden />Tạo doanh nghiệp</Button></>}>
         {isPending ? <Loading /> : isError ? <ErrorBox onRetry={() => refetch()} /> : !data.items.length ? <Empty>Chưa có doanh nghiệp nào. Bấm «Tạo doanh nghiệp» để mở doanh nghiệp đầu tiên.</Empty> : (
           <div className="overflow-x-auto max-md:overflow-visible"><table className={`${TABLE} max-md:block`}>
             <thead className="max-md:hidden"><tr className={TH_ROW}>{['Doanh nghiệp', 'AI', 'Tài khoản', 'Hội thoại 7 ngày', 'Đăng nhập gần nhất', 'Tạo lúc'].map((x) => <th key={x} scope="col">{x}</th>)}</tr></thead>

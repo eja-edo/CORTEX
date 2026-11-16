@@ -80,7 +80,7 @@ export function Data() {
   if (q.isPending) return <Loading />
   if (q.isError) return <ErrorBox onRetry={() => q.refetch()} />
   const { stats, can_import: canImport, items } = q.data
-  const template = <Button type="button" variant="glass" onClick={() => { setDl('busy'); downloadTemplate().then(() => setDl('idle'), () => setDl('fail')) }} busy={dl === 'busy'}><Download aria-hidden />Tải mẫu CSV</Button>
+  const template = <Button type="button" onClick={() => { setDl('busy'); downloadTemplate().then(() => setDl('idle'), () => setDl('fail')) }} busy={dl === 'busy'}><Download aria-hidden />Tải mẫu CSV</Button>
   return (
     <Page title="Dữ liệu" subtitle="Bảng giá. Mọi con số AI nói với khách đều lấy từ đây."
       actions={<>{template}{canImport && <Button type="button" variant="primary" onClick={() => setOpen(true)}><Plus aria-hidden />Nhập từ CSV</Button>}</>}>

@@ -49,7 +49,7 @@ export function AssignmentPage() {
         </span>
         {work.ours && <PostingChips a={work} />}
       </span>}
-      actions={work.counts.pending > 0 ? <Button variant="glass" busy={ask.all.isPending} onClick={() => ask.all.mutate(work.id)}>Chấm bằng AI cả {work.counts.pending} bài</Button> : undefined}>
+      actions={work.counts.pending > 0 ? <Button busy={ask.all.isPending} onClick={() => ask.all.mutate(work.id)}>Chấm bằng AI cả {work.counts.pending} bài</Button> : undefined}>
       {work.ours && !editing && <WorkActions key={`${work.posting}-${work.scheduled}-${work.title}`} a={work} onEdit={() => setEditing(true)} />}
       {work.ours && editing && <Card className="max-w-3xl p-4 sm:p-6"><EditWork key={`${work.posting}-${work.scheduled}-${work.title}`} a={work} classId={classId} onDone={() => setEditing(false)} /></Card>}
       {ask.all.isError && <Notice tone="bad">{explain(ask.all.error)}</Notice>}
