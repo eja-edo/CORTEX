@@ -23,7 +23,7 @@ export function Settings() {
     <Page grouped title="Cài đặt" subtitle="Hồ sơ doanh nghiệp, kênh nhắn tin, nơi nhận thông báo và giới hạn của AI.">
       <div className="flex flex-col gap-6 lg:flex-row lg:gap-10">
         {/* iPadOS sidebar on a desktop (rows 36, Subhead 15, accent icons, the chosen row a soft fill); a segmented control (track 36, pill 32) on a phone */}
-        <div ref={row} role="tablist" aria-orientation="vertical" aria-label="Mục cài đặt" className="relative flex shrink-0 gap-0.5 overflow-x-auto rounded-full bg-fill p-1 [scrollbar-width:none] max-lg:max-w-full lg:sticky lg:top-0 lg:w-56 lg:flex-col lg:overflow-visible lg:rounded-none lg:bg-transparent lg:p-0">
+        <div ref={row} role="tablist" aria-orientation="vertical" aria-label="Mục cài đặt" className="relative flex shrink-0 gap-0.5 overflow-x-auto rounded-full bg-fill p-1 [scrollbar-width:none] max-lg:max-w-full lg:sticky lg:top-0 lg:w-[275px] lg:flex-col lg:overflow-visible lg:rounded-none lg:bg-transparent lg:p-0">
           {TABS.map((t) => {
             const on = t.id === tab
             return (

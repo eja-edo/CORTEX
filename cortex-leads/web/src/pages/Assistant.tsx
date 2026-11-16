@@ -55,7 +55,7 @@ export function Assistant() {
   }
 
   return (
-    <div className="flex h-full bg-surface">
+    <div className="flex h-full bg-surface xl:grid xl:grid-cols-[minmax(0,1.618fr)_minmax(0,1fr)]">
       <section aria-label="Trò chuyện với AI tổng" className="flex min-w-0 flex-1 flex-col">
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pt-3 pb-3 sm:px-7">
         <header className="glass sticky top-3 z-10 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card p-2 pr-3">
@@ -89,7 +89,7 @@ export function Assistant() {
         </div>
         </div>
       </section>
-      <SidePanel label="Đề xuất đang chờ" open={panel} onClose={() => setPanel(false)} className="xl:w-95 xl:shrink-0 xl:overflow-y-auto xl:border-l-[0.5px] xl:border-line">
+      <SidePanel label="Đề xuất đang chờ" open={panel} onClose={() => setPanel(false)} className="xl:min-w-0 xl:overflow-y-auto xl:border-l-[0.5px] xl:border-line">
         <div className="flex flex-col gap-4 p-5 max-xl:pt-0">
         <div className="flex items-center justify-between"><h2 className="text-headline">Đề xuất đang chờ</h2>{!!proposals.data?.items.length && <Badge tone="solid">{proposals.data.items.length}</Badge>}</div>
         {proposals.isPending ? <Loading /> : proposals.isError ? <ErrorBox onRetry={() => proposals.refetch()} /> : proposals.data.items.length === 0
