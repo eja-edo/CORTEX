@@ -6,7 +6,7 @@ import type { AuditItem, AuditQuery } from '../api/types'
 import { DateRange, type Range } from '../components/DateRange'
 import { Time } from '../components/Time'
 import { full } from '../components/format'
-import { Badge, Button, Empty, ErrorBox, Loading, Notice, Field, Page, STACK_CELL, STACK_ROW, TABLE, TD, TH_ROW, TR, fieldCls, type Tone, buttonCls } from '../components/ui'
+import { Badge, Button, Empty, ErrorBox, Loading, Notice, Field, Page, STACK_CELL, STACK_ROW, TABLE, TD, TH_ROW, TR, fieldCls, type Tone, buttonCls, fieldSmCls } from '../components/ui'
 import { Role } from '../api/enums'
 
 const RESULT: Record<AuditItem['result'], { label: string; tone: Tone }> = {
@@ -36,7 +36,7 @@ export function Pager({ page, pages, total, size, onPage, onSize }: { page: numb
         <Button type="button" size="sm" variant="ghost" disabled={page >= pages} onClick={() => onPage(page + 1)}>Sau</Button>
       </div>
       <label className="flex items-center gap-2">Số dòng mỗi trang
-        <select value={size} onChange={(e) => onSize(Number(e.target.value))} className={`${fieldCls} w-auto!`}>
+        <select value={size} onChange={(e) => onSize(Number(e.target.value))} className={fieldSmCls}>
           {SIZES.map((s) => <option key={s} value={s}>{s}</option>)}
         </select>
       </label>

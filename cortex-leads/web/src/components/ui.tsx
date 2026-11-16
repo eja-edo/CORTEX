@@ -73,13 +73,13 @@ type Variant = 'primary' | 'secondary' | 'tinted' | 'glass' | 'danger' | 'danger
 type Size = 'sm' | 'md' | 'lg' | 'field' | 'icon' | 'bar'
 /* Styles (HIG): one prominent button per region; the others differ by style, never by size. */
 const VARIANTS: Record<Variant, string> = {
-  primary: 'glass-tint liquid hover:brightness-[1.06]',                      // .glassProminent — THE action of a region
-  secondary: 'bg-fill text-ink liquid hover:bg-fill-2',                      // gray (.bordered), neutral label
-  tinted: 'bg-accent-soft text-accent liquid hover:bg-accent/20',            // secondary that still wants attention
-  glass: 'glass text-ink liquid',                                            // .glass — on a floating bar, over content
-  danger: 'bg-bad-soft text-bad liquid hover:bg-bad/20',
-  dangerSolid: 'bg-system-red text-white liquid hover:brightness-[1.06]',
-  ghost: 'bg-transparent text-accent press hover:bg-fill',                   // .borderless — accent text
+  primary: 'liquid bg-accent text-white [--sheen:0.38] [--rim:0.55]',        // .glassProminent — tinted glass, THE action of a region
+  secondary: 'liquid bg-glassfill text-ink',                                 // .glass — a clear bubble that takes the colour behind it
+  tinted: 'liquid bg-accent/14 text-accent',                                 // clear glass with a wash of the accent
+  glass: 'liquid bg-glassfill text-ink',                                     // the same clear bubble (kept for floating bars)
+  danger: 'liquid bg-bad/12 text-bad',                                       // clear glass with a wash of red
+  dangerSolid: 'liquid bg-system-red text-white [--sheen:0.38] [--rim:0.55]',
+  ghost: 'bg-transparent text-accent press hover:bg-fill',                   // .borderless — accent text, no body
   segOn: 'bg-surface text-ink shadow-[0_3px_8px_rgb(0_0_0/0.12),0_3px_1px_rgb(0_0_0/0.04)]', // the chosen half of a hand-made segmented control (prefer <Tabs>)
 }
 /* Three control sizes; every other number follows the height. A finger gets a 44pt target through a transparent margin (pointer: coarse). */
@@ -247,6 +247,8 @@ const fieldBase = 'w-full bg-fill px-4 text-body font-normal text-ink outline-no
   'focus:bg-surface focus:shadow-[0_0_0_2px_var(--color-accent)] ' +
   'aria-invalid:shadow-[0_0_0_2px_var(--color-bad)] disabled:opacity-50'
 export const fieldCls = `${fieldBase} h-11 rounded-full`
+/** A compact select (28, Footnote) for a row of small controls — page size beside 28-high pager buttons. */
+export const fieldSmCls = 'h-7 w-auto rounded-full bg-fill pr-7 pl-3 text-footnote text-ink outline-none hover:bg-fill-2 focus:shadow-[0_0_0_2px_var(--color-accent)]'
 /** For a <textarea>: the same fill and type, radius 22 (half a field's height), room for several lines. */
 export const textareaCls = `${fieldBase} min-h-24 rounded-[22px] py-2.5`
 
@@ -301,7 +303,7 @@ export function useChosenTabInView<E extends HTMLElement>(chosen: string) {
  *  equally), and `full` stretches the control to its container. When the choice changes the pill runs like a drop of liquid — it
  *  stretches over both segments, then settles on the new one with a bounce. `tight` packs more segments into a narrow column.
  *  `<Tabs tabs={[{ id: 'a', label: 'Tất cả', count: 3 }]} value={tab} onChange={setTab} />` */
-export function Tabs<T extends string>({ tabs, value, onChange, tight, full }: { tabs: { id: T; label: string; count?: number }[]; value: T; onChange: (id: T) => void; tight?: boolean; full?: boolean }) {
+export function Tabs<T extends string>({ tabs, value, onChange, tight, full, size = 'md' }: { tabs: { id: T; label: string; count?: number }[]; value: T; onChange: (id: T) => void; tight?: boolean; full?: boolean; size?: 'md' | 'field' }) {
   const row = useChosenTabInView<HTMLDivElement>(value)
   const pillEl = useRef<HTMLSpanElement>(null)
   const last = useRef<{ x: number; w: number } | null>(null)
@@ -327,12 +329,12 @@ export function Tabs<T extends string>({ tabs, value, onChange, tight, full }: {
       { duration: 600, easing: getComputedStyle(el).getPropertyValue('--ease-bouncy') || 'ease-out' })
   }, [pill])
   return (
-    <div ref={row} role="tablist" className={clsx('group/seg relative grid h-9 max-w-full min-w-0 auto-cols-[minmax(max-content,1fr)] grid-flow-col overflow-x-auto rounded-full bg-fill p-0.5 [scrollbar-width:none]', full ? 'w-full' : 'w-fit')}>
+    <div ref={row} role="tablist" className={clsx('group/seg relative grid max-w-full min-w-0 auto-cols-[minmax(max-content,1fr)] grid-flow-col overflow-x-auto rounded-full bg-fill p-0.5 [scrollbar-width:none]', size === 'field' ? 'h-11' : 'h-9', full ? 'w-full' : 'w-fit')}>
       {pill && <span ref={pillEl} aria-hidden style={{ translate: `${pill.x}px 0`, width: pill.w }}
         className="absolute top-0.5 bottom-0.5 left-0 rounded-full bg-seg-pill shadow-[0_3px_8px_rgb(0_0_0/0.12),0_3px_1px_rgb(0_0_0/0.04)] transition-[scale] duration-(--dur-snappy) ease-snappy group-active/seg:scale-x-[1.04] group-active/seg:scale-y-[1.1]" />}
       {tabs.map((t) => (
         <button key={t.id} role="tab" aria-selected={t.id === value} onClick={() => onChange(t.id)}
-          className={clsx('relative z-[1] flex h-8 items-center justify-center rounded-full text-footnote font-semibold whitespace-nowrap text-ink', tight ? 'gap-1 px-2' : 'gap-1.5 px-3.5',
+          className={clsx('relative z-[1] flex items-center justify-center rounded-full font-semibold whitespace-nowrap text-ink', size === 'field' ? 'h-10 text-subhead' : 'h-8 text-footnote', tight ? 'gap-1 px-2' : 'gap-1.5 px-3.5',
             !pill && t.id === value && 'bg-seg-pill shadow-[0_3px_8px_rgb(0_0_0/0.12)]')}>
           {t.label}{!!t.count && <span className="font-normal text-ink-2 tabular-nums">{t.count}</span>}
         </button>
@@ -344,8 +346,8 @@ export function Tabs<T extends string>({ tabs, value, onChange, tight, full }: {
 /** The same segmented control as <Tabs> (36 track, 32 pill, Footnote 13 semibold, the liquid slide), for a CHOICE rather than a set of views:
  *  each segment is a button with `aria-pressed` (`role="radio"` + `aria-checked` inside a radiogroup when `radio`). Use it where a page's tests
  *  or meaning call for buttons or radios instead of tabs. `<Segmented label="Chế độ gửi" options={[{ id: 'manual', label: 'Duyệt tay' }]} value={m} onChange={setM} />` */
-export function Segmented<T extends string>({ options, value, onChange, label, radio, disabled, full }:
-  { options: { id: T; label: ReactNode; title?: string }[]; value: T; onChange: (id: T) => void; label: string; radio?: boolean; disabled?: boolean; full?: boolean }) {
+export function Segmented<T extends string>({ options, value, onChange, label, radio, disabled, full, size = 'md' }:
+  { options: { id: T; label: ReactNode; title?: string }[]; value: T; onChange: (id: T) => void; label: string; radio?: boolean; disabled?: boolean; full?: boolean; size?: 'md' | 'field' }) {
   const row = useRef<HTMLDivElement>(null)
   const pillEl = useRef<HTMLSpanElement>(null)
   const last = useRef<{ x: number; w: number } | null>(null)
@@ -370,7 +372,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, r
       { duration: 600, easing: getComputedStyle(el).getPropertyValue('--ease-bouncy') || 'ease-out' })
   }, [pill])
   return (
-    <div ref={row} role={radio ? 'radiogroup' : 'group'} aria-label={label} className={clsx('group/seg relative grid h-9 max-w-full min-w-0 auto-cols-[minmax(max-content,1fr)] grid-flow-col overflow-x-auto rounded-full bg-fill p-0.5 [scrollbar-width:none]', full ? 'w-full' : 'w-fit')}>
+    <div ref={row} role={radio ? 'radiogroup' : 'group'} aria-label={label} className={clsx('group/seg relative grid max-w-full min-w-0 auto-cols-[minmax(max-content,1fr)] grid-flow-col overflow-x-auto rounded-full bg-fill p-0.5 [scrollbar-width:none]', size === 'field' ? 'h-11' : 'h-9', full ? 'w-full' : 'w-fit')}>
       {pill && <span ref={pillEl} aria-hidden style={{ translate: `${pill.x}px 0`, width: pill.w }}
         className="absolute top-0.5 bottom-0.5 left-0 rounded-full bg-seg-pill shadow-[0_3px_8px_rgb(0_0_0/0.12),0_3px_1px_rgb(0_0_0/0.04)] transition-[scale] duration-(--dur-snappy) ease-snappy group-active/seg:scale-x-[1.04] group-active/seg:scale-y-[1.1]" />}
       {options.map((o) => {
@@ -378,7 +380,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, r
         return (
           <button key={o.id} type="button" disabled={disabled} title={o.title} data-on={on} onClick={() => onChange(o.id)}
             {...(radio ? { role: 'radio', 'aria-checked': on } : { 'aria-pressed': on })}
-            className={clsx('relative z-[1] flex h-8 items-center justify-center gap-1.5 rounded-full px-3.5 text-footnote font-semibold whitespace-nowrap text-ink disabled:opacity-35',
+            className={clsx('relative z-[1] flex items-center justify-center gap-1.5 rounded-full px-3.5 font-semibold whitespace-nowrap text-ink disabled:opacity-35', size === 'field' ? 'h-10 text-subhead' : 'h-8 text-footnote',
               !pill && on && 'bg-seg-pill shadow-[0_3px_8px_rgb(0_0_0/0.12)]')}>{o.label}</button>)
       })}
     </div>

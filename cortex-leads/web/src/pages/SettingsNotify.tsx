@@ -56,7 +56,7 @@ export function SettingsNotify() {
           </div>
           <div className="grid items-end gap-4 sm:grid-cols-3">
             {q.data.sandboxes.length > 1 && <SField label="Nhận tin của"><select className={fieldCls} value={f.sandbox_id} onChange={(e) => setF({ ...f, sandbox_id: e.target.value })}><option value="">Cả doanh nghiệp</option>{q.data.sandboxes.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}</select></SField>}
-            <Button variant="primary" type="submit" busy={add.isPending} disabled={f.address.trim().length < 3}><Plus aria-hidden />Thêm</Button>
+            <Button variant="primary" size="field" type="submit" busy={add.isPending} disabled={f.address.trim().length < 3}><Plus aria-hidden />Thêm</Button>
           </div>
           {add.isError && <p role="alert" className="text-footnote text-bad">{explain(add.error)}</p>}
           <p className="text-footnote text-ink-2">Địa chỉ webhook là chìa khoá vào kênh của bạn: sau khi lưu, màn hình chỉ hiện tên máy chủ.</p>

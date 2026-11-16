@@ -5,7 +5,7 @@ import { explain } from '../api/client'
 import { useRevertSkill, useSession, useSkill, useSkillVerb } from '../api/hooks'
 import type { SkillDetail as Detail, SkillStatus } from '../api/types'
 import { Time } from '../components/Time'
-import { Badge, Button, Card, EqualRow, ErrorBox, Label, Loading, Notice, Page, Tabs, backCls, type Tone } from '../components/ui'
+import { Badge, Button, Card, EqualRow, ErrorBox, Label, Loading, Notice, Page, Tabs, backCls, type Tone, buttonCls } from '../components/ui'
 import { skillTitle } from '../components/skillName'
 import { TrialGate } from './Skills'
 import { Role } from '../api/enums'
@@ -92,7 +92,7 @@ export function SkillDetail() {
     <Page grouped back={<Link to="/skills" aria-label="Về Kỹ năng" className={backCls}><ChevronLeft strokeWidth={2.5} aria-hidden /></Link>}
       title={skillTitle(d.name)} subtitle={d.description}
       actions={<>
-        {d.can.edit && <Link to={`/skills/${d.id}/edit`}><Button variant="glass"><Pencil aria-hidden />Sửa</Button></Link>}
+        {d.can.edit && <Link to={`/skills/${d.id}/edit`} className={buttonCls('glass')}><Pencil aria-hidden />Sửa</Link>}
         {owner && d.can.off && <Button variant="glass" busy={verb.isPending} onClick={() => go('off')}>Tắt kỹ năng</Button>}
         {owner && d.can.trial && <Button variant="primary" busy={verb.isPending} onClick={() => go('trial')}>Chạy thử</Button>}
         {owner && d.status === 'shadow' && <Button variant="primary" disabled={!d.can.live} aria-describedby={d.can.live ? undefined : `gate-${d.id}`} busy={verb.isPending} onClick={() => go('live')}>{d.can.live ? 'Bật' : 'Bật (chưa đủ điều kiện)'}</Button>}

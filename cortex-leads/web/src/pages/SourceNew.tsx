@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { explain } from '../api/client'
 import { useCreateSource, useDescribeMcp, useSources } from '../api/hooks'
 import type { McpTool } from '../api/types'
-import { Button, Card, EqualRow, ErrorBox, Field as UiField, Loading, Notice, Page, backCls, fieldCls } from '../components/ui'
+import { Button, Card, EqualRow, ErrorBox, Field as UiField, Loading, Notice, Page, backCls, fieldCls, buttonCls } from '../components/ui'
 
 const input = fieldCls
 const Field = ({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) => <UiField label={label} hint={hint} className="flex-1">{children}</UiField>
@@ -66,7 +66,7 @@ export function SourceNew() {
           </div>
         </Step>
         {create.isError && <Notice tone="bad">{explain(create.error)}</Notice>}
-        <EqualRow><Link to="/tools" className="block"><Button className="w-full">Huỷ</Button></Link><Button variant="primary" disabled={!ok} busy={create.isPending} onClick={save}><Check aria-hidden />Ghim và thêm nguồn</Button></EqualRow>
+        <EqualRow><Link to="/tools" className={buttonCls()}>Huỷ</Link><Button variant="primary" disabled={!ok} busy={create.isPending} onClick={save}><Check aria-hidden />Ghim và thêm nguồn</Button></EqualRow>
     </Page>
   )
 }

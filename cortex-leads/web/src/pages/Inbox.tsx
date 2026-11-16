@@ -203,7 +203,7 @@ function Profile({ conv, open, onClose }: { conv: Conversation; open: boolean; o
           </div>))}
       </div>
       <div className="flex flex-col gap-2.5"><Label>Kết quả</Label>
-        <div className="grid grid-cols-2 gap-2">{OUTCOMES.map(([k, l]) => <Button size="sm" key={k} busy={outcome.isPending} onClick={() => outcome.mutate(k)}>{l}</Button>)}</div></div>
+        <div className="grid grid-cols-2 gap-2">{OUTCOMES.map(([k, l]) => <Button size="field" key={k} busy={outcome.isPending} onClick={() => outcome.mutate(k)}>{l}</Button>)}</div></div>
       <div className="flex flex-col gap-2.5"><Label>AI đã làm gì</Label>
         {conv.log.length === 0 ? <p className="px-4 text-footnote text-ink-2">Chưa có gì.</p> : <div className="card overflow-hidden">{conv.log.map((l, i) => (
           <div key={i} className="row-sep flex gap-3 px-4 py-2.5 text-footnote"><Time iso={l.at} className="shrink-0 text-ink-2 tabular-nums" /><span>{l.label}{l.skill ? <span className="text-ink-2"> · {skillTitle(l.skill)}</span> : ''}</span></div>))}</div>}

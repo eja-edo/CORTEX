@@ -5,7 +5,7 @@ import { explain } from '../api/client'
 import { useMoveSource, useSource, useSourceVerb, useSources, useTools } from '../api/hooks'
 import type { SourceItem, ToolLevel } from '../api/types'
 import { Time } from '../components/Time'
-import { Badge, Button, EqualRow, Empty, ErrorBox, Label, Loading, Notice, Page, Segmented, SidePanel, Tabs, type Tone } from '../components/ui'
+import { Badge, Button, EqualRow, Empty, ErrorBox, Label, Loading, Notice, Page, Segmented, SidePanel, Tabs, type Tone, buttonCls } from '../components/ui'
 
 export const LEVEL_TONE: Record<ToolLevel, Tone> = { read: 'accent', internal: 'warn', customer: 'bad', external: 'ai' }
 const LEVEL_TEXT: Record<ToolLevel, string> = {
@@ -96,7 +96,7 @@ function SourcesTab() {
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
           <Segmented label="Nguồn dữ liệu" value={showDeleted ? 'deleted' : 'all'} onChange={(v) => setShowDeleted(v === 'deleted')}
             options={[{ id: 'all', label: `Đang có (${q.data.counts.all})` }, { id: 'deleted', label: `Đã khoá (${q.data.counts.deleted})` }]} />
-          <Link to="/tools/sources/new"><Button variant="glass"><Plus aria-hidden />Thêm nguồn dữ liệu</Button></Link></div>
+          <Link to="/tools/sources/new" className={buttonCls('glass')}><Plus aria-hidden />Thêm nguồn dữ liệu</Link></div>
         {items.length === 0 && <Empty>{showDeleted ? 'Không có nguồn nào bị khoá.' : 'Chưa có nguồn dữ liệu nào. Nguồn ngoài chỉ gắn cho việc không nói chuyện với khách.'}</Empty>}
         <div>
         {items.map((s) => (

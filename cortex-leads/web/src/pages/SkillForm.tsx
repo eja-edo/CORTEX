@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { explain } from '../api/client'
 import { useCreateSkill, useEditSkill, useFormOptions, usePreviewSkill, useSkill } from '../api/hooks'
 import type { SkillSpec } from '../api/types'
-import { Button, Card, EqualRow, ErrorBox, Field as UiField, Label, Loading, Notice, Page, Segmented, backCls, fieldCls, textareaCls } from '../components/ui'
+import { Button, Card, EqualRow, ErrorBox, Field as UiField, Label, Loading, Notice, Page, Segmented, backCls, fieldCls, textareaCls, buttonCls } from '../components/ui'
 
 const BLANK: SkillSpec = { template: 'khach_im', slug: '', description: '', instructions: '', after_hours: 20, intent: null, max_touches: 2, never_say: [], must_handoff: [] }
 const valid = (s: SkillSpec) => /^[a-z0-9][a-z0-9-]{2,29}$/.test(s.slug) && s.description.trim().length >= 10 && s.instructions.trim().length >= 20
@@ -88,7 +88,7 @@ function Editor({ id, initial, status, sandbox }: { id?: string; initial: SkillS
             <Field label="Chỉ với khách có ý định"><select className={input} value={spec.intent ?? ''} onChange={(e) => set('intent', e.target.value || null)}>
               <option value="">Mọi khách</option>{opts.data.intents.map((i) => <option key={i.id} value={i.id}>{i.label}</option>)}</select></Field>
             <div className="flex flex-col gap-1.5"><span className="text-footnote text-ink-2">Số lần nhắn tối đa</span>
-              <Segmented radio full label="Số lần nhắn tối đa" value={String(spec.max_touches)} onChange={(v) => set('max_touches', Number(v))}
+              <Segmented radio full size="field" label="Số lần nhắn tối đa" value={String(spec.max_touches)} onChange={(v) => set('max_touches', Number(v))}
                 options={[1, 2, 3].map((n) => ({ id: String(n), label: String(n) }))} /></div>
           </div>)}
       </Group>
@@ -111,7 +111,7 @@ function Editor({ id, initial, status, sandbox }: { id?: string; initial: SkillS
       <Notice tone="ai"><span><b>Luật chung luôn áp dụng.</b> {opts.data.always}</span></Notice>
       {errors.length > 0 && <Notice tone="bad"><span>{errors.join('; ')}</span></Notice>}
       {m.isError && <Notice tone="bad">{explain(m.error)}</Notice>}
-      <EqualRow><Link to={parent} className="block"><Button className="w-full">Huỷ</Button></Link>
+      <EqualRow><Link to={parent} className={buttonCls()}>Huỷ</Link>
         <Button variant="primary" disabled={!ok || errors.length > 0} busy={m.isPending} onClick={save}>{editing ? (status === 'draft' ? 'Lưu thay đổi' : 'Lưu và áp dụng ngay') : 'Lưu bản nháp'}</Button></EqualRow>
       {!editing && <p className="text-caption text-ink-2">Sau khi lưu: chạy thử ít nhất 10 lượt trên tin thật, bạn đọc nháp thử rồi mới bật được.</p>}
     </Page>

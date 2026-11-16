@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Time } from '../components/Time'
 import { SField } from '../components/settingsUi'
-import { Badge, Button, DialogActions, Empty, ErrorBox, Loading, Modal, Notice, Page, STACK_CELL, STACK_ROW, TABLE, TD, TH_ROW, TR } from '../components/ui'
+import { Badge, Button, DialogActions, Empty, ErrorBox, Loading, Modal, Notice, Page, STACK_CELL, STACK_ROW, TABLE, TD, TH_ROW, TR, buttonCls } from '../components/ui'
 import { num } from '../components/format'
 import { adminProblem, useCreateTenant, usePauseAll, useTenants, type NewTenantResult } from './api'
 import { AI_LABEL, codeInput, input } from './bits'
@@ -20,7 +20,7 @@ function CreateTenant({ onClose }: { onClose: () => void }) {
           {done.owner?.mail_sent && <Notice tone="ok">Đã tạo doanh nghiệp và gửi thư mời tới {done.owner.email}. Người đó mở liên kết trong thư để tự chọn mật khẩu.</Notice>}
           {done.owner && !done.owner.mail_sent && <Notice tone="warn">Đã tạo doanh nghiệp và tài khoản chủ, nhưng thư mời tới {done.owner.email} chưa gửi được. Mở doanh nghiệp để gửi lại.</Notice>}
           {done.owner_error && <Notice tone="warn">Đã tạo doanh nghiệp nhưng chưa mời được chủ: {done.owner_error.message} Mở doanh nghiệp để mời một chủ khác.</Notice>}
-          <DialogActions><Button onClick={onClose}>Đóng</Button><Link to={`/admin/tenants/${done.id}`} className="contents"><Button variant="primary">Mở doanh nghiệp</Button></Link></DialogActions>
+          <DialogActions><Button onClick={onClose}>Đóng</Button><Link to={`/admin/tenants/${done.id}`} className={buttonCls('primary')}>Mở doanh nghiệp</Link></DialogActions>
         </div>
       ) : (
         <form className="flex flex-col gap-3" onSubmit={(e: FormEvent) => { e.preventDefault(); create.mutate({ ...f, name: f.name.trim(), owner_email: f.owner_email.trim(), owner_name: f.owner_name.trim() }) }}>

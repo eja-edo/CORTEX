@@ -7,7 +7,7 @@ import type { Member } from '../api/types'
 import { ROLE_LABEL, ROLE_OPTIONS } from '../components/can'
 import { Time } from '../components/Time'
 import { SField } from '../components/settingsUi'
-import { Avatar, Badge, Button, DialogActions, EqualRow, ErrorBox, Loading, Modal, MultiSelect, Notice, Page, SearchField, STACK_CELL, STACK_ROW, TABLE, TD, TH_ROW, TR, fieldCls } from '../components/ui'
+import { Avatar, Badge, Button, DialogActions, EqualRow, ErrorBox, Loading, Modal, MultiSelect, Notice, Page, SearchField, STACK_CELL, STACK_ROW, TABLE, TD, TH_ROW, TR, fieldCls, fieldSmCls } from '../components/ui'
 
 const input = fieldCls
 /** A select that sits in a row of filters: one grid cell, the same height as the search box beside it. */
@@ -254,7 +254,7 @@ export function Team() {
       </div>
       {q.data && <div className="grid items-center gap-3 text-footnote text-ink-2 sm:grid-cols-[1fr_auto_auto]">
         <span>{rows.length === 0 ? 'Không có kết quả' : <>Hiển thị <b>{(at - 1) * size + 1}–{Math.min(at * size, rows.length)}</b> trong tổng <b>{rows.length}</b> kết quả</>}</span>
-        <label className="flex items-center gap-2">Số dòng/trang<select aria-label="Số dòng mỗi trang" className={`${filter} w-24`} value={size} onChange={(e) => { setSize(Number(e.target.value)); setPage(1) }}>{SIZES.map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
+        <label className="flex items-center gap-2">Số dòng/trang<select aria-label="Số dòng mỗi trang" className={fieldSmCls} value={size} onChange={(e) => { setSize(Number(e.target.value)); setPage(1) }}>{SIZES.map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
         <nav aria-label="Trang" className="flex flex-wrap items-center gap-1">
           <Button size="sm" aria-label="Trang trước" disabled={at <= 1} onClick={() => setPage(at - 1)}><ChevronLeft aria-hidden /></Button>
           {Array.from({ length: pages }, (_, i) => i + 1).map((n) => <Button key={n} size="sm" variant={n === at ? 'primary' : 'ghost'} aria-current={n === at ? 'page' : undefined} onClick={() => setPage(n)}>{n}</Button>)}

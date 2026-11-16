@@ -1,0 +1,7 @@
+@import "tailwindcss";
+@import "konsta/react/theme.css";
+html, body, #root { height: 100%; margin: 0; }
+/* SF Pro on Apple, Inter elsewhere — same rule as the app */
+body { font-family: -apple-system, BlinkMacSystemFont, "Inter Variable", Inter, system-ui, sans-serif; }
+/* the iOS theme names SF / system-ui; on Linux that is Noto — use Inter like the app */
+.k-ios, .k-ios * { font-family: -apple-system, BlinkMacSystemFont, "Inter Variable", Inter, system-ui, sans-serif; }

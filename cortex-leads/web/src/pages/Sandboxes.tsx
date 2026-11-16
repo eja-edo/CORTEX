@@ -4,7 +4,7 @@ import { explain } from '../api/client'
 import { useSandboxVerb, useSandboxes } from '../api/hooks'
 import type { SandboxItem } from '../api/types'
 import { compact } from '../components/format'
-import { Badge, Button, Card, EqualRow, ErrorBox, Loading, Meter, Notice } from '../components/ui'
+import { Badge, Button, Card, EqualRow, ErrorBox, Loading, Meter, Notice, buttonCls } from '../components/ui'
 
 const MODES: Record<SandboxItem['send_mode'], string> = { manual: 'Chế độ nháp', auto: 'Tự gửi khi đủ điều kiện' }
 
@@ -32,7 +32,7 @@ function SandboxCard({ sb, owner }: { sb: SandboxItem; owner: boolean }) {
       </dl>
       {verb.isError && <Notice tone="bad">{explain(verb.error)}</Notice>}
       {owner && <EqualRow>
-        <Link to={`/sandboxes/${sb.id}`} className="block"><Button className="w-full">Xem chi tiết</Button></Link>
+        <Link to={`/sandboxes/${sb.id}`} className={buttonCls()}>Xem chi tiết</Link>
         {paused ? <Button variant="primary" busy={verb.isPending} onClick={() => verb.mutate({ id: sb.id, verb: 'resume' })}>Bật lại</Button>
           : <Button variant="danger" busy={verb.isPending} onClick={() => verb.mutate({ id: sb.id, verb: 'pause' })}>Tạm dừng</Button>}
       </EqualRow>}

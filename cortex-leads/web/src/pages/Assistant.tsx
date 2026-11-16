@@ -5,7 +5,7 @@ import { Link, Navigate } from 'react-router-dom'
 import { explain } from '../api/client'
 import { useChat, useProposalVerb, useProposals, useSession } from '../api/hooks'
 import type { ChatTurn, Proposal } from '../api/types'
-import { Badge, Button, Empty, EqualRow, ErrorBox, Loading, Notice, SidePanel, fieldCls } from '../components/ui'
+import { Badge, Button, Empty, EqualRow, ErrorBox, Loading, Notice, SidePanel, fieldCls, buttonCls } from '../components/ui'
 import { skillTitle } from '../components/skillName'
 import { Role } from '../api/enums'
 
@@ -73,7 +73,7 @@ export function Assistant() {
                 <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-ai-soft text-ai" aria-hidden><Bot className="size-3.5" /></span>
                 <div className={clsx('flex max-w-[85%] min-w-0 flex-col gap-2 rounded-[20px] rounded-bl-[6px] px-3.5 py-2.5 text-body leading-relaxed sm:max-w-[70%]', l.refused ? 'bg-warn-soft text-warn' : 'bg-surface shadow-(--shadow-card)')}>
                   <p>{l.refused && <Lock className="mr-1.5 inline size-3.5" aria-hidden />}{l.content}</p>
-                  {l.refused && <Link to="/inbox"><Button type="button" size="sm">Mở trong Hộp thư</Button></Link>}
+                  {l.refused && <Link to="/inbox" className={buttonCls('secondary', 'sm')}>Mở trong Hộp thư</Link>}
                   {l.verified === false && <p className="text-caption text-ink-2">Câu này chưa có số liệu để kiểm chứng.</p>}
                 </div>
               </div>))}

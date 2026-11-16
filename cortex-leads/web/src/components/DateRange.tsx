@@ -107,7 +107,7 @@ export function DateRange({ value, onChange, now }: { value: Range; onChange: (r
   const filtered = !!(value.from || value.to)
   return (
     <div ref={root} className="relative">
-      <Button type="button" variant={filtered || open ? 'tinted' : 'secondary'} className="max-w-full" aria-haspopup="dialog" aria-expanded={open} onClick={() => (open ? setOpen(false) : openIt())}>
+      <Button type="button" size="field" variant={filtered || open ? 'tinted' : 'secondary'} className="max-w-full" aria-haspopup="dialog" aria-expanded={open} onClick={() => (open ? setOpen(false) : openIt())}>
         <CalendarDays aria-hidden />Thời gian:<span>{rangeLabel(value)}</span><ChevronDown aria-hidden />
       </Button>
       {open && (
