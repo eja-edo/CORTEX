@@ -14,7 +14,7 @@ function SandboxCard({ sb, owner }: { sb: SandboxItem; owner: boolean }) {
   return (
     <Card className="flex flex-col gap-4 p-5">
       <div className="flex flex-wrap items-center gap-2.5">
-        <span className="flex size-10 items-center justify-center rounded-[10px] bg-accent text-white" aria-hidden><Boxes className="size-5" /></span>
+        <span className="flex size-[30px] items-center justify-center rounded-tile bg-accent text-white" aria-hidden><Boxes className="size-4" /></span>
         <div className="min-w-0 flex-1 basis-40"><h3 className="truncate text-headline">{sb.title}</h3><p className="truncate text-caption text-ink-2">{sb.about}</p></div>
         <Badge tone={paused ? 'bad' : 'ok'}>{paused ? 'Đang tạm dừng' : 'Đang chạy'}</Badge>
         <Badge>{sb.customer_facing ? MODES[sb.send_mode] : sb.purpose === 'owner_digest' ? 'Chỉ đọc số liệu' : 'Không nhắn khách'}</Badge>
@@ -24,11 +24,11 @@ function SandboxCard({ sb, owner }: { sb: SandboxItem; owner: boolean }) {
         <Meter label="Token hôm nay" value={sb.usage.tokens} total={sb.budget.tokens_per_day} tone="ai" />
       </div>
       <dl className="flex flex-wrap gap-x-8 gap-y-3 text-footnote">
-        <div><dt className="text-caption text-ink-3">Kỹ năng đang bật</dt><dd className="font-medium">{sb.skills.live}{sb.skills.shadow ? ` (${sb.skills.shadow} đang thử)` : ''}</dd></div>
+        <div><dt className="text-caption text-ink-2">Kỹ năng đang bật</dt><dd>{sb.skills.live}{sb.skills.shadow ? ` (${sb.skills.shadow} đang thử)` : ''}</dd></div>
         {sb.customer_facing
-          ? <div><dt className="text-caption text-ink-3">Kênh nối</dt><dd className="font-medium">{sb.channels.length ? sb.channels.map((c) => `${c.kind === 'messenger' ? 'Messenger' : c.kind}${c.sends ? '' : ' (chỉ nhận)'}`).join(', ') : 'Chưa nối kênh khách'}</dd></div>
-          : sb.flow && <div><dt className="text-caption text-ink-3">Luồng</dt><dd className="font-medium">{sb.flow}</dd></div>}
-        <div><dt className="text-caption text-ink-3">Token tối đa mỗi ngày</dt><dd className="font-medium">{sb.budget.tokens_per_day ? compact(sb.budget.tokens_per_day) : '–'}</dd></div>
+          ? <div><dt className="text-caption text-ink-2">Kênh nối</dt><dd>{sb.channels.length ? sb.channels.map((c) => `${c.kind === 'messenger' ? 'Messenger' : c.kind}${c.sends ? '' : ' (chỉ nhận)'}`).join(', ') : 'Chưa nối kênh khách'}</dd></div>
+          : sb.flow && <div><dt className="text-caption text-ink-2">Luồng</dt><dd>{sb.flow}</dd></div>}
+        <div><dt className="text-caption text-ink-2">Token tối đa mỗi ngày</dt><dd>{sb.budget.tokens_per_day ? compact(sb.budget.tokens_per_day) : '–'}</dd></div>
       </dl>
       {verb.isError && <Notice tone="bad">{explain(verb.error)}</Notice>}
       {owner && <div className="flex flex-wrap gap-2">

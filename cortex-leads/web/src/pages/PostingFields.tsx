@@ -11,7 +11,7 @@ export const POSTING_SHORT: Record<string, string> = { draft: 'Chưa tạo', cla
 /** A radio drawn as a card: the whole box is the target and the chosen one is outlined. */
 export function Choice({ name, checked, onChange, disabled, children }: { name: string; checked: boolean; onChange: () => void; disabled?: boolean; children: string }) {
   return (
-    <label className={`press-soft flex min-h-11 cursor-pointer items-center gap-2.5 rounded-field px-3.5 py-2 text-[14px] transition-colors lg:min-h-10 ${checked ? 'bg-accent-soft font-semibold text-ink shadow-[inset_0_0_0_1px_var(--color-accent)]' : 'bg-fill text-ink hover:bg-fill-2'} ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}>
+    <label className={`press-soft flex min-h-11 cursor-pointer items-center gap-2.5 rounded-menu px-4 py-2 text-subhead transition-colors ${checked ? 'bg-accent-soft font-semibold text-ink shadow-[inset_0_0_0_1px_var(--color-accent)]' : 'bg-fill text-ink hover:bg-fill-2'} ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}>
       <input type="radio" name={name} checked={checked} onChange={onChange} disabled={disabled} className="accent-accent" />{children}</label>
   )
 }
@@ -45,7 +45,7 @@ export function WhenFields({ value, onChange }: { value: When; onChange: (v: Whe
           <Choice key={k} name="when" checked={value.mode === k} onChange={() => set({ mode: k })}>{text}</Choice>))}
       </div>
       {value.mode === 'schedule' && <Field label="Giờ đăng"><input type="datetime-local" aria-label="Giờ đăng" value={value.scheduled} onChange={(e) => set({ scheduled: e.target.value })} className={field} /></Field>}
-      {value.mode === 'schedule' && !value.scheduled && <p className="-mt-1 text-caption text-bad">Chọn giờ đăng.</p>}
+      {value.mode === 'schedule' && !value.scheduled && <p className="-mt-1 px-4 text-footnote text-bad">Chọn giờ đăng.</p>}
       <Field label="Hạn nộp (tuỳ chọn)"><input type="datetime-local" aria-label="Hạn nộp" value={value.due} onChange={(e) => set({ due: e.target.value })} className={field} /></Field>
     </div>
   )
@@ -65,19 +65,19 @@ export function AudienceFields({ options, value, onChange }: { options?: Classro
       <Label>Chủ đề</Label>
       <input aria-label="Chủ đề trong Classroom" list="classroom-topics" placeholder="Chọn hoặc gõ tên chủ đề mới (tuỳ chọn)" value={value.topic} onChange={(e) => set({ topic: e.target.value })} className={field} />
       <datalist id="classroom-topics">{options?.topics.map((t) => <option key={t.id} value={t.name} />)}</datalist>
-      {options?.problems.topics && <p className="text-caption text-ink-3">Chưa lấy được danh sách chủ đề từ Classroom{options.problems.topics === 'PERMISSION_DENIED' ? ' (tài khoản đã nối chưa cấp quyền chủ đề: hãy kết nối lại Google)' : ''}. Vẫn gõ được tên chủ đề.</p>}
+      {options?.problems.topics && <p className="text-footnote text-ink-2">Chưa lấy được danh sách chủ đề từ Classroom{options.problems.topics === 'PERMISSION_DENIED' ? ' (tài khoản đã nối chưa cấp quyền chủ đề: hãy kết nối lại Google)' : ''}. Vẫn gõ được tên chủ đề.</p>}
       <Label>Giao cho</Label>
       <div role="radiogroup" aria-label="Giao cho" className="flex flex-col gap-1.5">
         <Choice name="audience" checked={!value.some} onChange={() => set({ some: false, students: [] })}>Cả lớp</Choice>
         <Choice name="audience" checked={value.some} onChange={() => set({ some: true })} disabled={list.length === 0}>Chỉ một số học sinh</Choice>
       </div>
-      {value.some && <ul aria-label="Chọn học sinh" className="flex max-h-52 flex-col overflow-y-auto rounded-field bg-fill p-1 text-[14px]">
+      {value.some && <ul aria-label="Chọn học sinh" className="flex max-h-52 flex-col overflow-y-auto rounded-menu bg-fill p-1 text-subhead">
         {list.map((s) => {
           const on = value.students.some((x) => x.id === s.id)
-          return <li key={s.id}><label className="flex min-h-11 items-center gap-2.5 rounded-[8px] px-2.5 hover:bg-fill lg:min-h-9"><input type="checkbox" className="size-4 accent-accent" checked={on} onChange={() => set({ students: on ? value.students.filter((x) => x.id !== s.id) : [...value.students, s] })} />{s.name || s.id}</label></li>
+          return <li key={s.id}><label className="flex min-h-11 items-center gap-2.5 rounded-full px-3 hover:bg-fill-2"><input type="checkbox" className="size-4 accent-accent" checked={on} onChange={() => set({ students: on ? value.students.filter((x) => x.id !== s.id) : [...value.students, s] })} />{s.name || s.id}</label></li>
         })}</ul>}
-      {value.some && value.students.length === 0 && <p className="text-caption text-bad">Chọn ít nhất một học sinh, hoặc giao cho cả lớp.</p>}
-      {options?.problems.students && <p className="text-caption text-ink-3">Chưa lấy được danh sách học sinh từ Classroom.</p>}
+      {value.some && value.students.length === 0 && <p className="px-4 text-footnote text-bad">Chọn ít nhất một học sinh, hoặc giao cho cả lớp.</p>}
+      {options?.problems.students && <p className="text-footnote text-ink-2">Chưa lấy được danh sách học sinh từ Classroom.</p>}
     </div>
   )
 }
@@ -96,10 +96,10 @@ export function CriteriaEditor({ rows, setRows, points }: { rows: Row[]; setRows
     <>
       {rows.map((r, i) => <div key={i} className="flex items-center gap-2">
         <input aria-label={`Tiêu chí ${i + 1}`} placeholder="Tiêu chí" value={r.label} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} className={`${field} min-w-0 flex-1`} />
-        <input aria-label={`Điểm tiêu chí ${i + 1}`} placeholder="Điểm" inputMode="decimal" value={r.points} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, points: e.target.value } : x)))} className={`${field} w-20!`} />
-        <Button variant="ghost" size="icon" aria-label={`Bỏ tiêu chí ${i + 1}`} className="text-ink-3 hover:text-bad" onClick={() => setRows(rows.filter((_, j) => j !== i))}><Trash2 className="size-4" aria-hidden /></Button></div>)}
-      <Button variant="ghost" size="sm" className="self-start" onClick={() => setRows([...rows, { label: '', points: '', descriptor: '' }])}><Plus className="size-4" aria-hidden />Thêm tiêu chí</Button>
-      <p className={`text-caption ${ok ? 'text-ink-3' : 'text-bad'}`}>Cộng các tiêu chí: {sum} / {total}{!ok && ' (phải bằng tổng điểm)'}</p>
+        <div className="w-20 shrink-0"><input aria-label={`Điểm tiêu chí ${i + 1}`} placeholder="Điểm" inputMode="decimal" value={r.points} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, points: e.target.value } : x)))} className={field} /></div>
+        <Button variant="ghost" size="icon" aria-label={`Bỏ tiêu chí ${i + 1}`} className="text-ink-2 hover:text-bad" onClick={() => setRows(rows.filter((_, j) => j !== i))}><Trash2 aria-hidden /></Button></div>)}
+      <Button variant="ghost" className="self-start" onClick={() => setRows([...rows, { label: '', points: '', descriptor: '' }])}><Plus aria-hidden />Thêm tiêu chí</Button>
+      <p className={`px-4 text-footnote ${ok ? 'text-ink-2' : 'text-bad'}`}>Cộng các tiêu chí: {sum} / {total}{!ok && ' (phải bằng tổng điểm)'}</p>
     </>
   )
 }

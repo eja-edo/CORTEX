@@ -3,16 +3,16 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { explain } from '../api/client'
 import { useForgot, useRecovery, useResetPassword } from '../api/hooks'
-import { Button, Notice, fieldCls } from '../components/ui'
+import { Button, Field, Notice, fieldCls } from '../components/ui'
 
-/** The card every signed-out page sits in: the app wash behind, a 28px sheet, the Cortex mark above the title. Login uses it too. */
+/** The card every signed-out page sits in: the app wash behind, a 34px sheet, the Cortex mark above the title. Login uses it too. */
 export function AuthFrame({ title, sub, children }: { title: string; sub: string; children: ReactNode }) {
   return (
     <div className="flex h-full items-center justify-center overflow-y-auto p-4 sm:p-6">
       <div className="my-auto w-full max-w-sm animate-rise-in rounded-sheet bg-surface p-6 shadow-(--shadow-lift) sm:p-8">
         <div className="mb-7 flex flex-col items-center gap-3 text-center">
-          <span className="glass-tint flex size-14 items-center justify-center rounded-[18px]" aria-hidden><Brain className="size-7" /></span>
-          <div><h1 className="text-title-sm">{title}</h1><p className="mt-1 text-footnote text-ink-2">{sub}</p></div>
+          <span className="glass-tint flex size-14 items-center justify-center rounded-menu" aria-hidden><Brain className="size-7" /></span>
+          <div><h1 className="text-large-title">{title}</h1><p className="mt-1 text-subhead text-ink-2">{sub}</p></div>
         </div>
         {children}
       </div>
@@ -20,7 +20,6 @@ export function AuthFrame({ title, sub, children }: { title: string; sub: string
   )
 }
 const Frame = AuthFrame
-const label = 'flex flex-col gap-1.5 text-[13px] font-medium text-ink-2'
 const link = 'font-semibold text-accent hover:underline'
 
 /** Ask for a link. The answer is the same whether or not the address has an account, and says so. */
@@ -35,9 +34,9 @@ export function Forgot() {
       {off ? <Notice tone="warn">Chưa bật gửi thư trên máy chủ này. Hãy liên hệ người quản trị máy chủ để đặt lại mật khẩu cho bạn.</Notice>
         : forgot.isSuccess ? <Notice tone="ok">Nếu email này có tài khoản, một thư kèm liên kết đặt lại mật khẩu đã được gửi. Liên kết dùng được một lần trong 30 phút. Kiểm tra cả thư mục spam.</Notice>
           : <form onSubmit={submit} className="flex flex-col gap-3">
-            <label className={label}>Email đăng nhập
-              <input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={fieldCls} placeholder="ten@trungtam.vn" /></label>
-            {forgot.isError && <p role="alert" className="text-[13px] text-bad">{explain(forgot.error)}</p>}
+            <Field label="Email đăng nhập">
+              <input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={fieldCls} placeholder="ten@trungtam.vn" /></Field>
+            {forgot.isError && <p role="alert" className="text-footnote text-bad">{explain(forgot.error)}</p>}
             <Button variant="primary" size="lg" className="w-full" type="submit" busy={forgot.isPending} disabled={!email.includes('@')}>Gửi liên kết</Button>
           </form>}
       <p className="mt-5 text-center text-footnote"><Link to="/login" className={link}>Quay lại đăng nhập</Link></p>
@@ -65,13 +64,12 @@ export function ResetPassword() {
         : !token ? <><Notice tone="bad">Liên kết thiếu hoặc không đầy đủ. Hãy mở đúng liên kết trong thư, hoặc xin liên kết mới.</Notice>
           <p className="mt-5 text-center text-footnote"><Link to="/forgot" className={link}>Xin liên kết mới</Link></p></>
           : <form onSubmit={submit} className="flex flex-col gap-3">
-            <label className={label}>Mật khẩu mới
-              <input type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} className={fieldCls} />
-              <span className="text-caption font-normal text-ink-3">Ít nhất 10 ký tự, có cả chữ và số, không chứa email hay tên của bạn.</span></label>
-            <label className={label}>Nhập lại mật khẩu mới
-              <input type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} className={fieldCls} /></label>
-            {mismatch && <p role="alert" className="text-[13px] text-bad">Hai mật khẩu chưa giống nhau.</p>}
-            {reset.isError && <p role="alert" className="text-[13px] text-bad">{explain(reset.error)}</p>}
+            <Field label="Mật khẩu mới" hint="Ít nhất 10 ký tự, có cả chữ và số, không chứa email hay tên của bạn.">
+              <input type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} className={fieldCls} /></Field>
+            <Field label="Nhập lại mật khẩu mới">
+              <input type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} className={fieldCls} /></Field>
+            {mismatch && <p role="alert" className="text-footnote text-bad">Hai mật khẩu chưa giống nhau.</p>}
+            {reset.isError && <p role="alert" className="text-footnote text-bad">{explain(reset.error)}</p>}
             {reset.isError && <p className="text-footnote"><Link to="/forgot" className={link}>Xin liên kết mới</Link></p>}
             <Button variant="primary" size="lg" className="w-full" type="submit" busy={reset.isPending} disabled={pw.length < 10 || pw !== again}>Đặt mật khẩu</Button>
           </form>}

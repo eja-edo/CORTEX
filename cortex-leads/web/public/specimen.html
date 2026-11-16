@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cortex · Mẫu chuẩn iOS 26</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet">
+<style>
+/* ======================================================================================
+   CHUẨN GỐC (nguồn: Apple HIG — Typography, Color, Buttons, Materials; iOS 26 UI Kit)
+   Chữ   : Dynamic Type mặc định (Large). SF Pro trên máy Apple, Inter (gần SF nhất, đủ dấu tiếng Việt) trên Linux/Windows.
+           Tracking theo công thức động của Inter: -0.0223 + 0.185·e^(-0.1745·cỡ) em (bám sát bảng tracking SF Pro).
+   Màu   : màu hệ thống iOS 26 (HIG Color, bản 9/6/2025). Màu nhấn = System Blue. Kính không có màu, nhãn trên kính đơn sắc.
+   Nút   : 3 cỡ hệ thống: nhỏ 28 · vừa 34 · lớn 50 (UIButton/SwiftUI controlSize, bộ UI kit iOS 26). Nút trên thanh kính: tròn 44.
+           Nút cùng hàng = cùng cỡ; phân biệt bằng KIỂU (HIG). Tối đa 1–2 nút nổi bật mỗi màn. Vùng chạm ≥ 44×44.
+   Bo góc: nút/điều khiển = capsule. Khung chứa: đồng tâm (con = cha − đệm).
+   ====================================================================================== */
+:root {
+  --blue: rgb(0 136 255); --green: rgb(52 199 89); --red: rgb(255 56 60); --orange: rgb(255 141 40); --yellow: rgb(255 204 0);
+  --indigo: rgb(97 85 245); --purple: rgb(203 48 224); --pink: rgb(255 45 85); --teal: rgb(0 195 208); --gray: rgb(142 142 147);
+  --gray2: rgb(174 174 178); --gray3: rgb(199 199 204); --gray4: rgb(209 209 214); --gray5: rgb(229 229 234); --gray6: rgb(242 242 247);
+  --label: #000; --label-2: rgb(60 60 67 / .6); --label-3: rgb(60 60 67 / .3); --sep: rgb(60 60 67 / .29);
+  --fill: rgb(120 120 128 / .2); --fill-2: rgb(120 120 128 / .16); --fill-3: rgb(118 118 128 / .12); --fill-4: rgb(116 116 128 / .08);
+  --bg: var(--gray6); --bg-2: #fff; --bg-3: var(--gray6);
+  --accent: var(--blue);
+  --glass-tint: rgb(255 255 255 / .42); --glass-tint-strong: rgb(255 255 255 / .72);
+  --glass-hi: rgb(255 255 255 / .95); --glass-lo: rgb(255 255 255 / .35); --glass-shadow: 0 8px 32px rgb(0 0 0 / .12), 0 1px 3px rgb(0 0 0 / .08);
+  --ink-on-glass: #000;
+  --e-bouncy: linear(0, 0.0307, 0.1078, 0.2127, 0.3307, 0.451, 0.5658, 0.6703, 0.7616, 0.8385, 0.901, 0.9499, 0.9866, 1.0128, 1.0301, 1.0404, 1.0452, 1.0458, 1.0437, 1.0396, 1.0346, 1.0291, 1.0236, 1.0184, 1.0138, 1.0098, 1.0065, 1.0038, 1.0017, 1.0002, 0.9991, 0.9984, 0.9981, 0.9979, 0.9979, 0.998, 0.9982, 0.9985, 0.9987, 1);
+  --e-snappy: linear(0, 0.0221, 0.0779, 0.1544, 0.2419, 0.3331, 0.4232, 0.5088, 0.5877, 0.6587, 0.7214, 0.7759, 0.8224, 0.8616, 0.8941, 0.9207, 0.9422, 0.9593, 0.9726, 0.9829, 0.9906, 0.9963, 1.0003, 1.0031, 1.0048, 1.0058, 1.0062, 1.0063, 1.006, 1.0056, 1.0051, 1.0045, 1.004, 1.0034, 1.0029, 1.0024, 1.002, 1.0016, 1.0013, 1);
+  --e-smooth: linear(0, 0.0239, 0.0821, 0.1591, 0.2444, 0.331, 0.4147, 0.4928, 0.564, 0.6277, 0.6839, 0.7329, 0.7753, 0.8117, 0.8427, 0.8691, 0.8913, 0.9099, 0.9255, 0.9386, 0.9494, 0.9584, 0.9659, 0.972, 0.9771, 0.9813, 0.9847, 0.9876, 0.9899, 0.9917, 0.9933, 0.9945, 0.9956, 0.9964, 0.9971, 0.9976, 0.9981, 0.9985, 0.9988, 1);
+  --e-press: linear(0, 0.0305, 0.1089, 0.2178, 0.3428, 0.4723, 0.5976, 0.7126, 0.8133, 0.8979, 0.9656, 1.0172, 1.0539, 1.0777, 1.0906, 1.0948, 1.0923, 1.0852, 1.0751, 1.0633, 1.051, 1.0391, 1.0281, 1.0184, 1.0103, 1.0037, 0.9987, 0.9951, 0.9928, 0.9915, 0.991, 0.9912, 0.9919, 0.9928, 0.9939, 0.9951, 0.9962, 0.9973, 0.9982, 1);
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --blue: rgb(0 145 255); --green: rgb(48 209 88); --red: rgb(255 66 69); --orange: rgb(255 146 48); --yellow: rgb(255 214 0);
+  --indigo: rgb(109 124 255); --purple: rgb(219 52 242); --pink: rgb(255 55 95); --teal: rgb(0 210 224);
+  --gray2: rgb(99 99 102); --gray3: rgb(72 72 74); --gray4: rgb(58 58 60); --gray5: rgb(44 44 46); --gray6: rgb(28 28 30);
+  --label: #fff; --label-2: rgb(235 235 245 / .6); --label-3: rgb(235 235 245 / .3); --sep: rgb(84 84 88 / .6);
+  --fill: rgb(120 120 128 / .36); --fill-2: rgb(120 120 128 / .32); --fill-3: rgb(118 118 128 / .24); --fill-4: rgb(118 118 128 / .18);
+  --bg: #000; --bg-2: rgb(28 28 30); --bg-3: rgb(44 44 46);
+  --glass-tint: rgb(30 30 30 / .38); --glass-tint-strong: rgb(40 40 42 / .7);
+  --glass-hi: rgb(255 255 255 / .35); --glass-lo: rgb(255 255 255 / .08); --glass-shadow: 0 8px 32px rgb(0 0 0 / .45), 0 1px 3px rgb(0 0 0 / .4);
+  --ink-on-glass: #fff;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+body { margin: 0; background: var(--bg); color: var(--label); font-family: Inter, "Noto Sans", system-ui, sans-serif; font-optical-sizing: auto; }
+.apple body { font-family: -apple-system, "SF Pro Text", system-ui, sans-serif; }
+.large-title { font-size: 34px; line-height: 41px; font-weight: 700; letter-spacing: -0.0221em; }
+.title1      { font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: -0.0209em; }
+.title2      { font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -0.0185em; }
+.title3      { font-size: 20px; line-height: 25px; font-weight: 600; letter-spacing: -0.0166em; }
+.headline    { font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -0.0128em; }
+.body        { font-size: 17px; line-height: 22px; font-weight: 400; letter-spacing: -0.0128em; }
+.callout     { font-size: 16px; line-height: 21px; font-weight: 400; letter-spacing: -0.0111em; }
+.subhead     { font-size: 15px; line-height: 20px; font-weight: 400; letter-spacing: -0.0090em; }
+.footnote    { font-size: 13px; line-height: 18px; font-weight: 400; letter-spacing: -0.0034em; }
+.caption1    { font-size: 12px; line-height: 16px; font-weight: 400; letter-spacing: 0; }
+.caption2    { font-size: 11px; line-height: 13px; font-weight: 400; letter-spacing: 0.0043em; }
+.sb { font-weight: 600; } .c2 { color: var(--label-2); } .c3 { color: var(--label-3); }
+.mono { font: 500 11px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--label-2); }
+
+.wrap { width: min(1120px, calc(100% - 32px)); margin: 0 auto; padding: 96px 0 80px; }
+section { margin-top: 56px; }
+section > header { margin-bottom: 20px; }
+section > header p { margin: 6px 0 0; max-width: 72ch; }
+.grid { display: grid; gap: 16px; } .g2 { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); } .g3 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.group { background: var(--bg-2); border-radius: 26px; }
+.pad { padding: 16px; }
+.cap { margin: 24px 16px 8px; }
+.topbar { position: fixed; z-index: 60; top: 12px; left: 50%; translate: -50% 0; width: min(1120px, calc(100% - 24px)); height: 52px; display: flex; align-items: center; gap: 4px; padding: 0 4px 0 20px; border-radius: 999px; }
+.topbar .t { flex: 1; }
+
+/* ---------- Kính ---------- */
+.glass {
+  position: relative; isolation: isolate; color: var(--ink-on-glass); background: var(--glass-tint);
+  -webkit-backdrop-filter: blur(6px) saturate(180%) brightness(1.05); backdrop-filter: blur(6px) saturate(180%) brightness(1.05);
+  box-shadow: inset 0 0 0 .5px var(--glass-lo), inset 1px 1.5px 0 -0.5px var(--glass-hi), inset -1px -1px 0 -0.5px var(--glass-lo), var(--glass-shadow);
+}
+.glass.strong { background: var(--glass-tint-strong); -webkit-backdrop-filter: blur(24px) saturate(190%); backdrop-filter: blur(24px) saturate(190%); }
+.glass::after, .btn.prominent::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: var(--glow, 0); transition: opacity .45s;
+  background: radial-gradient(120px circle at var(--gx, 50%) var(--gy, 50%), rgb(255 255 255 / .55), transparent 70%); mix-blend-mode: plus-lighter; }
+:root[data-theme="dark"] .glass::after { background: radial-gradient(120px circle at var(--gx, 50%) var(--gy, 50%), rgb(255 255 255 / .22), transparent 70%); }
+
+/* ---------- Nút ---------- */
+.btn {
+  --h: 34px; --px: 14px; --fs: 15px; --lh: 20px; --ls: -0.009em; --ic: 17px; --gap: 6px;
+  position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: var(--gap);
+  height: var(--h); min-width: var(--h); padding: 0 var(--px); border: 0; border-radius: 999px; cursor: pointer; white-space: nowrap; user-select: none; -webkit-tap-highlight-color: transparent;
+  font-family: inherit; font-size: var(--fs); line-height: var(--lh); font-weight: 600; letter-spacing: var(--ls); color: var(--accent); background: none;
+  transition: scale .5s var(--e-press), opacity .2s, background-color .2s, filter .2s;
+}
+.btn svg { width: var(--ic); height: var(--ic); flex: none; }
+.btn.small { --h: 28px; --px: 10px; --fs: 13px; --lh: 18px; --ls: -0.0034em; --ic: 15px; --gap: 4px; }
+.btn.large { --h: 50px; --px: 20px; --fs: 17px; --lh: 22px; --ls: -0.0128em; --ic: 20px; --gap: 8px; }
+.btn.icon { padding: 0; width: var(--h); }
+.btn.bar  { --h: 44px; --ic: 20px; --fs: 17px; }
+.btn:disabled { opacity: .35; cursor: default; }
+.btn.glass { color: var(--ink-on-glass); }
+.btn.prominent { color: #fff; background: var(--accent); box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), inset 0 -1px 0 rgb(0 0 0 / .08), 0 4px 16px color-mix(in srgb, var(--accent) 30%, transparent); }
+.btn.gray { color: var(--accent); background: var(--fill-3); }
+.btn.gray.mono-label { color: var(--label); }
+.btn.tinted { color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); }
+.btn.plain { color: var(--accent); }
+.btn.destructive { color: var(--red); background: color-mix(in srgb, var(--red) 13%, transparent); }
+.btn.destructive.solid { color: #fff; background: var(--red); }
+.btn.glass:active:not(:disabled), .btn.prominent:active:not(:disabled) { scale: 1.08; transition: scale .18s cubic-bezier(.2,.9,.3,1.2); }
+.btn.prominent:active:not(:disabled) { filter: brightness(1.1); }
+.btn.gray:active:not(:disabled), .btn.tinted:active:not(:disabled), .btn.destructive:active:not(:disabled) { opacity: .6; transition-duration: 0s; }
+.btn.plain:active:not(:disabled) { opacity: .35; transition-duration: 0s; }
+.btn .spin { width: var(--ic); height: var(--ic); border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; }
+@keyframes spin { to { rotate: 360deg; } }
+
+table.spec { width: 100%; border-collapse: collapse; }
+table.spec th { text-align: left; font-weight: 400; padding: 10px 16px; border-bottom: .5px solid var(--sep); }
+table.spec td { padding: 12px 16px; border-bottom: .5px solid var(--sep); vertical-align: middle; }
+table.spec tr:last-child td { border-bottom: 0; }
+
+.wall { position: relative; overflow: hidden; border-radius: 26px; min-height: 340px; padding: 16px; background:
+  radial-gradient(40% 60% at 15% 20%, #ff9f0a 0%, transparent 70%), radial-gradient(45% 55% at 85% 30%, #0a84ff 0%, transparent 70%),
+  radial-gradient(50% 60% at 50% 100%, #bf5af2 0%, transparent 70%), radial-gradient(30% 40% at 70% 70%, #30d158 0%, transparent 70%), #1c1c1e; }
+.wall .stripes { position: absolute; inset: 0; background: repeating-linear-gradient(115deg, rgb(255 255 255 / .18) 0 2px, transparent 2px 28px); pointer-events: none; }
+.wall .word { position: absolute; font-weight: 800; font-size: 64px; letter-spacing: -.03em; color: rgb(255 255 255 / .9); pointer-events: none; }
+.wall.photo { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23f9d29d'/%3E%3Cstop offset='.55' stop-color='%23f6a5c0'/%3E%3Cstop offset='1' stop-color='%23667eea'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='300' fill='url(%23s)'/%3E%3Ccircle cx='300' cy='110' r='42' fill='%23fff3d6'/%3E%3Cpath d='M0 220 Q80 160 160 210 T320 190 T400 200 V300 H0Z' fill='%23384a8c'/%3E%3Cpath d='M0 250 Q100 210 200 245 T400 235 V300 H0Z' fill='%23243266'/%3E%3C/svg%3E") center/cover; }
+
+.seg { position: relative; display: inline-flex; height: 36px; padding: 2px; border-radius: 999px; background: var(--fill-3); }
+.seg button { position: relative; z-index: 1; height: 32px; padding: 0 14px; border: 0; background: none; border-radius: 999px; font-family: inherit; font-size: 13px; line-height: 18px; font-weight: 600; letter-spacing: -0.0034em; color: var(--label); cursor: pointer; }
+.seg .pill { position: absolute; top: 2px; bottom: 2px; left: 0; border-radius: 999px; background: var(--bg-2); box-shadow: 0 3px 8px rgb(0 0 0 / .12), 0 3px 1px rgb(0 0 0 / .04), inset 0 0 0 .5px rgb(0 0 0 / .04); transition: scale .3s var(--e-snappy); }
+:root[data-theme="dark"] .seg .pill { background: rgb(99 99 102); }
+.seg.pressing .pill, .tabbar.pressing .pill { scale: 1.06 1.12; }
+.switch { position: relative; width: 64px; height: 28px; border: 0; padding: 0; border-radius: 999px; background: var(--fill); cursor: pointer; transition: background-color .25s; flex: none; }
+.switch[aria-checked="true"] { background: var(--green); }
+.switch .knob { position: absolute; top: 2px; left: 2px; width: 38px; height: 24px; border-radius: 999px; background: #fff; box-shadow: 0 3px 8px rgb(0 0 0 / .15), 0 3px 1px rgb(0 0 0 / .06);
+  transition: translate .55s var(--e-bouncy), scale .3s var(--e-snappy), background-color .2s, box-shadow .2s; }
+.switch[aria-checked="true"] .knob { translate: 22px 0; }
+.switch:active .knob { scale: 1.35 1.45; background: rgb(255 255 255 / .25); -webkit-backdrop-filter: blur(1px) saturate(160%) brightness(1.1); backdrop-filter: blur(1px) saturate(160%) brightness(1.1);
+  box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .9), inset 1px 1.5px 0 -0.5px #fff, 0 6px 18px rgb(0 0 0 / .18); }
+.slider { position: relative; width: 240px; height: 28px; touch-action: none; cursor: pointer; flex: none; }
+.slider .track { position: absolute; left: 0; right: 0; top: 12px; height: 4px; border-radius: 99px; background: var(--fill); }
+.slider .fillbar { position: absolute; left: 0; top: 12px; height: 4px; border-radius: 99px; background: var(--accent); }
+.slider .thumb { position: absolute; top: 2px; width: 38px; height: 24px; margin-left: -19px; border-radius: 999px; background: #fff; box-shadow: 0 3px 8px rgb(0 0 0 / .15), 0 3px 1px rgb(0 0 0 / .06); transition: scale .3s var(--e-snappy), background-color .2s; }
+.slider.drag .thumb { scale: 1.45 1.6; background: rgb(255 255 255 / .2); -webkit-backdrop-filter: blur(1px) saturate(160%); backdrop-filter: blur(1px) saturate(160%); box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .9), inset 1px 1.5px 0 -0.5px #fff, 0 6px 18px rgb(0 0 0 / .18); }
+.stepper { display: inline-flex; align-items: center; height: 32px; border-radius: 999px; background: var(--fill-3); }
+.stepper button { width: 48px; height: 32px; border: 0; background: none; color: var(--label); font-size: 20px; cursor: pointer; border-radius: 999px; }
+.stepper button:active { background: var(--fill); }
+.stepper i { width: .5px; height: 18px; background: var(--sep); }
+.field { display: block; width: 100%; height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--fill-3); color: var(--label); font-family: inherit; font-size: 17px; line-height: 22px; letter-spacing: -0.0128em; outline: none; }
+.field::placeholder { color: var(--label-3); }
+.field:focus { box-shadow: 0 0 0 2px var(--accent); }
+.search { position: relative; } .search .field { padding-left: 40px; } .search svg { position: absolute; left: 14px; top: 13px; width: 18px; height: 18px; color: var(--label-2); z-index: 1; }
+
+.list { list-style: none; margin: 0; padding: 0; background: var(--bg-2); border-radius: 26px; overflow: hidden; }
+.list li { position: relative; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; }
+.list li.tap:active { background: var(--gray5); }
+.list li:not(:last-child)::after { content: ""; position: absolute; left: var(--in, 58px); right: 0; bottom: 0; height: .5px; background: var(--sep); }
+.list .ic { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; color: #fff; flex: none; }
+.list .ic svg { width: 18px; height: 18px; }
+.list .grow { flex: 1; min-width: 0; padding: 12px 0; }
+.list .val { color: var(--label-2); }
+.chev { width: 8px; height: 14px; color: var(--label-3); flex: none; }
+.badge { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; font-family: inherit; font-size: 13px; line-height: 18px; font-weight: 600; color: #fff; background: var(--red); }
+.tag { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; font-family: inherit; font-size: 13px; line-height: 18px; font-weight: 600; }
+.avatar { width: 44px; height: 44px; border-radius: 99px; background: linear-gradient(var(--gray2), var(--gray)); display: grid; place-items: center; color: #fff; flex: none; }
+
+.menu { position: fixed; z-index: 90; width: 250px; padding: 6px; border-radius: 22px; }
+.menu button { display: flex; align-items: center; width: 100%; height: 44px; padding: 0 12px 0 14px; border: 0; background: none; border-radius: 16px; color: inherit; font-family: inherit; font-size: 17px; line-height: 22px; letter-spacing: -0.0128em; cursor: pointer; text-align: left; }
+.menu button:hover { background: var(--fill-4); }
+.menu button.red { color: var(--red); }
+.menu button svg { margin-left: auto; width: 20px; height: 20px; }
+.menu hr { border: 0; height: 8px; margin: 2px -6px; background: var(--fill-4); }
+.scrim { position: fixed; inset: 0; z-index: 80; background: rgb(0 0 0 / .2); opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
+.scrim.on { opacity: 1; visibility: visible; transition: opacity .3s; }
+.sheet { position: fixed; z-index: 85; left: 50%; bottom: 8px; width: min(520px, calc(100% - 16px)); translate: -50% calc(100% + 30px); visibility: hidden; border-radius: 38px; padding: 8px 20px 20px; transition: translate .6s var(--e-smooth), visibility 0s .6s; touch-action: none; }
+.sheet.on { translate: -50% 0; visibility: visible; transition: translate .6s var(--e-smooth); }
+.grab { width: 36px; height: 5px; border-radius: 99px; background: var(--label-3); margin: 0 auto 14px; cursor: grab; }
+.alert { position: fixed; z-index: 85; left: 50%; top: 50%; width: min(300px, calc(100% - 40px)); translate: -50% -50%; scale: 1.15; opacity: 0; visibility: hidden; border-radius: 34px; padding: 22px 16px 16px; transition: scale .45s var(--e-bouncy), opacity .2s, visibility 0s .45s; }
+.alert.on { scale: 1; opacity: 1; visibility: visible; transition: scale .45s var(--e-bouncy), opacity .2s; }
+.toast { position: fixed; z-index: 95; left: 50%; top: 12px; translate: -50% -150%; opacity: 0; visibility: hidden; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 20px 0 12px; border-radius: 999px; transition: translate .7s var(--e-bouncy), opacity .2s, visibility 0s .7s; }
+.toast.on { translate: -50% 64px; opacity: 1; visibility: visible; transition: translate .7s var(--e-bouncy), opacity .2s; }
+.tabbar { position: absolute; left: 50%; bottom: 16px; translate: -50% 0; display: flex; height: 62px; padding: 4px; border-radius: 999px; }
+.tabbar button { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 76px; height: 54px; border: 0; background: none; border-radius: 999px; color: inherit; font-family: inherit; font-size: 10px; line-height: 12px; font-weight: 600; cursor: pointer; }
+.tabbar button svg { width: 24px; height: 24px; }
+.tabbar button[aria-selected="true"] { color: var(--accent); }
+.tabbar .pill { position: absolute; top: 4px; bottom: 4px; left: 0; border-radius: 999px; background: rgb(255 255 255 / .35); box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .5); transition: scale .3s var(--e-snappy); }
+:root[data-theme="dark"] .tabbar .pill { background: rgb(255 255 255 / .12); }
+
+.measure [data-m] { outline: 1px dashed rgb(255 59 48 / .85); }
+.measure [data-m]:not(.glass, .btn, .seg, .switch, .slider, .stepper, .search, .tabbar) { position: relative; }
+.mtag { position: absolute; z-index: 30; font: 600 10px/1 ui-monospace, monospace; color: #fff; background: rgb(255 59 48); padding: 3px 5px; border-radius: 4px; pointer-events: none; white-space: nowrap; translate: -50% 0; }
+.do, .dont { border-radius: 26px; padding: 16px; }
+.do { background: color-mix(in srgb, var(--green) 10%, var(--bg-2)); } .dont { background: color-mix(in srgb, var(--red) 9%, var(--bg-2)); }
+.swatch { display: flex; align-items: center; gap: 10px; } .swatch i { width: 30px; height: 30px; border-radius: 999px; flex: none; box-shadow: inset 0 0 0 .5px rgb(0 0 0 / .1); }
+@media (prefers-reduced-motion: reduce) { * { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+@media (prefers-reduced-transparency: reduce) { .glass { background: var(--bg-2) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 4.5v15M4.5 12h15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></symbol>
+  <symbol id="up" viewBox="0 0 24 24"><path d="M12 19.5V5m0 0-6.5 6.5M12 5l6.5 6.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+  <symbol id="dots" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="18.5" cy="12" r="2" fill="currentColor"/></symbol>
+  <symbol id="chev" viewBox="0 0 8 14"><path d="m1.5 1.5 5 5.5-5 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="M15 4.5 7.5 12l7.5 7.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2.2" fill="none"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="share" viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M6 11H5v9h14v-9h-1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+  <symbol id="inbox" viewBox="0 0 24 24"><path d="M3.5 13h4.5l1.5 2.5h5l1.5-2.5h4.5M5.5 4.5h13l2 8.5v6.5h-17V13z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"/></symbol>
+  <symbol id="cap" viewBox="0 0 24 24"><path d="M2 9.5 12 4.5l10 5-10 5zM6 11.5v5c3.5 2.7 8.5 2.7 12 0v-5" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"/></symbol>
+  <symbol id="spark" viewBox="0 0 24 24"><path d="M11 2.5l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM18.5 15l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5L15 18.5l2.5-1z" fill="currentColor"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM19.4 13.5l1.8 1.4-2 3.4-2.1-.8a7.6 7.6 0 0 1-2 1.2L14.8 21h-4l-.3-2.3a7.6 7.6 0 0 1-2-1.2l-2.1.8-2-3.4 1.8-1.4a7.6 7.6 0 0 1 0-2.4L4.4 9.7l2-3.4 2.1.8a7.6 7.6 0 0 1 2-1.2l.3-2.3h4l.3 2.3a7.6 7.6 0 0 1 2 1.2l2.1-.8 2 3.4-1.8 1.4a7.6 7.6 0 0 1 0 2.4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="none"/></symbol>
+  <symbol id="pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="3" stroke="currentColor" stroke-width="2" fill="none"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8" stroke="currentColor" stroke-width="2" fill="none"/></symbol>
+  <symbol id="trash" viewBox="0 0 24 24"><path d="M4 6.5h16M10 11v6M14 11v6M6 6.5l1 13.5h10l1-13.5M9 6.5V4h6v2.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+  <symbol id="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/></symbol>
+  <symbol id="ruler" viewBox="0 0 24 24"><path d="M3 17 17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></symbol>
+</defs></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="lens-defs"></defs></svg>
+
+<header class="topbar glass strong" data-lens>
+  <span class="t headline">Cortex · Mẫu chuẩn iOS 26</span>
+  <button class="btn glass bar icon" id="measure" aria-label="Hiện số đo" style="background:none;box-shadow:none"><svg><use href="#ruler"/></svg></button>
+  <button class="btn glass bar icon" id="theme" aria-label="Sáng / tối" style="background:none;box-shadow:none"><svg><use href="#moon"/></svg></button>
+</header>
+
+<main class="wrap">
+<div class="large-title">Mẫu chuẩn giao diện</div>
+<p class="body c2" style="margin:8px 0 0;max-width:68ch">Mọi số trên trang này lấy từ chuẩn của Apple (HIG: Typography, Color, Buttons, Materials) hoặc bộ UI kit iOS 26. Bấm thước kẻ ở góc trên để hiện kích thước.</p>
+
+<section>
+  <header><div class="title1">1. Kính lỏng</div><p class="body c2">Kính không có màu riêng: lấy màu và ánh sáng từ thứ phía sau, bẻ cong nội dung ở mép, có viền phản chiếu. Nhấn giữ một nút: kính phồng to và loé sáng từ chỗ chạm, thả ra thì nảy về.</p></header>
+  <div class="grid g2">
+    <div class="wall photo">
+      <div class="row" style="justify-content:space-between">
+        <button class="btn glass bar icon" data-lens aria-label="Quay lại" data-m="44 tròn"><svg><use href="#back"/></svg></button>
+        <div class="glass" data-lens style="display:flex;border-radius:999px" data-m="nhóm cao 44">
+          <button class="btn glass bar icon" style="background:none;box-shadow:none" aria-label="Chia sẻ"><svg><use href="#share"/></svg></button>
+          <button class="btn glass bar icon" style="background:none;box-shadow:none" aria-label="Thêm" data-menu><svg><use href="#dots"/></svg></button>
+        </div>
+      </div>
+      <div style="position:absolute;left:16px;right:16px;bottom:16px;display:flex;gap:12px;align-items:center">
+        <div class="search glass" data-lens style="flex:1;border-radius:999px" data-m="ô tìm 44"><svg><use href="#search"/></svg><input class="field" style="background:none" placeholder="Tìm kiếm"></div>
+        <button class="btn prominent bar icon" aria-label="Gửi" data-m="44 nổi bật"><svg><use href="#up"/></svg></button>
+      </div>
+    </div>
+    <div class="wall">
+      <div class="stripes"></div><div class="word" style="left:24px;top:64px">Cortex</div><div class="word" style="left:96px;top:150px;font-size:48px">Liquid Glass</div>
+      <div class="row" style="position:relative;justify-content:space-between"><button class="btn glass" data-lens>Huỷ</button><button class="btn prominent">Xong</button></div>
+      <div class="tabbar glass" data-lens id="tabbar1" role="tablist" data-m="thanh tab 62">
+        <span class="pill"></span>
+        <button role="tab" aria-selected="true"><svg><use href="#inbox"/></svg>Hộp thư</button>
+        <button role="tab"><svg><use href="#cap"/></svg>Lớp</button>
+        <button role="tab"><svg><use href="#spark"/></svg>AI</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <header><div class="title1">2. Nút</div><p class="body c2">Ba cỡ hệ thống; chữ, icon, đệm đi theo cỡ. Nút cùng hàng luôn <b>cùng cỡ</b>; nút quan trọng hơn khác ở <b>kiểu</b>, không ở kích thước. Chỉ một nút nổi bật (màu nhấn) mỗi vùng.</p></header>
+  <div class="group" style="overflow:auto">
+    <table class="spec">
+      <tr class="footnote c2"><th>Cỡ</th><th>Cao</th><th>Chữ</th><th>Icon</th><th>Đệm ngang</th><th>Icon ↔ chữ</th><th>Mẫu</th><th>Dùng khi</th></tr>
+      <tr class="subhead"><td class="sb">Nhỏ</td><td>28</td><td>Footnote 13 · 600</td><td>15</td><td>10</td><td>4</td><td><button class="btn small prominent"><svg><use href="#plus"/></svg>Thêm</button></td><td class="c2">trong hàng của bảng, danh sách</td></tr>
+      <tr class="subhead"><td class="sb">Vừa</td><td>34</td><td>Subhead 15 · 600</td><td>17</td><td>14</td><td>6</td><td><button class="btn prominent"><svg><use href="#plus"/></svg>Thêm</button></td><td class="c2">mặc định desktop: đầu trang, form, hộp thoại</td></tr>
+      <tr class="subhead"><td class="sb">Lớn</td><td>50</td><td>Headline 17 · 600</td><td>20</td><td>20</td><td>8</td><td><button class="btn large prominent"><svg><use href="#plus"/></svg>Thêm</button></td><td class="c2">hành động chính đáy màn điện thoại, đăng nhập</td></tr>
+      <tr class="subhead"><td class="sb">Thanh kính</td><td>44 tròn</td><td>—</td><td>20</td><td>—</td><td>—</td><td><span class="glass" style="display:inline-flex;border-radius:999px;background:var(--fill-3)"><button class="btn glass bar icon" style="background:none;box-shadow:none" aria-label="Thêm"><svg><use href="#plus"/></svg></button></span></td><td class="c2">thanh điều hướng, thanh công cụ</td></tr>
+    </table>
+  </div>
+  <div class="cap footnote c2">Kiểu nút (cùng cỡ Vừa 34)</div>
+  <div class="group" style="overflow:auto"><table class="spec" id="styles"></table></div>
+  <div class="cap footnote c2">Nút cùng hàng</div>
+  <div class="grid g2">
+    <div class="do"><div class="headline">Đúng</div><p class="footnote c2" style="margin:4px 0 14px">Cùng cỡ, cùng chiều cao, cùng cỡ chữ. Nút chính khác ở kiểu.</p>
+      <div class="row"><button class="btn gray mono-label" data-m="34">Huỷ</button><button class="btn gray" data-m="34">Lưu nháp</button><button class="btn prominent" data-m="34">Duyệt &amp; gửi</button></div></div>
+    <div class="dont"><div class="headline">Sai</div><p class="footnote c2" style="margin:4px 0 14px">Trộn cỡ, nhiều nút màu, chữ lệch cỡ: hàng nhìn rời rạc.</p>
+      <div class="row"><button class="btn small gray" data-m="28">Huỷ</button><button class="btn tinted" data-m="34">Lưu nháp</button><button class="btn large prominent" data-m="50">Duyệt &amp; gửi</button><button class="btn prominent" style="background:var(--purple)">Gửi</button></div></div>
+  </div>
+  <div class="cap footnote c2">Trạng thái</div>
+  <div class="row">
+    <button class="btn prominent"><span class="spin"></span>Đang gửi…</button>
+    <button class="btn prominent" disabled>Không bấm được</button>
+    <button class="btn small gray icon" aria-label="Thêm"><svg><use href="#plus"/></svg></button>
+    <button class="btn gray icon" aria-label="Thêm"><svg><use href="#plus"/></svg></button>
+    <button class="btn large prominent icon" aria-label="Gửi"><svg><use href="#up"/></svg></button>
+  </div>
+</section>
+
+<section>
+  <header><div class="title1">3. Chữ</div><p class="body c2">Bảng Dynamic Type mặc định của iOS (HIG, Typography). Font: SF Pro trên máy Apple; trên Linux/Windows dùng <b>Inter</b>, gần SF Pro nhất và đủ dấu tiếng Việt.</p></header>
+  <div class="group" style="overflow:auto"><table class="spec">
+    <tr class="footnote c2"><th>Kiểu</th><th>Cỡ / dòng</th><th>Đậm</th><th>Mẫu</th><th>Dùng trong Cortex</th></tr>
+    <tr><td class="subhead sb">Large Title</td><td class="subhead">34 / 41</td><td class="subhead">700</td><td class="large-title">Hộp thư</td><td class="footnote c2">tiêu đề màn trên điện thoại</td></tr>
+    <tr><td class="subhead sb">Title 1</td><td class="subhead">28 / 34</td><td class="subhead">700</td><td class="title1">Nhân viên &amp; quyền</td><td class="footnote c2">tiêu đề trang desktop</td></tr>
+    <tr><td class="subhead sb">Title 2</td><td class="subhead">22 / 28</td><td class="subhead">700</td><td class="title2">Hồ sơ doanh nghiệp</td><td class="footnote c2">tiêu đề hộp thoại</td></tr>
+    <tr><td class="subhead sb">Title 3</td><td class="subhead">20 / 25</td><td class="subhead">600</td><td class="title3">Lịch học thử</td><td class="footnote c2">tiêu đề nhóm</td></tr>
+    <tr><td class="subhead sb">Headline</td><td class="subhead">17 / 22</td><td class="subhead">600</td><td class="headline">Nguyễn Thu Hà</td><td class="footnote c2">tiêu đề thẻ, tên trong danh sách</td></tr>
+    <tr><td class="subhead sb">Body</td><td class="subhead">17 / 22</td><td class="subhead">400</td><td class="body">Khoá IELTS 3 tháng giá bao nhiêu ạ?</td><td class="footnote c2">nội dung, tin nhắn, ô nhập</td></tr>
+    <tr><td class="subhead sb">Callout</td><td class="subhead">16 / 21</td><td class="subhead">400</td><td class="callout">Ghi chú trong thẻ</td><td class="footnote c2">đoạn giải thích</td></tr>
+    <tr><td class="subhead sb">Subhead</td><td class="subhead">15 / 20</td><td class="subhead">400</td><td class="subhead">Em muốn học buổi tối, có lớp nào không ạ?</td><td class="footnote c2">dòng phụ trong danh sách, bảng desktop</td></tr>
+    <tr><td class="subhead sb">Footnote</td><td class="subhead">13 / 18</td><td class="subhead">400</td><td class="footnote">Định dạng 24 giờ, ví dụ 08:00</td><td class="footnote c2">chú thích dưới ô nhập, tiêu đề nhóm</td></tr>
+    <tr><td class="subhead sb">Caption 1</td><td class="subhead">12 / 16</td><td class="subhead">400</td><td class="caption1">Hôm qua · 14:02</td><td class="footnote c2">thời gian, nhãn phụ</td></tr>
+    <tr><td class="subhead sb">Caption 2</td><td class="subhead">11 / 13</td><td class="subhead">400</td><td class="caption2">Nhỏ nhất cho phép</td><td class="footnote c2">nhãn thanh tab</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <header><div class="title1">4. Màu</div><p class="body c2">Màu hệ thống iOS 26 (HIG, Color). Màu nhấn mặc định là <b>xanh dương hệ thống</b>. Nhãn trên kính đơn sắc; màu chỉ cho nút nổi bật và trạng thái.</p></header>
+  <div class="group pad"><div class="grid g3" id="colors"></div></div>
+</section>
+
+<section>
+  <header><div class="title1">5. Điều khiển</div><p class="body c2">Công tắc và thanh kéo iOS 26: núm dạng capsule; nhấn giữ hoặc kéo thì núm hoá thấu kính kính phóng to. Viên chọn trượt và giãn khi chuyển.</p></header>
+  <div class="grid g2">
+    <ul class="list" style="--in:16px">
+      <li><span class="grow body">Bộ lọc</span><div class="seg" role="tablist" data-seg data-m="36 · viên 32"><span class="pill"></span><button role="tab" aria-selected="true">Cần người</button><button role="tab">Đang chờ</button><button role="tab">Tất cả</button></div></li>
+      <li><span class="grow body">Tự động gửi khi đã duyệt</span><button class="switch" role="switch" aria-checked="true" data-m="64 × 28"><span class="knob"></span></button></li>
+      <li><span class="grow body">Báo khi có khách mới</span><button class="switch" role="switch" aria-checked="false"><span class="knob"></span></button></li>
+      <li><span class="grow body">Độ sáng tạo</span><div class="slider" data-slider data-m="núm 38 × 24"><div class="track"></div><div class="fillbar"></div><div class="thumb"></div></div></li>
+      <li><span class="grow body">Số lần nhắn tối đa</span><span class="body c2" style="margin-right:8px" id="stv">2</span><div class="stepper" data-m="32"><button aria-label="Bớt" data-step="-1">−</button><i></i><button aria-label="Thêm" data-step="1">+</button></div></li>
+    </ul>
+    <div class="group pad" style="display:flex;flex-direction:column;gap:12px">
+      <div class="search" data-m="44 capsule"><svg><use href="#search"/></svg><input class="field" placeholder="Tìm khách, số điện thoại"></div>
+      <input class="field" value="Anh ngữ Thử Nghiệm" aria-label="Tên doanh nghiệp">
+      <input class="field" placeholder="Tên trợ lý AI" aria-label="Tên trợ lý">
+      <p class="footnote c2" style="margin:0 16px">Ô nhập iOS 26: nền fill, capsule, cao 44, chữ Body 17.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <header><div class="title1">6. Danh sách và thẻ</div><p class="body c2">Danh sách nhóm kiểu Cài đặt: nhóm bo 26, hàng cao tối thiểu 52, chữ Body 17, đường kẻ bắt đầu sau icon. Icon ô vuông 30 bo 8.</p></header>
+  <div class="grid g2">
+    <div>
+      <ul class="list">
+        <li class="tap"><span class="ic" style="background:var(--blue)"><svg><use href="#inbox"/></svg></span><span class="grow body">Hộp thư</span><span class="badge">3</span><svg class="chev"><use href="#chev"/></svg></li>
+        <li class="tap"><span class="ic" style="background:var(--orange)"><svg><use href="#cap"/></svg></span><span class="grow body">Lớp học</span><span class="body val">12</span><svg class="chev"><use href="#chev"/></svg></li>
+        <li class="tap"><span class="ic" style="background:var(--purple)"><svg><use href="#spark"/></svg></span><span class="grow body">Kỹ năng AI</span><svg class="chev"><use href="#chev"/></svg></li>
+        <li class="tap"><span class="ic" style="background:var(--gray)"><svg><use href="#gear"/></svg></span><span class="grow body">Cài đặt</span><svg class="chev"><use href="#chev"/></svg></li>
+      </ul>
+      <p class="footnote c2" style="margin:8px 16px 0">Chữ dưới nhóm: Footnote 13, màu nhãn phụ, cách mép trái 16.</p>
+    </div>
+    <ul class="list" style="--in:72px">
+      <li class="tap"><span class="avatar headline">TH</span><span class="grow"><span style="display:flex;justify-content:space-between;gap:8px"><span class="headline">Nguyễn Thu Hà</span><span class="subhead c2">14:02</span></span><span class="subhead c2" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Em muốn học buổi tối, có lớp nào không ạ?</span></span></li>
+      <li class="tap"><span class="avatar headline">BN</span><span class="grow"><span style="display:flex;justify-content:space-between;gap:8px"><span class="headline">Lê Bảo Ngọc</span><span class="subhead c2">Hôm qua</span></span><span class="subhead c2" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Mình muốn hoàn phí khoá đã đăng ký…</span></span></li>
+      <li class="tap"><span class="avatar headline">MQ</span><span class="grow"><span style="display:flex;justify-content:space-between;gap:8px"><span class="headline">Trần Minh Quân</span><span class="subhead c2">Thứ Hai</span></span><span class="subhead c2" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Thứ 7 tuần này được không bạn</span></span></li>
+    </ul>
+  </div>
+  <div class="cap footnote c2">Nhãn trạng thái (cao 24, chữ 13/600)</div>
+  <div class="row">
+    <span class="tag" style="color:var(--label-2);background:var(--fill-3)">Bản nháp</span>
+    <span class="tag" style="color:var(--blue);background:color-mix(in srgb,var(--blue) 14%,transparent)">Hẹn 18/11</span>
+    <span class="tag" style="color:var(--green);background:color-mix(in srgb,var(--green) 16%,transparent)">Đang bật</span>
+    <span class="tag" style="color:var(--orange);background:color-mix(in srgb,var(--orange) 16%,transparent)">Khách đang chờ</span>
+    <span class="tag" style="color:var(--red);background:color-mix(in srgb,var(--red) 13%,transparent)">Cần người</span>
+    <span class="badge">12</span>
+  </div>
+</section>
+
+<section>
+  <header><div class="title1">7. Lớp nổi</div><p class="body c2">Menu nở ra từ chính nút bấm. Sheet bo theo góc màn hình (38), kéo thanh xám để đóng. Hộp xác nhận iOS 26: chữ căn trái, hai nút capsule ngang.</p></header>
+  <div class="row"><button class="btn gray" data-menu>Menu</button><button class="btn gray" id="o-sheet">Sheet</button><button class="btn gray" id="o-alert">Hộp xác nhận</button><button class="btn gray" id="o-toast">Thông báo</button></div>
+</section>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet glass strong" id="sheet" role="dialog" aria-label="Đặt lịch học thử">
+  <div class="grab" id="grab"></div>
+  <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="title3">Đặt lịch học thử</span><button class="btn gray icon mono-label" data-close aria-label="Đóng">✕</button></div>
+  <ul class="list" style="margin:16px 0;--in:16px;border-radius:22px">
+    <li><span class="grow body">18/11 · 19:00</span><span class="subhead c2">còn 6 chỗ</span></li>
+    <li><span class="grow body">20/11 · 19:00</span><span class="subhead c2">còn 6 chỗ</span></li>
+    <li><span class="grow body">21/11 · 09:00</span><span class="subhead c2">còn 2 chỗ</span></li>
+  </ul>
+  <button class="btn large prominent" style="width:100%" data-close>Đặt lịch</button>
+</div>
+<div class="alert glass strong" id="alert" role="alertdialog" aria-label="Xoá dữ liệu khách">
+  <div class="headline" style="padding:0 8px">Xoá dữ liệu của khách?</div>
+  <p class="subhead c2" style="margin:6px 8px 20px">Toàn bộ tin nhắn và hồ sơ của Lê Bảo Ngọc sẽ bị xoá và không khôi phục được.</p>
+  <div class="row" style="flex-wrap:nowrap;gap:8px"><button class="btn large gray mono-label" style="flex:1" data-close>Huỷ</button><button class="btn large destructive solid" style="flex:1" data-close>Xoá</button></div>
+</div>
+<div class="toast glass strong" id="toast" role="status"><span style="width:30px;height:30px;border-radius:99px;background:var(--green);display:grid;place-items:center;color:#fff"><svg style="width:18px;height:18px"><use href="#check"/></svg></span><span class="headline">Đã gửi tin cho khách</span></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)]
+const cssv = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim()
+if (/Mac|iPhone|iPad/.test(navigator.platform)) document.documentElement.classList.add('apple')
+
+const kinds = [
+  ['prominent', 'Nổi bật (.glassProminent)', 'Hành động chính duy nhất của vùng'],
+  ['glass', 'Kính (.glass)', 'Trên thanh nổi, trên nền có hình'],
+  ['gray', 'Xám (.bordered)', 'Hành động phụ'],
+  ['tinted', 'Nhuốm màu', 'Phụ nhưng cần chú ý'],
+  ['plain', 'Chữ (.borderless)', 'Trong dòng, ít quan trọng'],
+  ['destructive', 'Phá huỷ', 'Xoá (có hỏi lại)'],
+]
+$('#styles').innerHTML = `<tr class="footnote c2"><th>Kiểu</th><th>Chữ</th><th>Có icon</th><th>Chỉ icon</th><th>Dùng khi</th></tr>` + kinds.map(([c, n, u]) => {
+  const w = c === 'glass' ? ' style="background:linear-gradient(135deg,#ffb36b,#7aa7ff);border-radius:999px;padding:6px;display:inline-flex"' : ''
+  return `<tr><td class="subhead sb">${n}</td><td><span${w}><button class="btn ${c}" data-m="34 · 15/600">Thêm lớp</button></span></td>` +
+    `<td><span${w}><button class="btn ${c}"><svg><use href="#plus"/></svg>Thêm lớp</button></span></td>` +
+    `<td><span${w}><button class="btn ${c} icon" aria-label="Thêm"><svg><use href="#plus"/></svg></button></span></td><td class="footnote c2">${u}</td></tr>`
+}).join('')
+
+const colors = [['Blue · nhấn', '--blue'], ['Green', '--green'], ['Red', '--red'], ['Orange', '--orange'], ['Yellow', '--yellow'], ['Indigo', '--indigo'], ['Purple', '--purple'], ['Teal', '--teal'], ['Gray', '--gray']]
+const paintColors = () => { $('#colors').innerHTML = colors.map(([n, v]) => `<div class="swatch"><i style="background:var(${v})"></i><span><span class="subhead sb">${n}</span><br><span class="mono">${cssv(v)}</span></span></div>`).join('') }
+paintColors()
+
+// Khúc xạ ở mép (Chrome): bản đồ dịch chuyển dựng từ hình capsule/bo góc của phần tử
+const lensOk = /Chrome\//.test(navigator.userAgent)
+let lensN = 0
+function lensMap(w, h, r, bezel) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h
+  const ctx = c.getContext('2d'), img = ctx.createImageData(w, h), d = img.data, hw = w / 2, hh = h / 2
+  const sdf = (x, y) => { const qx = Math.abs(x - hw) - (hw - r), qy = Math.abs(y - hh) - (hh - r); return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const depth = -sdf(x + .5, y + .5), i = (y * w + x) * 4; let dx = 0, dy = 0
+    if (depth > 0 && depth < bezel) {
+      const gx = sdf(x + 1.5, y + .5) - sdf(x - .5, y + .5), gy = sdf(x + .5, y + 1.5) - sdf(x + .5, y - .5), gl = Math.hypot(gx, gy) || 1
+      const t = 1 - depth / bezel, k = t * t * (3 - 2 * t)
+      dx = (gx / gl) * k; dy = (gy / gl) * k
+    }
+    d[i] = 128 + dx * 127; d[i + 1] = 128 + dy * 127; d[i + 2] = 128; d[i + 3] = 255
+  }
+  ctx.putImageData(img, 0, 0); return c.toDataURL()
+}
+function applyLens(el) {
+  if (!lensOk) return
+  const w = Math.round(el.offsetWidth), h = Math.round(el.offsetHeight); if (!w || !h) return
+  const r = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, h / 2, w / 2)
+  const id = `lens${++lensN}`, bezel = Math.min(16, h / 2.2), scale = Math.min(44, h * .85)
+  $('#lens-defs').insertAdjacentHTML('beforeend',
+    `<filter id="${id}" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">` +
+    `<feImage href="${lensMap(w, h, r, bezel)}" x="0" y="0" width="${w}" height="${h}" result="m"/>` +
+    `<feDisplacementMap in="SourceGraphic" in2="m" scale="${scale}" xChannelSelector="R" yChannelSelector="G"/></filter>`)
+  const strong = el.classList.contains('strong')
+  el.style.backdropFilter = `url(#${id}) blur(${strong ? 16 : 3}px) saturate(${strong ? 190 : 180}%) brightness(1.05)`
+}
+addEventListener('load', () => $$('[data-lens]').forEach(applyLens))
+
+// Nhấn kính / nút nổi bật: loé sáng từ điểm chạm
+document.addEventListener('pointerdown', (e) => {
+  const g = e.target.closest('.glass, .btn.prominent'); if (!g) return
+  const r = g.getBoundingClientRect(); g.style.setProperty('--gx', `${e.clientX - r.left}px`); g.style.setProperty('--gy', `${e.clientY - r.top}px`); g.style.setProperty('--glow', 1)
+  const off = () => { g.style.setProperty('--glow', 0); removeEventListener('pointerup', off); removeEventListener('pointercancel', off) }
+  addEventListener('pointerup', off); addEventListener('pointercancel', off)
+})
+
+// Viên chọn trượt + giãn như giọt nước
+function slide(group) {
+  const pill = $('.pill', group), tabs = $$('[role=tab]', group)
+  const at = (t) => ({ x: t.offsetLeft, w: t.offsetWidth })
+  const put = (b) => { pill.style.translate = `${b.x}px 0`; pill.style.width = `${b.w}px` }
+  let cur = tabs.find((t) => t.getAttribute('aria-selected') === 'true'); requestAnimationFrame(() => put(at(cur)))
+  group.addEventListener('pointerdown', () => group.classList.add('pressing')); addEventListener('pointerup', () => group.classList.remove('pressing'))
+  tabs.forEach((t) => t.addEventListener('click', () => {
+    if (t === cur) return
+    const a = at(cur), b = at(t), x0 = Math.min(a.x, b.x), w0 = Math.max(a.x + a.w, b.x + b.w) - x0
+    cur.setAttribute('aria-selected', 'false'); t.setAttribute('aria-selected', 'true'); cur = t
+    pill.animate([{ translate: `${a.x}px 0`, width: `${a.w}px` }, { translate: `${x0}px 0`, width: `${w0}px`, offset: .35 }, { translate: `${b.x}px 0`, width: `${b.w}px` }], { duration: 600, easing: cssv('--e-bouncy') })
+    put(b)
+  }))
+}
+$$('[data-seg]').forEach(slide); slide($('#tabbar1'))
+
+$$('.switch').forEach((s) => s.addEventListener('click', () => s.setAttribute('aria-checked', s.getAttribute('aria-checked') !== 'true')))
+$$('[data-slider]').forEach((s) => {
+  const thumb = $('.thumb', s), fill = $('.fillbar', s); let v = .6
+  const draw = () => { const x = 19 + v * (s.offsetWidth - 38); thumb.style.left = `${x}px`; fill.style.width = `${x}px` }
+  const set = (e) => { const r = s.getBoundingClientRect(); v = Math.min(1, Math.max(0, (e.clientX - r.left - 19) / (r.width - 38))); draw() }
+  s.addEventListener('pointerdown', (e) => { s.classList.add('drag'); s.setPointerCapture(e.pointerId); set(e) })
+  s.addEventListener('pointermove', (e) => { if (s.classList.contains('drag')) set(e) })
+  s.addEventListener('pointerup', () => s.classList.remove('drag')); requestAnimationFrame(draw)
+})
+$$('[data-step]').forEach((b) => b.addEventListener('click', () => { const v = $('#stv'); v.textContent = Math.min(9, Math.max(1, +v.textContent + +b.dataset.step)) }))
+
+// Menu nở ra từ đúng hình dạng nút
+let open = null
+function closeMenu() { if (!open) return; const { el, from } = open; open = null; el.animate([{ clipPath: 'inset(0 round 22px)', opacity: 1 }, { clipPath: from, opacity: 0 }], { duration: 200, easing: 'cubic-bezier(.4,0,1,1)' }).onfinish = () => el.remove() }
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-menu]')
+  if (!t) { if (open && !e.target.closest('.menu')) closeMenu(); return }
+  if (open) { closeMenu(); return }
+  const r = t.getBoundingClientRect(), el = document.createElement('div'); el.className = 'menu glass strong'; el.setAttribute('role', 'menu')
+  el.innerHTML = `<button role="menuitem">Sửa<svg><use href="#pen"/></svg></button><button role="menuitem">Sao chép<svg><use href="#copy"/></svg></button><hr><button role="menuitem" class="red">Xoá<svg><use href="#trash"/></svg></button>`
+  document.body.append(el)
+  const mw = el.offsetWidth, mh = el.offsetHeight, up = innerHeight - r.bottom < mh + 16
+  const left = Math.min(Math.max(8, r.right - mw), innerWidth - mw - 8), top = up ? r.top - mh - 8 : r.bottom + 8
+  el.style.left = `${left}px`; el.style.top = `${top}px`
+  const from = `inset(${Math.max(0, r.top - top)}px ${Math.max(0, left + mw - r.right)}px ${Math.max(0, top + mh - r.bottom)}px ${Math.max(0, r.left - left)}px round ${r.height / 2}px)`
+  el.animate([{ clipPath: from, opacity: .5 }, { clipPath: 'inset(0 round 22px)', opacity: 1 }], { duration: 500, easing: cssv('--e-snappy') })
+  $$('button', el).forEach((b, i) => { b.animate([{ opacity: 0, translate: '0 -4px' }, { opacity: 1, translate: '0 0' }], { duration: 280, delay: 80 + i * 30, easing: cssv('--e-smooth'), fill: 'backwards' }); b.onclick = closeMenu })
+  open = { el, from }
+})
+addEventListener('scroll', closeMenu, true)
+
+const scrim = $('#scrim'), sheet = $('#sheet'), alertBox = $('#alert')
+const shut = () => { scrim.classList.remove('on'); sheet.classList.remove('on'); alertBox.classList.remove('on'); sheet.style.translate = '' }
+const show = (el) => { scrim.classList.add('on'); el.classList.add('on') }
+scrim.onclick = shut; $('#o-sheet').onclick = () => show(sheet); $('#o-alert').onclick = () => show(alertBox)
+$$('[data-close]').forEach((b) => b.addEventListener('click', shut))
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { shut(); closeMenu() } })
+let y0 = null
+$('#grab').addEventListener('pointerdown', (e) => { y0 = e.clientY; sheet.style.transition = 'none'; e.target.setPointerCapture(e.pointerId) })
+$('#grab').addEventListener('pointermove', (e) => { if (y0 !== null) sheet.style.translate = `-50% ${Math.max(0, e.clientY - y0)}px` })
+$('#grab').addEventListener('pointerup', (e) => { const d = e.clientY - y0; y0 = null; sheet.style.transition = ''; d > 100 ? shut() : (sheet.style.translate = '') })
+$('#o-toast').onclick = () => { const t = $('#toast'); t.classList.add('on'); clearTimeout(t.h); t.h = setTimeout(() => t.classList.remove('on'), 2200) }
+
+// Hiện số đo: nhãn đỏ dưới mỗi phần tử có data-m (đặt trong body để không bị cắt)
+function measure(on) {
+  document.body.classList.toggle('measure', on); $$('.mtag').forEach((m) => m.remove()); if (!on) return
+  $$('[data-m]').forEach((el) => { const r = el.getBoundingClientRect(), t = document.createElement('span'); t.className = 'mtag'
+    t.textContent = `${el.dataset.m} · ${Math.round(r.width)}×${Math.round(r.height)}`; t.style.left = `${r.left + r.width / 2 + scrollX}px`; t.style.top = `${r.bottom + 4 + scrollY}px`; document.body.append(t) })
+}
+let measuring = false
+$('#measure').onclick = () => measure(measuring = !measuring)
+addEventListener('resize', () => measuring && measure(true))
+if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark'
+$('#theme').onclick = () => { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'dark' ? 'light' : 'dark'; paintColors() }
+</script>
+</body>
+</html>

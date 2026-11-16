@@ -17,12 +17,12 @@ export function AssignmentBody({ a }: { a: { description: string | null; max_poi
   const d = a
   return (
     <div className="flex flex-col gap-3">
-      {d.description ? <p className="text-body whitespace-pre-wrap">{d.description}</p> : <p className="text-callout text-ink-3">Chưa có mô tả đề bài.</p>}
+      {d.description ? <p className="text-body whitespace-pre-wrap">{d.description}</p> : <p className="text-subhead text-ink-2">Chưa có mô tả đề bài.</p>}
       <Label>Thang điểm{d.max_points !== null && ` · tổng ${d.max_points}`}</Label>
-      {d.criteria.length === 0 ? <p className="text-callout text-ink-3">Chưa có thang điểm.</p>
-        : <ul className="flex flex-col overflow-hidden rounded-field bg-fill">{d.criteria.map((c) => <li key={c.id} className="row-sep px-3.5 py-2.5 text-callout">{c.label}: {c.points} điểm{c.descriptor && ` · ${c.descriptor}`}</li>)}</ul>}
+      {d.criteria.length === 0 ? <p className="text-subhead text-ink-2">Chưa có thang điểm.</p>
+        : <ul className="flex flex-col overflow-hidden rounded-menu bg-fill">{d.criteria.map((c) => <li key={c.id} className="row-sep px-4 py-2.5 text-subhead">{c.label}: {c.points} điểm{c.descriptor && ` · ${c.descriptor}`}</li>)}</ul>}
       {d.materials.length > 0 && <><Label>Tệp đính kèm</Label>
-        <ul className="flex flex-col overflow-hidden rounded-field bg-fill">{d.materials.map((x, i) => <li key={i} className="row-sep flex items-center gap-2 px-3.5 py-2.5 text-callout"><Paperclip className="size-4 shrink-0 text-ink-3" aria-hidden />{label(x)}{x.kind === 'drive' && <span className="text-footnote text-ink-3">· {SHARE[x.share]}</span>}</li>)}</ul></>}
+        <ul className="flex flex-col overflow-hidden rounded-menu bg-fill">{d.materials.map((x, i) => <li key={i} className="row-sep flex items-center gap-2 px-4 py-2.5 text-subhead"><Paperclip className="size-[17px] shrink-0 text-ink-2" aria-hidden />{label(x)}{x.kind === 'drive' && <span className="text-footnote text-ink-2">· {SHARE[x.share]}</span>}</li>)}</ul></>}
       {d.answer_key && <p className="text-footnote text-ink-2">Đáp án: {d.answer_key}</p>}
       {d.check_prompt && <p className="text-footnote text-ink-2 whitespace-pre-wrap">Cách kiểm tra: {d.check_prompt}</p>}
       {d.language && <p className="text-footnote text-ink-2">Bài nói: {d.language === 'en' ? 'tiếng Anh' : d.language === 'vi' ? 'tiếng Việt' : d.language}</p>}
@@ -72,23 +72,22 @@ function TemplatePicker({ onPick }: { onPick: (t: AssignmentTemplate) => void })
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        <Button disabled={kinds.isPending || !any} onClick={() => setOpen(!open)} aria-expanded={open}><FileText className="size-4" aria-hidden />Chọn bài tập mẫu</Button>
+        <Button disabled={kinds.isPending || !any} onClick={() => setOpen(!open)} aria-expanded={open}><FileText aria-hidden />Chọn bài tập mẫu</Button>
         {done && <span className="text-footnote text-ok">Đã điền từ «{done.name}» ({done.kind}). Xem lại rồi sửa tiếp.</span>}
-        {kinds.data && !any && <span className="text-footnote text-ink-3">Chưa có bài tập mẫu nào. <Link to="/templates" className="font-semibold text-accent">Tạo bài tập mẫu</Link></span>}
+        {kinds.data && !any && <span className="text-footnote text-ink-2">Chưa có bài tập mẫu nào. <Link to="/templates" className="font-semibold text-accent">Tạo bài tập mẫu</Link></span>}
         {kinds.isError && <span className="text-footnote text-bad">Chưa lấy được danh sách bài tập mẫu.</span>}
       </div>
-      {open && current && <div className="flex flex-col gap-3 rounded-field bg-surface-2 p-3.5 ring-1 ring-line">
+      {open && current && <div className="flex flex-col gap-3 rounded-menu bg-surface-2 p-4 ring-1 ring-line">
         <div className="flex flex-col gap-1.5"><Label>1. Chọn loại lớp</Label>
           <div role="radiogroup" aria-label="Loại lớp" className="flex flex-wrap gap-2">{list.map((k) => (
-            <button key={k.id} role="radio" aria-checked={k.id === current.id} onClick={() => setKind(k.id)}
-              className={`press inline-flex min-h-8 items-center rounded-full px-3.5 py-1.5 text-[13px] max-lg:min-h-11 ${k.id === current.id ? 'glass-tint font-semibold' : 'bg-fill text-ink hover:bg-fill-2'}`}>{k.name}</button>))}</div></div>
+            <Button key={k.id} type="button" role="radio" size="sm" variant={k.id === current.id ? 'tinted' : 'secondary'} aria-checked={k.id === current.id} onClick={() => setKind(k.id)}>{k.name}</Button>))}</div></div>
         <div className="flex flex-col gap-1.5"><Label>2. Chọn bài tập · {current.name} ({current.templates} bài)</Label>
-          {templates.isPending && <p className="text-footnote text-ink-3">Đang tải…</p>}
+          {templates.isPending && <p className="text-footnote text-ink-2">Đang tải…</p>}
           {templates.isError && <p className="text-footnote text-bad">Chưa lấy được bài tập của loại này.</p>}
-          {templates.data && items.length === 0 && <p className="text-footnote text-ink-3">Loại lớp này chưa có bài tập mẫu.</p>}
+          {templates.data && items.length === 0 && <p className="text-footnote text-ink-2">Loại lớp này chưa có bài tập mẫu.</p>}
           {items.length > 0 && <ul aria-label="Bài tập mẫu" className="card flex max-h-64 flex-col overflow-y-auto">
-            {items.map((t) => <li key={t.id} className="row-sep"><button onClick={() => { onPick(t); setDone({ name: t.name, kind: current.name }); setOpen(false) }} className="press-soft flex min-h-12 w-full flex-col items-start justify-center gap-0.5 px-4 py-2.5 text-left text-[14px] hover:bg-fill/60">
-              <b>{t.name}</b><span className="text-footnote text-ink-3">{[t.title, t.max_points !== null && `${t.max_points} điểm`].filter(Boolean).join(' · ')}</span></button></li>)}</ul>}</div>
+            {items.map((t) => <li key={t.id} className="row-sep"><button onClick={() => { onPick(t); setDone({ name: t.name, kind: current.name }); setOpen(false) }} className="press-soft flex min-h-12 w-full flex-col items-start justify-center gap-0.5 px-4 py-2.5 text-left text-subhead hover:bg-fill/60">
+              <b className="font-semibold">{t.name}</b><span className="text-footnote text-ink-2">{[t.title, t.max_points !== null && `${t.max_points} điểm`].filter(Boolean).join(' · ')}</span></button></li>)}</ul>}</div>
       </div>}
     </div>
   )
@@ -133,14 +132,14 @@ export function Compose({ sources, onDone, onCancel }: { sources: { id: string; 
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-center gap-3">
-        {onCancel && <Button variant="ghost" size="sm" onClick={onCancel}><ArrowLeft className="size-4" aria-hidden />Bài tập</Button>}
-        <h2 className="text-title-sm">Soạn bài tập mới</h2></div>
+        {onCancel && <Button variant="ghost" onClick={onCancel}><ArrowLeft aria-hidden />Bài tập</Button>}
+        <h2 className="text-title2">Soạn bài tập mới</h2></div>
       <Card className="flex flex-col gap-3 p-4 ring-1 ring-ai/25 sm:p-5">
-        <div className="flex flex-wrap items-center gap-2"><Sparkles className="size-4 text-ai" aria-hidden /><Label>Nhờ AI soạn bản nháp</Label><span className="text-footnote text-ink-3">· tuỳ chọn: AI viết đề và thang điểm, bạn sửa lại rồi mới duyệt</span></div>
+        <div className="flex flex-wrap items-center gap-2"><Sparkles className="size-[17px] text-ai" aria-hidden /><Label>Nhờ AI soạn bản nháp</Label><span className="text-footnote text-ink-2">· tuỳ chọn: AI viết đề và thang điểm, bạn sửa lại rồi mới duyệt</span></div>
         <div className="flex flex-wrap items-center gap-2">
           <input aria-label="Chủ đề" placeholder="Chủ đề hoặc mục tiêu, ví dụ: thì hiện tại hoàn thành" value={topic} onChange={(e) => setTopic(e.target.value)} className={`${field} min-w-60 flex-1`} />
-          <input aria-label="Trình độ" placeholder="Trình độ (A1, lớp 6…)" value={level} onChange={(e) => setLevel(e.target.value)} className={`${field} w-44!`} />
-          <span className="flex items-center gap-1.5"><input aria-label="Số phút" inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)} className={`${field} w-16!`} /><span className="text-footnote text-ink-3">phút</span></span>
+          <div className="w-44"><input aria-label="Trình độ" placeholder="Trình độ (A1, lớp 6…)" value={level} onChange={(e) => setLevel(e.target.value)} className={field} /></div>
+          <span className="flex items-center gap-1.5"><div className="w-20"><input aria-label="Số phút" inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)} className={field} /></div><span className="text-footnote text-ink-2">phút</span></span>
           <Button busy={ai.isPending} disabled={!source || topic.trim().length < 3} onClick={() => ai.mutate({ class_id: source, topic: topic.trim(), level, minutes: parseInt(minutes) || 20 }, { onSuccess: onDone })}>Soạn bản nháp</Button></div>
         {ai.isError && <Notice tone="bad">{explain(ai.error)}</Notice>}
       </Card>
@@ -152,7 +151,7 @@ export function Compose({ sources, onDone, onCancel }: { sources: { id: string; 
           <textarea aria-label="Đề bài" placeholder="Đề bài cho học sinh" rows={6} value={description} onChange={(e) => setDescription(e.target.value)} className={area} />
           <hr className="border-line" />
           <Label>Tệp đính kèm</Label>
-          <p className="-mt-2 text-footnote text-ink-3">Chọn tệp từ Google Drive của giáo viên.</p>
+          <p className="-mt-2 text-footnote text-ink-2">Chọn tệp từ Google Drive của giáo viên.</p>
           <AttachedFiles files={files} setFiles={setFiles} />
           {files.length < 10 && <DriveAttach key={source} classId={source} onPick={(picked) => setFiles((cur) => addPicked(cur, picked))} />}
           <hr className="border-line" />
@@ -162,11 +161,11 @@ export function Compose({ sources, onDone, onCancel }: { sources: { id: string; 
           <Label>Đáp án và cách kiểm tra</Label>
           <textarea aria-label="Đáp án" placeholder="Đáp án (tuỳ chọn): đáp án đúng, hoặc nội dung bài mẫu để so với bài học sinh nộp" rows={4} value={answerKey} onChange={(e) => setAnswerKey(e.target.value)} className={area} />
           <textarea aria-label="Cách kiểm tra" placeholder="Cách kiểm tra (tuỳ chọn): bảo AI so bài học sinh với đáp án thế nào, ví dụ: phải chép đủ các đoạn, đúng từng từ, bỏ qua dấu câu; ảnh chữ viết tay thì đọc kỹ rồi so" rows={3} value={checkPrompt} onChange={(e) => setCheckPrompt(e.target.value)} className={area} />
-          <p className="-mt-2 text-footnote text-ink-3">Bài nộp là ảnh chụp thì AI nhìn thẳng vào ảnh và làm theo cách kiểm tra này.</p>
+          <p className="-mt-2 text-footnote text-ink-2">Bài nộp là ảnh chụp thì AI nhìn thẳng vào ảnh và làm theo cách kiểm tra này.</p>
         </Card>
         <div className="flex flex-col gap-4 lg:sticky lg:top-4">
           <Card className="flex flex-col gap-4 p-4 sm:p-5">
-            <label className="flex items-center justify-between gap-3 text-[14px] font-medium">Tổng điểm<input aria-label="Tổng điểm" inputMode="numeric" value={points} onChange={(e) => setPoints(e.target.value)} className={`${field} w-20! text-right`} /></label>
+            <label className="flex items-center justify-between gap-3 text-footnote text-ink-2"><span className="px-4">Tổng điểm</span><div className="w-24"><input aria-label="Tổng điểm" inputMode="numeric" value={points} onChange={(e) => setPoints(e.target.value)} className={`${field} text-right`} /></div></label>
             <hr className="border-line" />
             <WhenFields value={when} onChange={setWhen} />
             <hr className="border-line" />

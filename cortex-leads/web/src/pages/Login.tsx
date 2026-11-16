@@ -5,13 +5,12 @@ import { Link, Navigate, useLocation } from 'react-router-dom'
 import { homeOf } from '../components/can'
 import { ApiError, explain } from '../api/client'
 import { useLogin, useLoginCode, useRecovery, useSession } from '../api/hooks'
-import { Button, Notice, fieldCls } from '../components/ui'
+import { Button, Field, Notice, fieldCls } from '../components/ui'
 import { AuthFrame } from './Recovery'
 
 /** What the login page is told: where the person was (to go back there after signing in) and whether their sign-in ran out under them. */
 export interface LoginState { from?: string; expired?: boolean }
 
-const label = 'flex flex-col gap-1.5 text-[13px] font-medium text-ink-2'
 const link = 'font-semibold text-accent hover:underline'
 
 /** A refusal in words that help without helping a guesser: the same line whether the email exists or not. */
@@ -34,19 +33,19 @@ function CodeStep({ onBack }: { onBack: () => void }) {
   const submit = (e: FormEvent) => { e.preventDefault(); send.mutate(code.trim()) }
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
-      <div className="flex items-start gap-2.5 rounded-[14px] bg-accent-soft px-4 py-3 text-[13px] text-ink-2">
-        <ShieldCheck className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
+      <div className="flex items-start gap-2.5 rounded-field bg-accent-soft px-4 py-3 text-subhead text-ink-2">
+        <ShieldCheck className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden />
         <span>{spare ? 'Nhập một trong các mã dự phòng bạn đã cất. Mỗi mã chỉ dùng được một lần.' : 'Mở ứng dụng xác thực trên điện thoại và nhập mã 6 số đang hiện.'}</span>
       </div>
-      <label className={label}>{spare ? 'Mã dự phòng' : 'Mã xác thực'}
+      <Field label={spare ? 'Mã dự phòng' : 'Mã xác thực'}>
         <input autoFocus key={spare ? 'spare' : 'app'} value={code} onChange={(e) => setCode(spare ? e.target.value : e.target.value.replace(/\D/g, '').slice(0, 6))}
           inputMode={spare ? 'text' : 'numeric'} autoComplete="one-time-code" placeholder={spare ? 'abcde-12345' : '123456'}
-          className={`${fieldCls} ${spare ? 'font-mono' : 'text-center font-mono text-lg tracking-[0.4em]'}`} /></label>
-      {send.isError && <p role="alert" className="text-[13px] text-bad">{send.error instanceof ApiError && send.error.status === 429 ? loginProblem(send.error) : explain(send.error)}</p>}
+          className={`${fieldCls} ${spare ? 'font-mono' : 'text-center font-mono text-title3 tracking-[0.4em]'}`} /></Field>
+      {send.isError && <p role="alert" className="text-footnote text-bad">{send.error instanceof ApiError && send.error.status === 429 ? loginProblem(send.error) : explain(send.error)}</p>}
       {expired ? <Button variant="primary" size="lg" className="w-full" type="button" onClick={onBack}>Đăng nhập lại</Button>
         : <Button variant="primary" size="lg" className="w-full" type="submit" busy={send.isPending} disabled={!ready}>Xác nhận</Button>}
       <div className="flex items-center justify-between text-footnote">
-        <button type="button" onClick={onBack} className="press inline-flex min-h-8 items-center gap-1 text-ink-2 hover:text-ink"><ArrowLeft className="size-3.5" aria-hidden />Quay lại</button>
+        <Button type="button" size="sm" variant="ghost" onClick={onBack}><ArrowLeft aria-hidden />Quay lại</Button>
         <button type="button" onClick={() => { setSpare(!spare); setCode(''); send.reset() }} className={link}>
           {spare ? 'Dùng mã trong ứng dụng' : 'Mất điện thoại? Dùng mã dự phòng'}</button>
       </div>
@@ -75,11 +74,11 @@ export function Login() {
     <AuthFrame title="Cortex" sub={asked ? 'Xác thực 2 lớp' : 'Đăng nhập vào trung tâm của bạn'}>
       {expired && !asked && <div className="mb-4"><Notice tone="warn">Phiên đăng nhập đã hết, vui lòng đăng nhập lại.</Notice></div>}
       {asked ? <CodeStep onBack={() => { setAsked(false); login.reset() }} /> : <form onSubmit={submit} className="flex flex-col gap-3">
-        <label className={label}>Email
-          <input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={fieldCls} placeholder="ten@trungtam.vn" /></label>
-        <label className={label}>Mật khẩu
-          <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={fieldCls} /></label>
-        {login.isError && <p role="alert" className="text-[13px] text-bad">{loginProblem(login.error)}</p>}
+        <Field label="Email">
+          <input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={fieldCls} placeholder="ten@trungtam.vn" /></Field>
+        <Field label="Mật khẩu">
+          <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={fieldCls} /></Field>
+        {login.isError && <p role="alert" className="text-footnote text-bad">{loginProblem(login.error)}</p>}
         <Button variant="primary" size="lg" className="w-full" type="submit" busy={login.isPending} disabled={!email.includes('@') || password.length < 1}>Đăng nhập</Button>
         {recovery.data?.enabled
           ? <p className="text-center text-footnote"><Link to="/forgot" className={link}>Quên mật khẩu?</Link></p>

@@ -47,13 +47,13 @@ export function SettingsBusiness() {
           <select id="biz-tz" className={fieldCls} value={f.timezone} onChange={(e) => setF({ ...f, timezone: e.target.value })}>{zones.map((z) => <option key={z}>{z}</option>)}</select></SRow>
         <SRow label="Giờ làm việc" desc="Ngoài giờ này AI không tự nhắn khách: tin chờ tới giờ mở cửa kế tiếp.">
           <div className="flex flex-wrap items-center gap-3">
-            <input aria-label="Giờ mở cửa" inputMode="numeric" placeholder={q.data.hours_differ ? 'giữ nguyên' : '08:00'} maxLength={5} className={`${fieldCls} !w-28`} value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} />
-            <span className="text-[13px] text-ink-2">đến</span>
-            <input aria-label="Giờ đóng cửa" inputMode="numeric" placeholder={q.data.hours_differ ? 'giữ nguyên' : '21:00'} maxLength={5} className={`${fieldCls} !w-28`} value={f.end} onChange={(e) => setF({ ...f, end: e.target.value })} />
+            <input aria-label="Giờ mở cửa" inputMode="numeric" placeholder={q.data.hours_differ ? 'giữ nguyên' : '08:00'} maxLength={5} className={`${fieldCls} !w-36 text-center tabular-nums`} value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} />
+            <span className="text-footnote text-ink-2">đến</span>
+            <input aria-label="Giờ đóng cửa" inputMode="numeric" placeholder={q.data.hours_differ ? 'giữ nguyên' : '21:00'} maxLength={5} className={`${fieldCls} !w-36 text-center tabular-nums`} value={f.end} onChange={(e) => setF({ ...f, end: e.target.value })} />
           </div>
           <span className="text-caption text-ink-2">Định dạng 24 giờ, ví dụ 08:00 hoặc 21:30.</span>
-          {badClock && <span role="alert" className="text-[13px] text-bad">Nhập giờ dạng 08:00 (từ 00:00 đến 23:59).</span>}
-          {wrongOrder && <span role="alert" className="text-[13px] text-bad">Giờ đóng cửa phải sau giờ mở cửa.</span>}
+          {badClock && <span role="alert" className="text-footnote text-bad">Nhập giờ dạng 08:00 (từ 00:00 đến 23:59).</span>}
+          {wrongOrder && <span role="alert" className="text-footnote text-bad">Giờ đóng cửa phải sau giờ mở cửa.</span>}
           {q.data.hours_differ && (
             <Notice tone="warn">
               <span className="block">Các việc của AI đang có giờ khác nhau:</span>
@@ -63,11 +63,11 @@ export function SettingsBusiness() {
         </SRow>
         <SRow label="Tên trợ lý AI" htmlFor="biz-ai" desc="Không bắt buộc. Khách luôn được báo đây là AI.">
           <input id="biz-ai" className={fieldCls} value={f.ai_name} maxLength={40} placeholder="Mai" onChange={(e) => setF({ ...f, ai_name: e.target.value })} />
-          <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-field bg-ai-soft px-3 py-2.5 text-[13px] text-ink-2"><Bot className="size-4 shrink-0 text-ai" aria-hidden />Khách sẽ đọc: <b data-testid="disclosure" className="font-semibold text-ai">{preview(f.name || '…', f.ai_name)}</b></p>
+          <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-field bg-ai-soft px-3 py-2.5 text-footnote text-ink-2"><Bot className="size-4 shrink-0 text-ai" aria-hidden />Khách sẽ đọc: <b data-testid="disclosure" className="font-semibold text-ai">{preview(f.name || '…', f.ai_name)}</b></p>
         </SRow>
         <SFoot>
-          {save.isError && <span role="alert" className="mr-auto text-[13px] text-bad">{explain(save.error)}</span>}
-          {save.isSuccess && <span role="status" className="mr-auto text-[13px] text-ok">Đã lưu.</span>}
+          {save.isError && <span role="alert" className="mr-auto text-footnote text-bad">{explain(save.error)}</span>}
+          {save.isSuccess && <span role="status" className="mr-auto text-footnote text-ok">Đã lưu.</span>}
           <Button variant="primary" type="submit" busy={save.isPending} disabled={f.name.trim().length < 2 || badClock || wrongOrder}>Lưu thay đổi</Button>
         </SFoot>
       </form>

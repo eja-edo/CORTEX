@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { ApiError } from '../api/client'
+import { SField } from '../components/settingsUi'
 import { Button, ErrorBox, Loading, Notice } from '../components/ui'
 import { AuthFrame } from '../pages/Recovery'
 import { adminProblem, onAdminSignedOut, useAdminCode, useAdminLogin, useAdminLogout, useAdminSession } from './api'
@@ -32,30 +33,28 @@ function AdminLogin() {
         {ranOut && !asked && <div className="mb-4"><Notice tone="warn">Phiên quản trị đã hết, vui lòng đăng nhập lại.</Notice></div>}
         {!asked ? (
           <form className="flex flex-col gap-3" onSubmit={(e: FormEvent) => { e.preventDefault(); login.mutate({ email: email.trim(), password }, { onSuccess: () => setPassword('') }) }}>
-            <label className="flex flex-col gap-1.5 text-[13px] font-medium text-ink-2">Email
-              <input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={input} /></label>
-            <label className="flex flex-col gap-1.5 text-[13px] font-medium text-ink-2">Mật khẩu
-              <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={input} /></label>
-            {login.isError && <p role="alert" className="text-[13px] text-bad">{adminProblem(login.error)}</p>}
-            <Button variant="primary" type="submit" busy={login.isPending} disabled={!email.includes('@') || !password}>Tiếp tục</Button>
-            <p className="text-xs text-ink-3">Chủ hoặc nhân viên trung tâm? <a href="/app/login" className="font-semibold text-accent underline">Đăng nhập ở đây</a>.</p>
+            <SField label="Email"><input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={input} /></SField>
+            <SField label="Mật khẩu"><input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={input} /></SField>
+            {login.isError && <p role="alert" className="text-footnote text-bad">{adminProblem(login.error)}</p>}
+            <Button variant="primary" size="lg" className="w-full" type="submit" busy={login.isPending} disabled={!email.includes('@') || !password}>Tiếp tục</Button>
+            <p className="text-center text-footnote text-ink-2">Chủ hoặc nhân viên trung tâm? <a href="/app/login" className="font-semibold text-accent underline">Đăng nhập ở đây</a>.</p>
           </form>
         ) : (
           <form className="flex flex-col gap-3" onSubmit={(e: FormEvent) => { e.preventDefault(); send.mutate(code.trim()) }}>
-            <div className="flex items-start gap-2.5 rounded-field bg-accent-soft px-3.5 py-3 text-[13px] text-ink-2">
+            <div className="flex items-start gap-2.5 rounded-field bg-accent-soft px-4 py-3 text-footnote text-ink-2">
               <ShieldCheck className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
               <span>{spare ? 'Nhập một mã dự phòng đã in ra khi tạo tài khoản admin.' : 'Nhập mã 6 số ứng dụng xác thực đang hiện.'}</span>
             </div>
-            <label className="flex flex-col gap-1.5 text-[13px] font-medium text-ink-2">{spare ? 'Mã dự phòng' : 'Mã xác thực'}
+            <label className="flex flex-col gap-1.5 text-footnote text-ink-2">{spare ? 'Mã dự phòng' : 'Mã xác thực'}
               <input autoFocus key={spare ? 'spare' : 'app'} value={code} autoComplete="one-time-code" inputMode={spare ? 'text' : 'numeric'}
                 onChange={(e) => setCode(spare ? e.target.value : e.target.value.replace(/\D/g, '').slice(0, 6))}
                 className={spare ? `${input} font-mono` : codeInput} placeholder={spare ? 'abcde-12345' : '123456'} /></label>
-            {send.isError && <p role="alert" className="text-[13px] text-bad">{adminProblem(send.error)}</p>}
-            {expired ? <Button variant="primary" type="button" onClick={back}>Đăng nhập lại</Button>
-              : <Button variant="primary" type="submit" busy={send.isPending} disabled={spare ? code.replace(/[-\s]/g, '').length !== 10 : !/^\d{6}$/.test(code)}>Xác nhận</Button>}
-            <div className="flex items-center justify-between text-xs">
-              <button type="button" onClick={back} className="text-ink-2 hover:text-ink">Quay lại</button>
-              <button type="button" onClick={() => { setSpare(!spare); setCode(''); send.reset() }} className="font-semibold text-accent hover:underline">
+            {send.isError && <p role="alert" className="text-footnote text-bad">{adminProblem(send.error)}</p>}
+            {expired ? <Button variant="primary" size="lg" className="w-full" type="button" onClick={back}>Đăng nhập lại</Button>
+              : <Button variant="primary" size="lg" className="w-full" type="submit" busy={send.isPending} disabled={spare ? code.replace(/[-\s]/g, '').length !== 10 : !/^\d{6}$/.test(code)}>Xác nhận</Button>}
+            <div className="flex items-center justify-between text-footnote">
+              <button type="button" onClick={back} className="press inline-flex min-h-8 items-center text-ink-2 hover:text-ink">Quay lại</button>
+              <button type="button" onClick={() => { setSpare(!spare); setCode(''); send.reset() }} className="press inline-flex min-h-8 items-center font-semibold text-accent hover:underline">
                 {spare ? 'Dùng mã trong ứng dụng' : 'Dùng mã dự phòng'}</button>
             </div>
           </form>
@@ -82,14 +81,14 @@ function AdminShell() {
   if (!me) return <Navigate to="/admin/login" replace state={{ from: `${at.pathname}${at.search}`, expired }} />
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <header className="glass z-20 mx-2 mt-2 flex h-12 shrink-0 items-center gap-2 rounded-full pr-1.5 pl-2 sm:mx-auto sm:w-[min(72rem,calc(100%-1rem))]">
-        <Link to="/admin" className="press flex min-w-0 items-center gap-2 rounded-full pr-2 font-bold"><span className="glass-tint flex size-8 shrink-0 items-center justify-center rounded-full" aria-hidden><ShieldHalf className="size-4" /></span><span className="truncate text-[15px]">Quản trị Cortex</span></Link>
+      <header className="glass z-20 mx-2 mt-2 flex h-[52px] shrink-0 items-center gap-2 rounded-full pr-3 pl-4 sm:mx-auto sm:w-[min(72rem,calc(100%-1rem))]">
+        <Link to="/admin" className="press flex min-w-0 items-center gap-2 rounded-full text-headline"><ShieldHalf className="size-5 shrink-0 text-accent" aria-hidden /><span className="truncate">Quản trị Cortex</span></Link>
         <span className="ml-auto truncate text-footnote text-ink-2 max-sm:hidden">{me.email}</span>
         <Button variant="ghost" size="sm" className="shrink-0 max-sm:ml-auto" onClick={() => logout.mutate()}>
-          <LogOut className="size-3.5" aria-hidden />Đăng xuất</Button>
+          <LogOut aria-hidden />Đăng xuất</Button>
       </header>
       {me.recovery_left !== undefined && (
-        <p role="status" className="mx-2 mt-2 rounded-field bg-warn-soft px-4 py-2.5 text-[13px] text-warn sm:mx-auto sm:w-[min(72rem,calc(100%-1rem))]">Bạn vừa dùng một mã dự phòng; còn {me.recovery_left} mã. Hết mã thì phải chạy <code>cli reset-admin-mfa</code> trên máy chủ.</p>
+        <p role="status" className="mx-2 mt-2 rounded-field bg-warn-soft px-4 py-2.5 text-footnote text-warn sm:mx-auto sm:w-[min(72rem,calc(100%-1rem))]">Bạn vừa dùng một mã dự phòng; còn {me.recovery_left} mã. Hết mã thì phải chạy <code>cli reset-admin-mfa</code> trên máy chủ.</p>
       )}
       <main className="min-h-0 flex-1 overflow-y-auto"><div className="mx-auto flex max-w-6xl flex-col gap-5 p-4 sm:p-6"><Outlet /></div></main>
     </div>

@@ -33,13 +33,13 @@ export function SourceNew() {
     { onSuccess: () => nav('/tools') })
   return (
     <div className="flex h-full flex-col gap-5 overflow-y-auto p-4 sm:p-6 lg:p-8 [&>*]:shrink-0">
-      <p className="text-footnote text-ink-2"><Link to="/tools" className="inline-flex items-center gap-0.5 font-medium text-accent hover:underline"><ChevronLeft className="size-4" aria-hidden />Công cụ & kết nối</Link> / <b className="text-ink">Thêm nguồn dữ liệu</b></p>
+      <p className="text-footnote text-ink-2"><Link to="/tools" className="inline-flex items-center gap-0.5 text-accent hover:underline"><ChevronLeft className="size-4" aria-hidden />Công cụ & kết nối</Link> / <b className="text-ink">Thêm nguồn dữ liệu</b></p>
       <PageHeader title="Thêm nguồn dữ liệu" />
       <div className="flex max-w-3xl flex-col gap-4">
         <Step n={1} title="Loại nguồn">
           <div role="radiogroup" aria-label="Loại nguồn" className="flex gap-3 max-sm:flex-col">{([['http_readonly', 'Nguồn HTTP', 'Một địa chỉ https, chỉ đọc (GET)'], ['mcp', 'MCP server', 'Máy chủ MCP từ xa, chỉ đọc, chọn đúng một công cụ']] as const).map(([id, t, d]) => (
             <button key={id} role="radio" aria-checked={kind === id} onClick={() => { setKind(id); setTool(null); describe.reset() }} className={`press-soft flex-1 rounded-field p-3.5 text-left ${kind === id ? 'bg-accent-soft shadow-[inset_0_0_0_2px_var(--color-accent)]' : 'bg-fill hover:bg-fill-2'}`}>
-              <b className="block text-callout">{t}</b><span className="text-caption text-ink-2">{d}</span></button>))}</div>
+              <b className="block text-subhead font-semibold">{t}</b><span className="text-caption text-ink-2">{d}</span></button>))}</div>
         </Step>
         <Step n={2} title="Địa chỉ và khoá">
           <div className="flex flex-col gap-4 sm:flex-row"><Field label="Tên ngắn" hint="Chữ thường, số, gạch ngang"><input className={input} value={f.name} onChange={(e) => set('name', e.target.value)} placeholder="kho-hang" /></Field>
@@ -58,18 +58,18 @@ export function SourceNew() {
             {tools && <div role="radiogroup" aria-label="Công cụ" className="flex flex-col gap-2">{tools.map((t) => (
               <button key={t.name} role="radio" aria-checked={tool === t.name} disabled={!t.read_only} onClick={() => setTool(t.name)}
                 className={`press-soft flex flex-wrap items-center gap-3 rounded-field p-3 text-left ${tool === t.name ? 'bg-accent-soft shadow-[inset_0_0_0_2px_var(--color-accent)]' : 'bg-fill hover:bg-fill-2'} ${t.read_only ? '' : 'opacity-60'}`}>
-                <span className="min-w-0 flex-1 basis-48"><b className="block text-callout">{t.name}</b><span className="text-caption text-ink-2">{t.description}</span></span>
-                {!t.read_only && <span className="flex items-center gap-1 text-caption font-semibold text-bad"><Lock className="size-3.5" aria-hidden />Có ghi, không gắn được</span>}</button>))}</div>}
+                <span className="min-w-0 flex-1 basis-48"><b className="block text-subhead font-semibold">{t.name}</b><span className="text-caption text-ink-2">{t.description}</span></span>
+                {!t.read_only && <span className="flex items-center gap-1 text-caption font-semibold text-bad"><Lock className="size-4" aria-hidden />Có ghi, không gắn được</span>}</button>))}</div>}
           </Step>)}
         <Step n={kind === 'mcp' ? 4 : 3} title="Gắn vào việc của AI">
           <div role="radiogroup" aria-label="Việc của AI" className="flex flex-col gap-2">
-            {attachable.map((s, i) => <label key={s.id} className="flex flex-wrap items-center gap-x-2 text-footnote"><input type="radio" className="size-[18px] accent-accent" name="sandbox" checked={(sandbox || attachable[0].id) === s.id || (!sandbox && i === 0)} onChange={() => setSandbox(s.id)} />{s.title}<span className="text-caption text-ink-3">Không nói chuyện với khách</span></label>)}
-            {sources.data.blocked.map((s) => <p key={s.id} className="flex flex-wrap items-center gap-x-2 text-footnote text-ink-3"><Lock className="size-3.5" aria-hidden />{s.title}<span className="text-caption">Có nói chuyện với khách: không gắn được. Dữ liệu ngoài là thứ không đáng tin.</span></p>)}
+            {attachable.map((s, i) => <label key={s.id} className="flex flex-wrap items-center gap-x-2 text-footnote"><input type="radio" className="size-[18px] accent-accent" name="sandbox" checked={(sandbox || attachable[0].id) === s.id || (!sandbox && i === 0)} onChange={() => setSandbox(s.id)} />{s.title}<span className="text-caption text-ink-2">Không nói chuyện với khách</span></label>)}
+            {sources.data.blocked.map((s) => <p key={s.id} className="flex flex-wrap items-center gap-x-2 text-footnote text-ink-2"><Lock className="size-4" aria-hidden />{s.title}<span className="text-caption">Có nói chuyện với khách: không gắn được. Dữ liệu ngoài là thứ không đáng tin.</span></p>)}
             {attachable.length === 0 && <Notice tone="warn">Thiếu việc «Báo cáo cho chủ» của AI. Nhờ người hỗ trợ kỹ thuật thêm.</Notice>}
           </div>
         </Step>
         {create.isError && <Notice tone="bad">{explain(create.error)}</Notice>}
-        <div className="flex gap-2"><Button variant="primary" disabled={!ok} busy={create.isPending} onClick={save}><Check className="size-4" aria-hidden />Ghim và thêm nguồn</Button><Link to="/tools"><Button>Huỷ</Button></Link></div>
+        <div className="flex gap-2"><Button variant="primary" disabled={!ok} busy={create.isPending} onClick={save}><Check aria-hidden />Ghim và thêm nguồn</Button><Link to="/tools"><Button>Huỷ</Button></Link></div>
       </div>
     </div>
   )

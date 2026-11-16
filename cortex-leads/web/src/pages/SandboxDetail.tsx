@@ -7,7 +7,7 @@ import { useSandbox, useSandboxes, useSession, useSwitchTool, useToolInSandbox }
 import type { Cell, SandboxDetail as Detail, SkillStatus } from '../api/types'
 import { can } from '../components/can'
 import { compact } from '../components/format'
-import { Badge, Card, ErrorBox, Toggle, Label, Loading, Meter, Notice, PageHeader, SidePanel, Tabs, type Tone } from '../components/ui'
+import { Badge, Button, Card, ErrorBox, Toggle, Label, Loading, Meter, Notice, PageHeader, SidePanel, Tabs, type Tone } from '../components/ui'
 import { skillTitle } from '../components/skillName'
 import { LEVEL_TONE } from './Tools'
 import { Perm } from '../api/enums'
@@ -32,21 +32,21 @@ function Overview({ d }: { d: Detail }) {
         <Card className="flex shrink-0 flex-col gap-3 p-4 xl:w-64"><Label>Đầu vào</Label>
           {d.facing.customer && <>
             {d.inputs.channels.map((c, i) => <div key={i} className="rounded-field bg-surface-2 p-3 text-footnote"><b>{c.kind === 'messenger' ? 'Messenger' : c.kind}</b><p className="text-caption text-ink-2">{c.sends ? 'Được gửi từ hệ thống' : 'Chỉ nhận'}</p></div>)}
-            {d.inputs.channels.length === 0 && <p className="text-caption text-ink-3">Chưa nối kênh khách</p>}
+            {d.inputs.channels.length === 0 && <p className="text-caption text-ink-2">Chưa nối kênh khách</p>}
             <div className="rounded-field bg-surface-2 p-3 text-footnote"><b>Catalog nội bộ</b><p className="text-caption text-ink-2">{d.inputs.catalog_items} mục: khoá, giá, lịch học thử</p></div></>}
           {d.feeds.map((f) => <div key={f.id} className="rounded-field bg-surface-2 p-3 text-footnote"><b>{f.label}</b><p className="text-caption text-ink-2">{f.where} · {f.active ? 'đang theo dõi' : 'tạm dừng'}</p></div>)}
-          {!d.facing.customer && d.feeds.length === 0 && d.inputs.sources.length === 0 && <p className="text-caption text-ink-3">Chưa gắn nguồn nào</p>}
+          {!d.facing.customer && d.feeds.length === 0 && d.inputs.sources.length === 0 && <p className="text-caption text-ink-2">Chưa gắn nguồn nào</p>}
           {d.inputs.sources.map((s) => <div key={s.id} className="rounded-field bg-ai-soft p-3 text-footnote"><b>{s.name}</b><p className="text-caption text-ink-2">Nguồn ngoài, chỉ đọc</p></div>)}
         </Card>
         <ArrowRight className="size-5 shrink-0 rotate-90 self-center text-ink-3 xl:mt-24 xl:rotate-0 xl:self-start" aria-hidden />
         <Card className="flex min-w-0 flex-1 flex-col gap-3 p-4"><Label>Việc của AI</Label>
           <h2 className="text-headline">{d.title}</h2>
-          <dl className="grid grid-cols-2 gap-3 text-footnote"><div><dt className="text-caption text-ink-3">Hồ sơ AI</dt><dd className="font-medium">{d.profile.id} · bản {d.profile.version}</dd></div>
-            <div><dt className="text-caption text-ink-3">Quyền cao nhất</dt><dd className="font-medium">{d.profile.ceiling}</dd></div>
-            <div><dt className="text-caption text-ink-3">Công cụ</dt><dd className="font-medium">{d.facing.tools ? `Tối đa ${d.profile.max_tool_calls} lần mỗi lượt` : 'Không dùng: AI chỉ đọc và viết'}</dd></div>
-            <div><dt className="text-caption text-ink-3">Dữ liệu</dt><dd className="font-medium">Tách theo doanh nghiệp</dd></div></dl>
+          <dl className="grid grid-cols-2 gap-3 text-footnote"><div><dt className="text-caption text-ink-2">Hồ sơ AI</dt><dd>{d.profile.id} · bản {d.profile.version}</dd></div>
+            <div><dt className="text-caption text-ink-2">Quyền cao nhất</dt><dd>{d.profile.ceiling}</dd></div>
+            <div><dt className="text-caption text-ink-2">Công cụ</dt><dd>{d.facing.tools ? `Tối đa ${d.profile.max_tool_calls} lần mỗi lượt` : 'Không dùng: AI chỉ đọc và viết'}</dd></div>
+            <div><dt className="text-caption text-ink-2">Dữ liệu</dt><dd>Tách theo doanh nghiệp</dd></div></dl>
           {d.facing.tools && <><Label>Công cụ được phép · {on.length}</Label>
-            <div className="flex flex-wrap gap-1.5">{on.map((t) => <Badge key={t.name} tone={LEVEL_TONE[t.level]}>{t.label}</Badge>)}{on.length === 0 && <span className="text-caption text-ink-3">Không có công cụ nào.</span>}</div></>}
+            <div className="flex flex-wrap gap-1.5">{on.map((t) => <Badge key={t.name} tone={LEVEL_TONE[t.level]}>{t.label}</Badge>)}{on.length === 0 && <span className="text-caption text-ink-2">Không có công cụ nào.</span>}</div></>}
           {d.pushes.length > 0 && <><Label>Gửi tới · {d.pushes.length}</Label>
             <div className="flex flex-col gap-1.5">{d.pushes.map((p) => <div key={p.id} className="flex flex-wrap items-center gap-2 text-footnote"><b>{p.label}</b><span className="text-caption text-ink-2">{p.where}</span><Badge tone={PUSH_TONE(p.active)}>{p.active ? 'Đang dùng' : 'Tắt'}</Badge></div>)}</div></>}
         </Card>
@@ -54,7 +54,7 @@ function Overview({ d }: { d: Detail }) {
         <Card className="flex shrink-0 flex-col gap-3 p-4 xl:w-80"><Label>Kỹ năng · {d.skills.length}</Label>
           {d.skills.map((s) => <Link key={s.id} to={`/skills/${s.id}`} className="rounded-field bg-surface-2 p-3 text-footnote hover:bg-accent-soft"><b className="block">{skillTitle(s.name)}</b>
             <span className="block text-caption text-ink-2">{s.trigger}</span>{d.facing.tools && <span className="text-caption text-ink-2">Dùng {s.uses}/{s.total} công cụ · </span>}<Badge tone={SKILL[s.status][1]}>{SKILL[s.status][0]}</Badge></Link>)}
-          {d.facing.customer && d.skills.some((s) => s.source === 'custom') && <p className="text-caption text-ink-3">Kỹ năng tạo từ form: không thể xin Gửi tin hay Giữ chỗ.</p>}
+          {d.facing.customer && d.skills.some((s) => s.source === 'custom') && <p className="text-caption text-ink-2">Kỹ năng tạo từ form: không thể xin Gửi tin hay Giữ chỗ.</p>}
         </Card>
       </div>
     </div>
@@ -84,7 +84,7 @@ function SendPanel({ d }: { d: Detail }) {
           <Badge tone={s.effective === 'auto' ? 'warn' : 'neutral'}>{s.effective === 'auto' ? 'Tự gửi' : 'Duyệt tay'}</Badge><span className="text-caption text-ink-2">{s.why}</span></div>)}
       </Card>
       <Card className="flex flex-col gap-2 p-5"><Label>Kênh</Label>
-        {d.send.channels.length === 0 && <p className="text-footnote text-ink-3">Chưa nối kênh nào.</p>}
+        {d.send.channels.length === 0 && <p className="text-footnote text-ink-2">Chưa nối kênh nào.</p>}
         {d.send.channels.map((c, i) => <div key={i} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-footnote"><b className="w-28">{c.kind === 'messenger' ? 'Messenger' : c.kind}</b>
           <Badge tone={c.can_send ? 'ok' : 'neutral'}>{c.can_send ? 'Được gửi từ hệ thống' : 'Chỉ nhận'}</Badge>{c.problems.map((p) => <span key={p} className="text-caption text-ink-2">{p}</span>)}</div>)}
       </Card>
@@ -100,13 +100,13 @@ function ToolPanel({ sandbox, tool }: { sandbox: string; tool: string }) {
   const t = q.data
   return (
     <div className="flex flex-col gap-3">
-      <div><h2 className="text-headline">{t.label}</h2><p className="font-mono text-caption text-ink-3">{t.name}</p><Badge tone={LEVEL_TONE[t.level]} className="mt-1.5">{t.level_label}</Badge></div>
+      <div><h2 className="text-headline">{t.label}</h2><p className="font-mono text-caption text-ink-2">{t.name}</p><Badge tone={LEVEL_TONE[t.level]} className="mt-1.5">{t.level_label}</Badge></div>
       <p className="text-footnote text-ink-2">{t.about}</p>
       <Label>Ở việc này</Label>
-      <div className="flex items-center justify-between gap-3 rounded-field bg-surface-2 px-3.5 py-2.5"><span className="text-callout font-medium">Cho phép dùng</span><Toggle label="Cho phép dùng" checked={t.on} disabled={sw.isPending} onChange={(on) => sw.mutate({ tool: t.name, on })} /></div>
+      <div className="flex items-center justify-between gap-3 rounded-field bg-surface-2 px-3.5 py-2.5"><span className="text-body">Cho phép dùng</span><Toggle label="Cho phép dùng" checked={t.on} disabled={sw.isPending} onChange={(on) => sw.mutate({ tool: t.name, on })} /></div>
       {sw.isError && <Notice tone="bad">{explain(sw.error)}</Notice>}
       <Label>Kỹ năng đang dùng</Label>
-      {t.skills.length ? t.skills.map((s) => <p key={s} className="text-footnote">{skillTitle(s)}</p>) : <p className="text-caption text-ink-3">Chưa kỹ năng nào dùng.</p>}
+      {t.skills.length ? t.skills.map((s) => <p key={s} className="text-footnote">{skillTitle(s)}</p>) : <p className="text-caption text-ink-2">Chưa kỹ năng nào dùng.</p>}
       {t.safety.length > 0 && <><Label>An toàn</Label>{t.safety.map((x) => <p key={x} className="flex gap-2 text-footnote"><Check className="mt-0.5 size-4 shrink-0 text-ok" aria-hidden />{x}</p>)}</>}
       {t.on && t.if_off && <Notice tone="warn"><span><b>Nếu tắt công cụ này</b><br />{t.if_off}</span></Notice>}
     </div>
@@ -119,18 +119,18 @@ function Matrix({ d, sandbox, tool, onTool }: { d: Detail; sandbox: string; tool
       <Card className="min-w-0 flex-1 overflow-x-auto p-5">
         <h2 className="text-headline">AI được dùng công cụ nào</h2>
         <p className="mb-3 text-caption text-ink-2">Hàng trên cùng là giới hạn của việc này. Mỗi kỹ năng chỉ dùng được phần giao giữa hàng đó và công cụ nó khai báo.</p>
-        <table className="w-full text-center text-footnote"><thead><tr className="text-caption text-ink-3">
-          <th className="sticky left-0 z-10 bg-surface px-2 py-2 text-left font-semibold">KỸ NĂNG</th>{d.tools.map((t) => <th key={t.name} className="px-1 py-2 font-medium"><button className={clsx('press rounded-full px-2 py-1 hover:bg-fill', tool === t.name && 'font-semibold text-accent')} onClick={() => onTool(t.name)}>{t.label}</button><br /><Badge tone={LEVEL_TONE[t.level]}>{t.level_label}</Badge></th>)}</tr></thead>
+        <table className="w-full text-center text-footnote"><thead><tr className="text-caption text-ink-2">
+          <th className="sticky left-0 z-10 bg-surface px-2 py-2 text-left font-semibold">KỸ NĂNG</th>{d.tools.map((t) => <th key={t.name} className="px-1 py-2"><Button size="sm" variant={tool === t.name ? 'tinted' : 'ghost'} onClick={() => onTool(t.name)}>{t.label}</Button><br /><Badge tone={LEVEL_TONE[t.level]}>{t.level_label}</Badge></th>)}</tr></thead>
           <tbody>
-            <tr className="border-t border-line bg-surface-2"><td className="sticky left-0 z-10 bg-surface-2 px-2 py-2.5 text-left font-semibold">Việc này cho phép<span className="block text-caption font-normal text-ink-3">Đổi được (chủ)</span></td>
+            <tr className="border-t border-line bg-surface-2"><td className="sticky left-0 z-10 bg-surface-2 px-2 py-2.5 text-left font-semibold">Việc này cho phép<span className="block text-caption font-normal text-ink-2">Đổi được (chủ)</span></td>
               {d.tools.map((t) => <td key={t.name} className="py-2.5"><span title={t.on ? 'Việc này cho phép' : 'Việc này đã tắt'} className={clsx('mx-auto flex size-6 items-center justify-center rounded-full', t.on ? 'bg-accent text-white' : 'bg-bad-soft text-bad')}>{t.on ? <Check className="size-4" /> : <X className="size-4" />}</span></td>)}</tr>
             {d.skills.map((s) => (
-              <tr key={s.id} className="border-t border-line"><td className="sticky left-0 z-10 bg-surface px-2 py-2.5 text-left"><b className="block">{skillTitle(s.name)}</b><span className="text-caption text-ink-3">{SKILL[s.status][0]}{s.source === 'custom' ? ' · từ form' : ''}</span></td>
+              <tr key={s.id} className="border-t border-line"><td className="sticky left-0 z-10 bg-surface px-2 py-2.5 text-left"><b className="block">{skillTitle(s.name)}</b><span className="text-caption text-ink-2">{SKILL[s.status][0]}{s.source === 'custom' ? ' · từ form' : ''}</span></td>
                 {d.tools.map((t) => { const c = CELL[s.cells[t.name]]; return <td key={t.name} className="py-2.5"><span role="img" aria-label={`${skillTitle(s.name)} · ${t.label}: ${c.label}`} title={c.label} className={clsx('mx-auto flex size-6 items-center justify-center rounded-full', c.cls)}>{c.icon}</span></td> })}</tr>))}
           </tbody></table>
         <div className="mt-3 flex flex-wrap gap-4 text-caption text-ink-2">{(['uses', 'allowed', 'blocked', 'locked'] as Cell[]).map((c) => <span key={c} className="flex items-center gap-1.5"><span className={clsx('flex size-4 items-center justify-center rounded-full', CELL[c].cls)} />{CELL[c].label}</span>)}</div>
       </Card>
-      <SidePanel label="Quyền của công cụ" open={!!tool} onClose={() => onTool(null)} className="rounded-card border border-line xl:w-80 xl:shrink-0 xl:self-start"><div className="p-5 max-xl:pt-0">{tool ? <ToolPanel key={tool} sandbox={sandbox} tool={tool} /> : <p className="text-center text-ink-3">Bấm tên một công cụ ở hàng đầu để xem và đổi quyền.</p>}</div></SidePanel>
+      <SidePanel label="Quyền của công cụ" open={!!tool} onClose={() => onTool(null)} className="rounded-card border border-line xl:w-80 xl:shrink-0 xl:self-start"><div className="p-5 max-xl:pt-0">{tool ? <ToolPanel key={tool} sandbox={sandbox} tool={tool} /> : <p className="text-center text-subhead text-ink-2">Bấm tên một công cụ ở hàng đầu để xem và đổi quyền.</p>}</div></SidePanel>
     </div>
   )
 }
@@ -151,7 +151,7 @@ export function SandboxDetail() {
   const mine = list.data?.items.find((x) => x.id === d.id)
   return (
     <div className="flex h-full flex-col gap-5 overflow-y-auto p-4 sm:p-6 lg:p-8 [&>*]:shrink-0">
-      <p className="text-footnote text-ink-2"><Link to="/settings?tab=ai" className="inline-flex items-center gap-0.5 font-medium text-accent hover:underline"><ChevronLeft className="size-4" aria-hidden />Cài đặt → AI</Link> / <b className="text-ink">{d.title}</b></p>
+      <p className="text-footnote text-ink-2"><Link to="/settings?tab=ai" className="inline-flex items-center gap-0.5 text-accent hover:underline"><ChevronLeft className="size-4" aria-hidden />Cài đặt → AI</Link> / <b className="text-ink">{d.title}</b></p>
       <PageHeader title={d.title} subtitle={d.about} action={<Badge tone={d.status === 'active' ? 'ok' : 'bad'}>{d.status === 'active' ? 'Đang chạy' : 'Đang tạm dừng'}</Badge>} />
       <Tabs value={shown} onChange={setTab} tabs={[
         { id: 'overview', label: 'Tổng quan', count: d.skills.length },
@@ -165,17 +165,17 @@ export function SandboxDetail() {
       {tab === 'data' && (
         <Card className="flex max-w-3xl flex-col gap-3 p-5">
           {d.facing.customer && <><Label>Kênh</Label>
-            {d.inputs.channels.length ? d.inputs.channels.map((c, i) => <p key={i} className="text-footnote">{c.kind === 'messenger' ? 'Messenger' : c.kind} · {c.sends ? 'được gửi từ hệ thống' : 'chỉ nhận, nhân viên tự gửi'}</p>) : <p className="text-footnote text-ink-3">Chưa nối kênh nào.</p>}</>}
+            {d.inputs.channels.length ? d.inputs.channels.map((c, i) => <p key={i} className="text-footnote">{c.kind === 'messenger' ? 'Messenger' : c.kind} · {c.sends ? 'được gửi từ hệ thống' : 'chỉ nhận, nhân viên tự gửi'}</p>) : <p className="text-footnote text-ink-2">Chưa nối kênh nào.</p>}</>}
           {!d.facing.customer && <><Label>Nguồn bài làm và bản ghi</Label>
-            {d.feeds.length ? d.feeds.map((f) => <p key={f.id} className="text-footnote"><b>{f.label}</b> · {f.where} · {f.active ? 'đang theo dõi' : 'tạm dừng'} · {f.lessons.done} {f.unit} xong{f.lessons.waiting > 0 && `, ${f.lessons.waiting} đang chờ`}{f.lessons.failed > 0 && <span className="text-bad">, {f.lessons.failed} lỗi</span>}</p>) : <p className="text-footnote text-ink-3">Chưa gắn nguồn nào. Nối lớp Classroom hoặc Drive ở <Link to="/settings" className="font-semibold underline">Cài đặt → Kết nối Google</Link>; thư mục bản ghi buổi học vẫn gắn bằng dòng lệnh <code>add-lesson-source</code>.</p>}
+            {d.feeds.length ? d.feeds.map((f) => <p key={f.id} className="text-footnote"><b>{f.label}</b> · {f.where} · {f.active ? 'đang theo dõi' : 'tạm dừng'} · {f.lessons.done} {f.unit} xong{f.lessons.waiting > 0 && `, ${f.lessons.waiting} đang chờ`}{f.lessons.failed > 0 && <span className="text-bad">, {f.lessons.failed} lỗi</span>}</p>) : <p className="text-footnote text-ink-2">Chưa gắn nguồn nào. Nối lớp Classroom hoặc Drive ở <Link to="/settings" className="font-semibold underline">Cài đặt → Kết nối Google</Link>; thư mục bản ghi buổi học vẫn gắn bằng dòng lệnh <code>add-lesson-source</code>.</p>}
             <Label>Thông báo gửi tới</Label>
-            {d.pushes.length ? d.pushes.map((p) => <p key={p.id} className="text-footnote"><b>{p.label}</b> · {p.where} · {p.active ? 'đang dùng' : 'tắt'}</p>) : <p className="text-footnote text-ink-3">Chưa có nơi gửi. Thêm bằng dòng lệnh <code>add-notify-target --kind mezon</code>.</p>}</>}
+            {d.pushes.length ? d.pushes.map((p) => <p key={p.id} className="text-footnote"><b>{p.label}</b> · {p.where} · {p.active ? 'đang dùng' : 'tắt'}</p>) : <p className="text-footnote text-ink-2">Chưa có nơi gửi. Thêm bằng dòng lệnh <code>add-notify-target --kind mezon</code>.</p>}</>}
           <Label>Nguồn dữ liệu ngoài</Label>
-          {d.inputs.sources.length ? d.inputs.sources.map((s) => <p key={s.id} className="text-footnote">{s.name} · {s.status === 'active' ? 'đang dùng' : 'đã khoá'}</p>) : <p className="text-footnote text-ink-3">Chưa gắn nguồn nào. <Link to="/tools" className="font-semibold text-accent">Quản lý nguồn</Link></p>}
-          {d.facing.customer && <p className="text-caption text-ink-3">Catalog nội bộ: {d.inputs.catalog_items} mục. <Link to="/data" className="font-semibold text-accent hover:underline">Xem ở Dữ liệu</Link></p>}
+          {d.inputs.sources.length ? d.inputs.sources.map((s) => <p key={s.id} className="text-footnote">{s.name} · {s.status === 'active' ? 'đang dùng' : 'đã khoá'}</p>) : <p className="text-footnote text-ink-2">Chưa gắn nguồn nào. <Link to="/tools" className="font-semibold text-accent">Quản lý nguồn</Link></p>}
+          {d.facing.customer && <p className="text-caption text-ink-2">Catalog nội bộ: {d.inputs.catalog_items} mục. <Link to="/data" className="font-semibold text-accent hover:underline">Xem ở Dữ liệu</Link></p>}
           <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1 border-t border-line pt-3">{d.facing.customer && <SettingsLink to="/settings?tab=channels">Quản lý kênh ở Cài đặt → Kênh nhắn tin</SettingsLink>}<SettingsLink to="/settings?tab=notify">Quản lý nơi nhận thông báo ở Cài đặt → Thông báo</SettingsLink></div></Card>)}
       {tab === 'budget' && (mine ? <Card className="flex max-w-3xl flex-col gap-4 p-5"><div className="flex flex-col gap-3 sm:flex-row sm:gap-6"><Meter label="Lượt chạy hôm nay" value={mine.usage.runs} total={mine.budget.runs_per_day} /><Meter label="Token hôm nay" value={mine.usage.tokens} total={mine.budget.tokens_per_day} tone="ai" /></div>
-        <p className="text-caption text-ink-3">Tối đa {mine.budget.tokens_per_day ? compact(mine.budget.tokens_per_day) : '–'} token mỗi ngày. Ngày tính theo giờ của doanh nghiệp.</p></Card> : <Loading />)}
+        <p className="text-caption text-ink-2">Tối đa {mine.budget.tokens_per_day ? compact(mine.budget.tokens_per_day) : '–'} token mỗi ngày. Ngày tính theo giờ của doanh nghiệp.</p></Card> : <Loading />)}
     </div>
   )
 }

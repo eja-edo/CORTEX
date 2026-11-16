@@ -50,7 +50,7 @@ export function EditWork({ a, classId, onDone }: { a: Work; classId?: string; on
       {a.posting === 'draft' && <WhenFields value={when} onChange={(w) => { setDue(w.due); setScheduled(w.mode === 'schedule' ? w.scheduled : '') }} />}
       <hr className="border-line" />
       <AudienceFields options={options.data} value={{ ...aud, some: false }} onChange={(v) => setAud({ ...v, some: false })} />
-      <p className="rounded-field bg-fill px-3.5 py-2.5 text-footnote text-ink-2">Danh sách học sinh và tệp đính kèm không đổi được sau khi đã tạo trên Classroom (Classroom không cho). Cần đổi thì bỏ bản nháp và soạn lại.</p>
+      <p className="rounded-menu bg-fill px-4 py-3 text-footnote text-ink-2">Danh sách học sinh và tệp đính kèm không đổi được sau khi đã tạo trên Classroom (Classroom không cho). Cần đổi thì bỏ bản nháp và soạn lại.</p>
       <hr className="border-line" />
       <Label>Thang điểm</Label>
       <CriteriaEditor rows={rows} setRows={setRows} points={points} />
@@ -77,10 +77,10 @@ export function WorkActions({ a, onEdit }: { a: Work; onEdit: () => void }) {
       {del.isError && <Notice tone="bad">{explain(del.error)}</Notice>}
       {confirm && <Notice tone="warn">Xoá «{a.title}» khỏi Classroom? Bài nộp của học sinh trên Classroom cũng mất. Điểm đã duyệt vẫn giữ ở đây; bài đang chờ chấm sẽ bị bỏ qua.</Notice>}
       <div className="flex flex-wrap items-center gap-2">
-        {waiting && <Button variant="primary" busy={publish.isPending} onClick={() => publish.mutate(a.id)}><Send className="size-3.5" aria-hidden />Đăng cho học sinh ngay</Button>}
-        <Button onClick={onEdit}><Pencil className="size-3.5" aria-hidden />Sửa</Button>
+        {waiting && <Button variant="primary" busy={publish.isPending} onClick={() => publish.mutate(a.id)}><Send aria-hidden />Đăng cho học sinh ngay</Button>}
+        <Button onClick={onEdit}><Pencil aria-hidden />Sửa</Button>
         {confirm ? <><Button variant="dangerSolid" busy={del.isPending} onClick={() => del.mutate(a.id)}>Xác nhận xoá</Button><Button onClick={() => setConfirm(false)}>Không xoá</Button></>
-          : <Button variant="ghost" className="text-ink-2 hover:bg-bad-soft hover:text-bad" onClick={() => setConfirm(true)}><Trash2 className="size-3.5" aria-hidden />Xoá khỏi Classroom</Button>}
+          : <Button variant="ghost" className="text-ink-2 hover:bg-bad-soft hover:text-bad" onClick={() => setConfirm(true)}><Trash2 aria-hidden />Xoá khỏi Classroom</Button>}
       </div>
     </div>
   )

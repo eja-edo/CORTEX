@@ -24,10 +24,10 @@ function Decide({ d }: { d: GradeDetail }) {
       <Label>Chấm theo thang điểm</Label>
       <div className="flex flex-col gap-2">
         {p.criteria.map((c) => (
-          <div key={c.id} className="rounded-field bg-surface-2 p-3 text-callout ring-1 ring-line">
-            <div className="flex items-center gap-2"><b className="flex-1">{c.label}</b>
-              <input aria-label={`Điểm ${c.label}`} inputMode="decimal" value={scores[c.id]} onChange={(e) => setScores({ ...scores, [c.id]: e.target.value })} className={`${field} w-20! text-right`} />
-              <span className="text-ink-3">/ {num(c.points)}</span></div>
+          <div key={c.id} className="rounded-menu bg-surface-2 p-4 text-subhead ring-1 ring-line">
+            <div className="flex items-center gap-2"><b className="flex-1 font-semibold">{c.label}</b>
+              <div className="w-24 shrink-0"><input aria-label={`Điểm ${c.label}`} inputMode="decimal" value={scores[c.id]} onChange={(e) => setScores({ ...scores, [c.id]: e.target.value })} className={`${field} text-right`} /></div>
+              <span className="text-ink-2">/ {num(c.points)}</span></div>
             {c.proposed !== null && c.proposed !== c.score && <p className="mt-1.5 text-footnote text-bad">AI đề xuất {num(c.proposed)} nhưng dẫn chứng không có trong bài nên đặt lại {num(c.score)}.</p>}
             {c.quote && <p className="mt-1.5 text-footnote text-ink-2">“{c.quote}” {c.verified ? <Badge tone="ok">Có trong bài</Badge> : <Badge tone="bad">Không có trong bài</Badge>}</p>}
           </div>))}
@@ -65,9 +65,9 @@ export function SubmissionDetail({ id }: { id: string }) {
       {p && d.status === 'proposed' && <Notice tone="ai">Đề xuất của AI, chưa có hiệu lực. Chỉ khi bạn duyệt thì điểm mới được lưu.</Notice>}
       {p?.problems.map((x, i) => <Notice key={i} tone="warn">{x}</Notice>)}
       {p?.concerns.map((x, i) => <Notice key={`c${i}`} tone="warn">Lưu ý của AI: {x}</Notice>)}
-      <section><Label>Bài làm của học sinh</Label><p className="max-h-72 overflow-y-auto rounded-field bg-fill p-3.5 text-callout leading-relaxed whitespace-pre-wrap">{d.content ?? '(chưa đọc được)'}</p></section>
+      <section><Label>Bài làm của học sinh</Label><p className="max-h-72 overflow-y-auto rounded-menu bg-fill p-4 text-subhead whitespace-pre-wrap">{d.content ?? '(chưa đọc được)'}</p></section>
       {d.status === 'proposed' && p && <Decide key={d.id} d={d} />}
-      {d.final && <section><Label>Điểm đã duyệt</Label><p className="text-callout"><b>{num(d.final.total)} / {num(d.final.max_points)}</b> · {d.decided_by} · {d.decided_at && <Time iso={d.decided_at} as="when" />}</p><p className="text-callout text-ink-2">{d.final.feedback}</p></section>}
+      {d.final && <section><Label>Điểm đã duyệt</Label><p className="text-subhead"><b className="font-semibold">{num(d.final.total)} / {num(d.final.max_points)}</b> · {d.decided_by} · {d.decided_at && <Time iso={d.decided_at} as="when" />}</p><p className="text-subhead text-ink-2">{d.final.feedback}</p></section>}
     </div>
   )
 }

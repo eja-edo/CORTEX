@@ -11,7 +11,7 @@ import { Role } from '../api/enums'
 
 const STATUS: Record<SkillStatus, [string, Tone]> = { live: ['Đang bật', 'ok'], shadow: ['Đang chạy thử', 'warn'], draft: ['Bản nháp', 'neutral'], retired: ['Đã tắt', 'neutral'] }
 /** The coloured rounded square at the start of a row, as in iOS Settings: its colour and glyph say the status at a glance. */
-const STATUS_ICON: Record<SkillStatus, [LucideIcon, string]> = { live: [CirclePlay, 'bg-ok'], shadow: [FlaskConical, 'bg-warn'], draft: [FileText, 'bg-ink-3'], retired: [CirclePause, 'bg-ink-3'] }
+const STATUS_ICON: Record<SkillStatus, [LucideIcon, string]> = { live: [CirclePlay, 'bg-ok'], shadow: [FlaskConical, 'bg-warn'], draft: [FileText, 'bg-system-gray'], retired: [CirclePause, 'bg-system-gray'] }
 type Tab = 'all' | SkillStatus | 'deleted'
 
 /** Why "Bật" is not available yet and what to do, in the order the server checks it (enough runs, a draft to read, read by the
@@ -60,7 +60,7 @@ function Detail({ id, owner }: { id: string; owner: boolean }) {
             </div>))}
         </div>)}
       <div className="flex flex-col gap-1.5"><Label>Kỹ năng này được dùng</Label>{s.tools.map((t) => <p key={t} className="text-footnote">✓ {t}</p>)}
-        <p className="text-caption text-ink-3">{s.sends ? 'Có thể tự gửi khi doanh nghiệp bật chế độ tự gửi.' : 'Chỉ soạn nháp cho nhân viên duyệt.'} Chuyển người: {s.must_handoff.join(', ') || '–'}. {s.never_say_count} cụm cấm.</p></div>
+        <p className="text-caption text-ink-2">{s.sends ? 'Có thể tự gửi khi doanh nghiệp bật chế độ tự gửi.' : 'Chỉ soạn nháp cho nhân viên duyệt.'} Chuyển người: {s.must_handoff.join(', ') || '–'}. {s.never_say_count} cụm cấm.</p></div>
       {verb.isError && <Notice tone="bad">{explain(verb.error)}</Notice>}
       {owner ? (
         <div className="flex flex-col gap-2">
@@ -79,14 +79,14 @@ function Row({ s, active, onPick }: { s: SkillItem; active: boolean; onPick: () 
   const text = s.status === 'shadow' ? `${label} ${s.runs}/10` : label
   const [Icon, bg] = s.deleted ? [FileText, 'bg-bad'] : STATUS_ICON[s.status]
   return (
-    <button role="row" aria-selected={active} onClick={onPick} style={{ '--inset': '64px' } as CSSProperties}
-      className={clsx('press-soft row-sep flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left max-lg:min-h-16', active ? 'bg-accent-soft' : 'hover:bg-fill')}>
-      <span className={clsx('grid size-9 shrink-0 place-items-center rounded-[10px] text-white', bg)} aria-hidden>{s.source === 'card' ? <Sparkles className="size-[18px]" /> : <Icon className="size-[18px]" />}</span>
-      <span className="min-w-0 flex-1"><b className="block truncate text-body font-semibold">{skillTitle(s.name)}</b><span className="block truncate text-footnote text-ink-2">{s.description}</span></span>
+    <button role="row" aria-selected={active} onClick={onPick} style={{ '--inset': '60px' } as CSSProperties}
+      className={clsx('press-soft row-sep flex min-h-[52px] w-full items-center gap-3 px-4 py-2.5 text-left lg:min-h-14', active ? 'bg-accent-soft' : 'hover:bg-fill')}>
+      <span className={clsx('grid size-[30px] shrink-0 place-items-center rounded-tile text-white', bg)} aria-hidden>{s.source === 'card' ? <Sparkles className="size-4" /> : <Icon className="size-4" />}</span>
+      <span className="min-w-0 flex-1"><b className="block truncate text-headline lg:text-subhead">{skillTitle(s.name)}</b><span className="block truncate text-footnote text-ink-2">{s.description}</span></span>
       <span className="hidden w-44 shrink-0 text-footnote text-ink-2 md:block xl:hidden min-[87.5rem]:block">{s.trigger}</span>
       <span className="shrink-0 md:w-36"><Badge tone={tone}>{text}</Badge></span>
-      <span className="hidden w-20 shrink-0 text-footnote font-medium tabular-nums sm:block">{s.runs.toLocaleString('vi-VN')}</span>
-      <ChevronRight className="size-4 shrink-0 text-ink-3" aria-hidden />
+      <span className="hidden w-20 shrink-0 text-footnote tabular-nums sm:block">{s.runs.toLocaleString('vi-VN')}</span>
+      <ChevronRight className="size-[18px] shrink-0 text-ink-3" aria-hidden />
     </button>
   )
 }
@@ -102,11 +102,11 @@ export function Skills() {
   return (
     <div className="flex h-full flex-col gap-5 overflow-y-auto p-4 sm:p-6 lg:p-8 xl:overflow-hidden [&>*]:shrink-0">
       <PageHeader title="Kỹ năng" subtitle="Mỗi kỹ năng là một cách AI xử lý một tình huống. Kỹ năng mới phải chạy thử trước khi bật."
-        action={<Link to="/skills/new"><Button variant="primary"><Plus className="size-4" aria-hidden />Tạo kỹ năng</Button></Link>} />
+        action={<Link to="/skills/new"><Button variant="primary"><Plus aria-hidden />Tạo kỹ năng</Button></Link>} />
       <Tabs value={tab} onChange={setTab} tabs={[{ id: 'all', label: 'Tất cả', count: c?.all }, { id: 'live', label: 'Đang bật', count: c?.live }, { id: 'shadow', label: 'Đang chạy thử', count: c?.shadow }, { id: 'draft', label: 'Bản nháp', count: c?.draft }, { id: 'retired', label: 'Đã tắt', count: c?.retired }, { id: 'deleted', label: 'Đã xoá', count: c?.deleted }]} />
       <div className="flex min-h-0 gap-5 xl:flex-1">
         <Card className="min-w-0 flex-1 overflow-hidden xl:overflow-y-auto">
-          <div role="row" className="hidden gap-3 bg-surface-2 py-2.5 pr-4 pl-16 text-caption font-medium text-ink-2 md:flex">
+          <div role="row" className="hidden gap-3 bg-surface-2 py-2.5 pr-4 pl-[60px] text-caption text-ink-2 md:flex">
             <span className="min-w-0 flex-1">Kỹ năng</span><span className="hidden w-44 shrink-0 md:block xl:hidden min-[87.5rem]:block">Kích hoạt</span><span className="w-36 shrink-0">Trạng thái</span><span className="w-20 shrink-0">Lượt chạy</span><span className="w-4 shrink-0" aria-hidden /></div>
           {q.isPending ? <Loading /> : q.isError ? <ErrorBox onRetry={() => q.refetch()} /> : items.length === 0 ? <Empty>Không có kỹ năng nào ở mục này.</Empty>
             : items.map((s) => <Row key={s.id} s={s} active={s.id === picked} onPick={() => setPicked(s.id)} />)}

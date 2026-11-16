@@ -23,14 +23,15 @@ export function Settings() {
     <div className="flex h-full flex-col gap-6 overflow-y-auto p-4 sm:p-6 lg:p-8 [&>*]:shrink-0">
       <PageHeader title="Cài đặt" subtitle="Hồ sơ doanh nghiệp, kênh nhắn tin, nơi nhận thông báo và giới hạn của AI." />
       <div className="flex flex-col gap-6 lg:flex-row lg:gap-10">
-        <div ref={row} role="tablist" aria-orientation="vertical" aria-label="Mục cài đặt" className="relative flex shrink-0 gap-0.5 overflow-x-auto rounded-full bg-fill p-1 [scrollbar-width:none] max-lg:max-w-full lg:sticky lg:top-0 lg:w-56 lg:flex-col lg:gap-1 lg:self-start lg:rounded-none lg:bg-transparent lg:p-0">
+        {/* iPadOS sidebar on a desktop (rows 36, Subhead 15, accent icons, the chosen row a soft fill); a segmented control (track 36, pill 32) on a phone */}
+        <div ref={row} role="tablist" aria-orientation="vertical" aria-label="Mục cài đặt" className="relative flex shrink-0 gap-0.5 overflow-x-auto rounded-full bg-fill p-1 [scrollbar-width:none] max-lg:max-w-full lg:sticky lg:top-0 lg:w-56 lg:flex-col lg:overflow-visible lg:rounded-none lg:bg-transparent lg:p-0">
           {TABS.map((t) => {
             const on = t.id === tab
             return (
               <button key={t.id} role="tab" aria-selected={on} onClick={() => setQ({ tab: t.id }, { replace: true })}
-                className={clsx('press flex shrink-0 items-center gap-2.5 rounded-full px-3.5 py-2 text-left text-callout whitespace-nowrap max-lg:h-9 max-lg:py-0 lg:min-h-11 lg:rounded-field lg:px-3',
-                on ? 'bg-surface font-semibold text-ink shadow-[0_1px_3px_rgb(0_0_0/0.12),0_0_0_0.5px_rgb(0_0_0/0.04)]' : 'font-medium text-ink-2 hover:text-ink lg:hover:bg-fill')}>
-                <t.icon className={clsx('size-4 max-sm:hidden', on ? 'text-accent' : 'text-ink-3')} aria-hidden />{t.label}
+                className={clsx('press flex shrink-0 items-center gap-3 rounded-full whitespace-nowrap max-lg:h-8 max-lg:justify-center max-lg:px-3.5 max-lg:text-footnote max-lg:font-semibold lg:h-9 lg:px-3 lg:text-left lg:text-subhead',
+                on ? 'text-ink max-lg:bg-surface max-lg:shadow-[0_3px_8px_rgb(0_0_0/0.12),0_3px_1px_rgb(0_0_0/0.04)] lg:bg-fill-2 lg:font-semibold' : 'text-ink-2 lg:text-ink lg:hover:bg-fill')}>
+                <t.icon className="size-5 shrink-0 text-accent max-lg:hidden" aria-hidden />{t.label}
               </button>)
           })}
         </div>

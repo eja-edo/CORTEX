@@ -1,11 +1,26 @@
 import clsx from 'clsx'
 import { CheckCircle2, ChevronRight, CircleAlert, Ellipsis, Info, Inbox, Loader2, Search, Sparkles, TriangleAlert, X, type LucideIcon } from 'lucide-react'
-import { type ButtonHTMLAttributes, type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { type ComponentPropsWithRef, type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { initials } from './format'
 
-/* The pieces every page is made of (iOS 26 "Liquid Glass", see .claude/skills/ios26-liquid-glass). Two layers: the content layer
- * (Card, List, fields, tables) is solid; the function layer (Toolbar, Menu, MultiSelect popover, Tabs track, sidebar) is glass floating over it. */
+/* The pieces every page is made of — iOS 26 Liquid Glass, to Apple's numbers (see web/public/specimen.html and
+ * .claude/skills/ios26-liquid-glass). Two layers: the content layer (Card, List, fields, tables) is solid; the function layer (toolbar,
+ * menus, the sidebar, floating bars) is glass. Sizes come from three control sizes only — 28 · 34 · 50 — and the Dynamic Type table. */
+
+/** Touch glow for Liquid Glass: wherever a glass surface is pressed, it lights up from that point (iOS 26 `.interactive()`).
+ *  Call once at start-up. The light itself is drawn by the glass utilities from --gx/--gy/--glow. */
+export function installGlassTouch() {
+  if (typeof document === 'undefined') return
+  document.addEventListener('pointerdown', (e) => {
+    const el = (e.target as Element | null)?.closest?.<HTMLElement>('.glass, .glass-strong, .glass-tint')
+    if (!el) return
+    const r = el.getBoundingClientRect()
+    el.style.setProperty('--gx', `${e.clientX - r.left}px`); el.style.setProperty('--gy', `${e.clientY - r.top}px`); el.style.setProperty('--glow', '1')
+    const off = () => { el.style.setProperty('--glow', '0'); window.removeEventListener('pointerup', off); window.removeEventListener('pointercancel', off) }
+    window.addEventListener('pointerup', off); window.addEventListener('pointercancel', off)
+  }, { passive: true })
+}
 
 export type Tone = 'neutral' | 'accent' | 'ok' | 'warn' | 'bad' | 'ai' | 'solid'
 const TONES: Record<Tone, string> = {
@@ -18,39 +33,50 @@ const TONES: Record<Tone, string> = {
   solid: 'bg-accent text-white',
 }
 
-/** A small capsule: a status, a count, a tag. `<Badge tone="ok">Đang bật</Badge>` */
+/** A status capsule: 24 high, Footnote 13 semibold. `<Badge tone="ok">Đang bật</Badge>` */
 export function Badge({ tone = 'neutral', children, className }: { tone?: Tone; children: ReactNode; className?: string }) {
-  return <span className={clsx('inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-[12px] leading-none font-semibold whitespace-nowrap', TONES[tone], className)}>{children}</span>
+  return <span className={clsx('inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-footnote font-semibold whitespace-nowrap tabular-nums', TONES[tone], className)}>{children}</span>
 }
 
-type Variant = 'primary' | 'secondary' | 'glass' | 'danger' | 'dangerSolid' | 'ghost' | 'segOn'
-type Size = 'sm' | 'md' | 'lg' | 'icon'
+type Variant = 'primary' | 'secondary' | 'tinted' | 'glass' | 'danger' | 'dangerSolid' | 'ghost' | 'segOn'
+type Size = 'sm' | 'md' | 'lg' | 'field' | 'icon' | 'bar'
+/* Styles (HIG): one prominent button per region; the others differ by style, never by size. */
 const VARIANTS: Record<Variant, string> = {
-  primary: 'glass-tint hover:brightness-[1.06]', // tinted glass: THE action of a region (at most one)
-  secondary: 'bg-fill text-ink hover:bg-fill-2',
-  glass: 'glass text-ink hover:brightness-[1.03]', // on a floating bar, over content
-  danger: 'bg-bad-soft text-bad hover:bg-bad/20',
-  dangerSolid: 'bg-bad text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.25)] hover:brightness-[1.06]',
-  ghost: 'bg-transparent text-accent hover:bg-accent-soft', // iOS plain button: tinted text
-  segOn: 'bg-surface text-ink shadow-[0_1px_3px_rgb(0_0_0/0.12)]', // the selected half of a hand-made segmented control (prefer <Tabs>)
+  primary: 'glass-tint press-glass hover:brightness-[1.06]',                 // .glassProminent — THE action of a region
+  secondary: 'bg-fill text-ink press hover:bg-fill-2',                       // gray (.bordered), neutral label
+  tinted: 'bg-accent-soft text-accent press hover:bg-accent/20',             // secondary that still wants attention
+  glass: 'glass text-ink press-glass',                                       // .glass — on a floating bar, over content
+  danger: 'bg-bad-soft text-bad press hover:bg-bad/20',
+  dangerSolid: 'bg-system-red text-white press-glass hover:brightness-[1.06]',
+  ghost: 'bg-transparent text-accent press hover:bg-fill',                   // .borderless — accent text
+  segOn: 'bg-surface text-ink shadow-[0_3px_8px_rgb(0_0_0/0.12),0_3px_1px_rgb(0_0_0/0.04)]', // the chosen half of a hand-made segmented control (prefer <Tabs>)
 }
+/* Three control sizes; every other number follows the height. A finger gets a 44pt target through a transparent margin (pointer: coarse). */
 const SIZES: Record<Size, string> = {
-  sm: 'h-8 px-3 text-[13px] max-lg:h-9',
-  md: 'h-9 px-4 text-[14px] max-lg:h-11 max-lg:px-5',
-  lg: 'h-11 px-6 text-[15px]',
-  icon: 'size-9 p-0 text-[14px] max-lg:size-11', // icon-only: always give it an aria-label
+  sm: 'h-7 gap-1 px-2.5 text-footnote [&_svg]:size-[15px] pointer-coarse:before:-inset-y-2',        // 28 · 13/600 · icon 15
+  md: 'h-[34px] gap-1.5 px-3.5 text-subhead [&_svg]:size-[17px] pointer-coarse:before:-inset-y-1.5', // 34 · 15/600 · icon 17
+  lg: 'h-[50px] gap-2 px-5 text-headline [&_svg]:size-5',                                              // 50 · 17/600 · icon 20
+  field: 'h-11 gap-1.5 px-4 text-subhead [&_svg]:size-[17px]',                                          // 44 · 15/600: only beside a 44 field, so the row lines up
+  icon: 'size-[34px] text-subhead [&_svg]:size-[17px] pointer-coarse:before:-inset-1.5',              // round, icon only: give it an aria-label
+  bar: 'size-11 text-headline [&_svg]:size-5',                                                         // 44, round: a button on a glass bar
 }
 
-/** A capsule button. `variant`: primary (one per region) · secondary (default) · glass (on floating bars) · danger · dangerSolid · ghost · segOn.
- *  `size`: sm · md (default) · lg · icon (round, icon only). `busy` shows a spinner and disables it.
- *  `<Button variant="primary" size="lg" busy={pending}>Lưu</Button>` · `<Button size="icon" variant="ghost" aria-label="Xoá"><Trash2 className="size-4" /></Button>` */
+/** The classes of a button, for something that is not a <button> but must look exactly like one (a <Link>, an <a download>).
+ *  `<Link to="/skills" className={buttonCls('ghost')}>Xem kỹ năng</Link>` */
+export function buttonCls(variant: Variant = 'secondary', size: Size = 'md', className?: string) {
+  return clsx("relative inline-flex shrink-0 items-center justify-center rounded-full font-semibold whitespace-nowrap select-none before:absolute before:inset-0 before:content-[''] disabled:opacity-35 aria-disabled:pointer-events-none aria-disabled:opacity-35",
+    SIZES[size], VARIANTS[variant], className)
+}
+
+/** A capsule button. `variant`: primary (one per region) · secondary (default, gray) · tinted · glass (on floating bars) · danger ·
+ *  dangerSolid · ghost (accent text) · segOn. `size`: sm 28 · md 34 (default) · lg 50 · field 44 (beside a field) · icon (34 round) · bar (44 round).
+ *  Buttons side by side share one size. `busy` swaps in a spinner and disables it. In a <form>, give non-submit buttons `type="button"`.
+ *  `<Button variant="primary">Lưu</Button>` · `<Button size="icon" variant="ghost" aria-label="Xoá"><Trash2 /></Button>` */
 export function Button({ variant = 'secondary', size = 'md', busy, className, children, disabled, ...rest }:
-  ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size; busy?: boolean }) {
+  ComponentPropsWithRef<'button'> & { variant?: Variant; size?: Size; busy?: boolean }) {
   return (
-    <button {...rest} disabled={disabled || busy} aria-busy={busy || undefined}
-      className={clsx('press inline-flex items-center justify-center gap-1.5 rounded-full font-semibold whitespace-nowrap select-none disabled:opacity-40 disabled:saturate-50',
-        SIZES[size], VARIANTS[variant], className)}>
-      {busy && <Loader2 className="size-3.5 animate-spin" aria-hidden />}
+    <button {...rest} disabled={disabled || busy} aria-busy={busy || undefined} className={buttonCls(variant, size, className)}>
+      {busy && <Loader2 className="animate-spin" aria-hidden />}
       {children}
     </button>
   )
@@ -58,138 +84,138 @@ export function Button({ variant = 'secondary', size = 'md', busy, className, ch
 
 function hueOf(name: string) { let h = 0; for (const c of name) h = (h * 31 + c.codePointAt(0)!) % 360; return h }
 
-/** A round monogram with a soft colour taken from the name (like Contacts). `active` makes it tinted glass. */
+/** A round monogram with a soft colour taken from the name (like Contacts). `active` makes it the accent. */
 export function Avatar({ name, size = 40, active }: { name: string; size?: number; active?: boolean }) {
   const hue = hueOf(name)
   return (
-    <span aria-hidden style={{ width: size, height: size, fontSize: size / 2.8, ...(active ? {} : { backgroundImage: `linear-gradient(180deg, hsl(${hue} 42% 66%), hsl(${hue} 42% 52%))` }) }}
-      className={clsx('inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white', active && 'glass-tint')}>
+    <span aria-hidden style={{ width: size, height: size, fontSize: Math.round(size * 0.4), ...(active ? {} : { backgroundImage: `linear-gradient(180deg, hsl(${hue} 30% 70%), hsl(${hue} 28% 55%))` }) }}
+      className={clsx('inline-flex shrink-0 items-center justify-center rounded-full font-semibold tracking-normal text-white', active && 'glass-tint')}>
       {initials(name)}
     </span>
   )
 }
 
-/** A small heading above a group of fields or facts (sentence case, not shouting). */
+/** The heading above a group (iOS section header): Footnote 13, secondary label, inset 16 to line up with the rows' text. */
 export const Label = ({ children }: { children: ReactNode }) =>
-  <h3 className="text-[13px] font-semibold text-ink-2">{children}</h3>
+  <h3 className="px-4 text-footnote text-ink-2">{children}</h3>
 
 /** The three states every data surface owes the user (loading, empty, error); never a blank. */
 export const Loading = ({ label = 'Đang tải…' }: { label?: string }) =>
-  <div role="status" className="flex items-center gap-2 p-6 text-ink-2"><Loader2 className="size-4 animate-spin" aria-hidden />{label}</div>
+  <div role="status" className="flex items-center gap-2 p-6 text-subhead text-ink-2"><Loader2 className="size-[17px] animate-spin" aria-hidden />{label}</div>
 /** Nothing here yet: a round icon and a line of words. `icon` is optional (default: an inbox), `action` an optional button under the words. */
 export const Empty = ({ children, icon: Icon = Inbox, action }: { children: ReactNode; icon?: LucideIcon; action?: ReactNode }) =>
   <div className="flex flex-col items-center gap-3 p-8 text-center">
-    <span aria-hidden className="grid size-12 place-items-center rounded-full bg-fill text-ink-3"><Icon className="size-5" /></span>
-    <p className="max-w-sm text-callout text-ink-2">{children}</p>
+    <span aria-hidden className="grid size-12 place-items-center rounded-full bg-fill text-ink-2"><Icon className="size-6" /></span>
+    <p className="max-w-sm text-subhead text-ink-2">{children}</p>
     {action}
   </div>
 export function ErrorBox({ children, onRetry }: { children?: ReactNode; onRetry?: () => void }) {
   return (
-    <div role="alert" className="m-4 flex flex-wrap items-center gap-x-3 gap-y-2.5 rounded-[14px] bg-bad-soft px-4 py-3 text-footnote text-bad">
-      <span className="flex min-w-0 flex-1 basis-64 items-start gap-2.5"><CircleAlert className="mt-px size-4 shrink-0" aria-hidden /><span className="min-w-0">{children ?? 'Không tải được dữ liệu.'}</span></span>
-      {onRetry && <Button variant="danger" size="sm" className="ml-auto shrink-0" onClick={onRetry}>Thử lại</Button>}
+    <div role="alert" className="m-4 flex flex-wrap items-center gap-x-3 gap-y-2.5 rounded-[18px] bg-bad-soft px-4 py-3 text-subhead text-bad">
+      <span className="flex min-w-0 flex-1 basis-64 items-start gap-2.5"><CircleAlert className="mt-px size-5 shrink-0" aria-hidden /><span className="min-w-0">{children ?? 'Không tải được dữ liệu.'}</span></span>
+      {onRetry && <Button type="button" variant="danger" size="sm" className="ml-auto" onClick={onRetry}>Thử lại</Button>}
     </div>
   )
 }
 
 const NOTICE_ICON: Record<Tone, LucideIcon> = { ok: CheckCircle2, bad: CircleAlert, warn: TriangleAlert, ai: Sparkles, neutral: Info, accent: Info, solid: Info }
 
-/** A message in a page. The icon and the text sit on one line and the text is flush with it; an `action` (a button) goes at the far end, centred
- * on the block, and drops under the text on a narrow screen. Put buttons in `action`, never inside the text. */
+/** A message in a page: icon + Subhead 15 text; an `action` (a `size="sm"` button) at the far end, under the text on a narrow screen. */
 export function Notice({ tone = 'warn', icon, action, children }: { tone?: Tone; icon?: ReactNode; action?: ReactNode; children: ReactNode }) {
   const Icon = NOTICE_ICON[tone]
   return (
-    <div role="status" className={clsx('flex flex-wrap gap-x-3 gap-y-2.5 rounded-[14px] px-4 py-3 text-footnote', action ? 'items-center' : 'items-start', TONES[tone])}>
-      <span className="flex min-w-0 flex-1 basis-64 items-start gap-2.5">{icon ?? <Icon className="mt-px size-4 shrink-0" aria-hidden />}<span className="min-w-0">{children}</span></span>
+    <div role="status" className={clsx('flex flex-wrap gap-x-3 gap-y-2.5 rounded-[18px] px-4 py-3 text-subhead', action ? 'items-center' : 'items-start', TONES[tone])}>
+      <span className="flex min-w-0 flex-1 basis-64 items-start gap-2.5">{icon ?? <Icon className="mt-px size-5 shrink-0" aria-hidden />}<span className="min-w-0">{children}</span></span>
       {action && <span className="ml-auto flex shrink-0 items-center gap-2">{action}</span>}
     </div>
   )
 }
 
-/** The content layer: solid, rounded 20px, hairline ring, no blur. Add `overflow-hidden` when it holds a list or a table. */
+/** The content layer: solid, radius 26, flat on the grouped background. Inside, pad 16 (tiles inside then take radius 8–10). */
 export const Card = ({ children, className }: { children: ReactNode; className?: string }) =>
   <section className={clsx('card', className)}>{children}</section>
 
-/** Inset grouped list: a Card of rows with hairlines that start after the leading content. Rows are <ListRow>.
- *  `<List><ListRow icon={<Avatar name="An" size={32} />} title="An" subtitle="0901…" onClick={open} /></List>` */
+/** Inset grouped list (Settings style): a Card of rows; hairlines start after the leading content. Rows are <ListRow>. */
 export const List = ({ children, className, label }: { children: ReactNode; className?: string; label?: string }) =>
   <ul aria-label={label} className={clsx('card overflow-hidden', className)}>{children}</ul>
 
-/** A row of a <List>. Give `onClick` and it presses and shows a chevron (`chevron={false}` hides it); `trailing` is the right-hand value or control;
- *  `inset` is where the hairline starts (default 16px; 68px after a 40px avatar). Or pass `children` to draw the inside yourself. */
+/** A row of a <List>: at least 52 high on a phone, 44 on a desktop; title Body 17 (Subhead 15 on a desktop), subtitle Footnote 13.
+ *  `onClick` makes it a button with a chevron; `trailing` is the right-hand value or control; `inset` is where the hairline starts
+ *  (16 by default; 60 after a 30 icon square, 72 after a 44 avatar). Or pass `children` to draw the inside yourself. */
 export function ListRow({ icon, title, subtitle, trailing, onClick, chevron, inset, danger, children, className }:
   { icon?: ReactNode; title?: ReactNode; subtitle?: ReactNode; trailing?: ReactNode; onClick?: () => void; chevron?: boolean; inset?: number; danger?: boolean; children?: ReactNode; className?: string }) {
   const inner = children ?? (
     <>
       {icon && <span className="shrink-0">{icon}</span>}
-      <span className="flex min-w-0 flex-1 flex-col"><span className={clsx('truncate text-body font-medium', danger ? 'text-bad' : 'text-ink')}>{title}</span>{subtitle && <span className="truncate text-footnote text-ink-2">{subtitle}</span>}</span>
-      {trailing && <span className="shrink-0 text-callout text-ink-2">{trailing}</span>}
+      <span className="flex min-w-0 flex-1 flex-col"><span className={clsx('truncate text-body lg:text-subhead', danger ? 'text-bad' : 'text-ink')}>{title}</span>{subtitle && <span className="truncate text-footnote text-ink-2">{subtitle}</span>}</span>
+      {trailing && <span className="shrink-0 text-body text-ink-2 lg:text-subhead">{trailing}</span>}
     </>)
   const showChevron = chevron ?? !!onClick
-  const body = 'flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left'
+  const body = 'flex min-h-[52px] w-full items-center gap-3 px-4 py-2 text-left lg:min-h-11'
+  const chev = showChevron && <ChevronRight className="size-[18px] shrink-0 text-ink-3" strokeWidth={2.5} aria-hidden />
   return (
     <li style={inset ? ({ '--inset': `${inset}px` } as CSSProperties) : undefined} className={clsx('row-sep', className)}>
-      {onClick
-        ? <button type="button" onClick={onClick} className={clsx(body, 'press-soft hover:bg-fill/60')}>{inner}{showChevron && <ChevronRight className="size-4 shrink-0 text-ink-3" aria-hidden />}</button>
-        : <div className={body}>{inner}{showChevron && <ChevronRight className="size-4 shrink-0 text-ink-3" aria-hidden />}</div>}
+      {onClick ? <button type="button" onClick={onClick} className={clsx(body, 'press-soft hover:bg-fill/60')}>{inner}{chev}</button> : <div className={body}>{inner}{chev}</div>}
     </li>
   )
 }
 
-/** A floating group of glass-capsule buttons (the toolbar of iOS 26). Put `size="sm"` ghost/icon buttons inside.
- *  `<Toolbar label="Lọc"><Button variant="ghost" size="sm">Hôm nay</Button><Button variant="ghost" size="sm">Tuần</Button></Toolbar>` */
+/** A glass toolbar group (iOS 26): one capsule, 44 high, holding `size="bar"` or small ghost buttons.
+ *  `<Toolbar label="Thao tác"><Button size="bar" variant="ghost" aria-label="Chia sẻ"><Share /></Button></Toolbar>` */
 export const Toolbar = ({ children, className, label }: { children: ReactNode; className?: string; label?: string }) =>
-  <div role="group" aria-label={label} className={clsx('glass inline-flex max-w-full items-center gap-1 rounded-full p-1', className)}>{children}</div>
+  <div role="group" aria-label={label} className={clsx('glass inline-flex h-11 max-w-full items-center rounded-full px-1', className)}>{children}</div>
 
+/** Page title: Title 1 (28/34 bold), a Subhead 15 line under it, the page's one action on the right. */
 export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-      <div className="min-w-0 flex-1 basis-64"><h1 className="text-title-sm [overflow-wrap:anywhere] sm:text-title">{title}</h1>{subtitle && <p className="mt-1 text-footnote text-ink-2">{subtitle}</p>}</div>
+    <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+      <div className="min-w-0 flex-1 basis-64"><h1 className="text-title [overflow-wrap:anywhere]">{title}</h1>{subtitle && <p className="mt-1 text-subhead text-ink-2">{subtitle}</p>}</div>
       {action}
     </header>
   )
 }
 
-/** Input, select and textarea: a soft fill without a border, an accent ring on focus. `aria-invalid` turns the ring red. */
-const fieldBase = 'w-full rounded-field bg-fill px-3.5 text-[15px] font-normal text-ink outline-none placeholder:text-ink-3 ' +
+/** Fields (iOS 26): a capsule 44 high on a soft fill, Body 17, no border; an accent ring on focus, red with `aria-invalid`. */
+const fieldBase = 'w-full bg-fill px-4 text-body font-normal text-ink outline-none placeholder:text-ink-3 ' +
   'transition-[background-color,box-shadow] duration-(--dur-hover) hover:bg-fill-2 ' +
-  'focus:bg-surface focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-accent)_30%,transparent),0_0_0_1px_var(--color-accent)] ' +
-  'aria-invalid:shadow-[0_0_0_1px_var(--color-bad)] disabled:opacity-50 lg:text-[14px]'
-export const fieldCls = `${fieldBase} h-11 lg:h-10`
-/** For a <textarea>: the same, with room for several lines. */
-export const textareaCls = `${fieldBase} min-h-24 py-2.5 leading-snug`
+  'focus:bg-surface focus:shadow-[0_0_0_2px_var(--color-accent)] ' +
+  'aria-invalid:shadow-[0_0_0_2px_var(--color-bad)] disabled:opacity-50'
+export const fieldCls = `${fieldBase} h-11 rounded-full`
+/** For a <textarea>: the same fill and type, radius 22 (half a field's height), room for several lines. */
+export const textareaCls = `${fieldBase} min-h-24 rounded-[22px] py-2.5`
 
-/** A label above a control, with an optional hint (below) and error (below, red). Wraps in a <label>, so the text names the control.
- *  `<Field label="Email" hint="Dùng để đăng nhập"><input className={fieldCls} /></Field>` */
+/** A label above a control (Footnote 13, inset 16 so it lines up with the text inside the capsule), with an optional hint or error below. */
 export function Field({ label, hint, error, children, className }: { label: string; hint?: ReactNode; error?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <label className={clsx('flex flex-col gap-1.5 text-[13px] font-medium text-ink-2', className)}>{label}{children}
-      {hint && !error && <span className="text-caption font-normal text-ink-3">{hint}</span>}
-      {error && <span role="alert" className="text-caption font-normal text-bad">{error}</span>}
+    <label className={clsx('flex flex-col gap-1.5 text-footnote text-ink-2 [&>span:first-child]:px-4', className)}><span>{label}</span>{children}
+      {hint && !error && <span className="px-4 text-footnote text-ink-2">{hint}</span>}
+      {error && <span role="alert" className="px-4 text-footnote text-bad">{error}</span>}
     </label>
   )
 }
 
-/** A search box: a capsule with a magnifier. `onChange` gets the text. `<SearchField label="Tìm khách" value={q} onChange={setQ} />` */
+/** A search box: a 44 capsule with a magnifier. `onChange` gets the text. `<SearchField label="Tìm khách" value={q} onChange={setQ} />` */
 export function SearchField({ value, onChange, label = 'Tìm kiếm', placeholder, className }: { value: string; onChange: (v: string) => void; label?: string; placeholder?: string; className?: string }) {
   return (
     <div className={clsx('relative', className)}>
-      <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-3" aria-hidden />
+      <Search className="pointer-events-none absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-ink-2" strokeWidth={2.25} aria-hidden />
       <input type="search" aria-label={label} value={value} placeholder={placeholder ?? label} onChange={(e) => onChange(e.target.value)}
-        className={clsx(fieldBase, 'h-10 rounded-full pr-9 pl-10 max-lg:h-11 [&::-webkit-search-cancel-button]:hidden')} />
-      {value && <button type="button" aria-label="Xoá tìm kiếm" onClick={() => onChange('')} className="press absolute top-1/2 right-2 grid size-6 -translate-y-1/2 place-items-center rounded-full bg-fill-2 text-ink-2"><X className="size-3" aria-hidden /></button>}
+        className={clsx(fieldBase, 'h-11 rounded-full pr-10 pl-10 [&::-webkit-search-cancel-button]:hidden')} />
+      {value && <button type="button" aria-label="Xoá tìm kiếm" onClick={() => onChange('')} className="press absolute top-1/2 right-3 grid size-5 -translate-y-1/2 place-items-center rounded-full bg-ink-3 text-surface"><X className="size-3" strokeWidth={3} aria-hidden /></button>}
     </div>
   )
 }
 
-/** An iOS switch for a setting that takes effect at once (one that needs «Lưu» is a checkbox). `label` is its accessible name.
- *  `<Toggle label="Tự động trả lời" checked={on} onChange={setOn} />` */
+/** An iOS 26 switch (64 × 28, capsule knob 38 × 24 that swells into a glass lens while held) for a setting that takes effect at once
+ *  (one that needs «Lưu» is a checkbox). `<Toggle label="Tự động trả lời" checked={on} onChange={setOn} />` */
 export function Toggle({ checked, onChange, label, disabled, className }: { checked: boolean; onChange: (on: boolean) => void; label: string; disabled?: boolean; className?: string }) {
   return (
     <button type="button" role="switch" aria-checked={checked} aria-label={label} disabled={disabled} onClick={() => onChange(!checked)}
-      className={clsx('press group relative inline-flex h-[31px] w-[51px] shrink-0 items-center rounded-full p-[2px] transition-colors duration-(--dur-snappy) disabled:opacity-40', checked ? 'bg-ok' : 'bg-fill-2', className)}>
-      <span aria-hidden className={clsx('size-[27px] rounded-full bg-current text-white shadow-[0_3px_8px_rgb(0_0_0/0.15),0_1px_1px_rgb(0_0_0/0.16)] transition-[translate,width] duration-(--dur-bouncy) ease-bouncy group-active:w-[34px]',
-        checked ? 'translate-x-5 group-active:translate-x-[13px]' : 'translate-x-0')} />
+      className={clsx('group relative inline-flex h-7 w-16 shrink-0 rounded-full transition-colors duration-(--dur-snappy) disabled:opacity-35', checked ? 'bg-system-green' : 'bg-fill-2', className)}>
+      <span aria-hidden className={clsx('absolute top-0.5 left-0.5 h-6 w-[38px] rounded-full bg-white shadow-[0_3px_8px_rgb(0_0_0/0.15),0_3px_1px_rgb(0_0_0/0.06)]',
+        'transition-[translate,scale,background-color,box-shadow] duration-(--dur-bouncy) ease-bouncy',
+        'group-active:scale-x-[1.35] group-active:scale-y-[1.45] group-active:bg-white/25 group-active:backdrop-blur-[1px] group-active:backdrop-saturate-[1.6] group-active:shadow-[inset_0_0_0_0.5px_rgb(255_255_255/0.9),inset_1px_1.5px_0_-0.5px_white,0_6px_18px_rgb(0_0_0/0.18)]',
+        checked && 'translate-x-[22px]')} />
     </button>
   )
 }
@@ -205,12 +231,14 @@ export function useChosenTabInView<E extends HTMLElement>(chosen: string) {
   return row
 }
 
-/** A segmented control: a glass-grey track with a pill that slides to the chosen tab (and does not animate on first paint).
+/** iOS segmented control: a 36 track, a 32 pill, Footnote 13 semibold. When the choice changes the pill runs like a drop of liquid — it
+ *  stretches over both segments, then settles on the new one with a bounce. `tight` packs more segments into a narrow column.
  *  `<Tabs tabs={[{ id: 'a', label: 'Tất cả', count: 3 }]} value={tab} onChange={setTab} />` */
 export function Tabs<T extends string>({ tabs, value, onChange, tight }: { tabs: { id: T; label: string; count?: number }[]; value: T; onChange: (id: T) => void; tight?: boolean }) {
   const row = useChosenTabInView<HTMLDivElement>(value)
+  const pillEl = useRef<HTMLSpanElement>(null)
+  const last = useRef<{ x: number; w: number } | null>(null)
   const [pill, setPill] = useState<{ x: number; w: number } | null>(null)
-  const [ready, setReady] = useState(false)
   const sig = tabs.map((t) => `${t.id}:${t.label}:${t.count ?? ''}`).join('|')
   useLayoutEffect(() => {
     const measure = () => {
@@ -223,19 +251,69 @@ export function Tabs<T extends string>({ tabs, value, onChange, tight }: { tabs:
     ro.observe(row.current)
     return () => ro.disconnect()
   }, [value, sig, row])
-  useEffect(() => { const id = requestAnimationFrame(() => setReady(true)); return () => cancelAnimationFrame(id) }, [])
+  useLayoutEffect(() => {
+    const a = last.current, b = pill, el = pillEl.current
+    last.current = pill
+    if (!a || !b || !el || a.x === b.x || typeof el.animate !== 'function' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const x0 = Math.min(a.x, b.x), w0 = Math.max(a.x + a.w, b.x + b.w) - x0
+    el.animate([{ translate: `${a.x}px 0`, width: `${a.w}px` }, { translate: `${x0}px 0`, width: `${w0}px`, offset: 0.35 }, { translate: `${b.x}px 0`, width: `${b.w}px` }],
+      { duration: 600, easing: getComputedStyle(el).getPropertyValue('--ease-bouncy') || 'ease-out' })
+  }, [pill])
   return (
-    <div ref={row} role="tablist" className="relative flex w-fit max-w-full min-w-0 gap-0.5 overflow-x-auto rounded-full bg-fill p-1 [scrollbar-width:none]">
-      {pill && <span aria-hidden style={{ translate: `${pill.x}px 0`, width: pill.w }}
-        className={clsx('absolute top-1 bottom-1 left-0 rounded-full bg-surface shadow-[0_1px_3px_rgb(0_0_0/0.12),0_0_0_0.5px_rgb(0_0_0/0.04)]', ready && 'transition-[translate,width] duration-(--dur-bouncy) ease-bouncy')} />}
+    <div ref={row} role="tablist" className="group/seg relative flex h-9 w-fit max-w-full min-w-0 overflow-x-auto rounded-full bg-fill p-0.5 [scrollbar-width:none]">
+      {pill && <span ref={pillEl} aria-hidden style={{ translate: `${pill.x}px 0`, width: pill.w }}
+        className="absolute top-0.5 bottom-0.5 left-0 rounded-full bg-seg-pill shadow-[0_3px_8px_rgb(0_0_0/0.12),0_3px_1px_rgb(0_0_0/0.04)] transition-[scale] duration-(--dur-snappy) ease-snappy group-active/seg:scale-x-[1.04] group-active/seg:scale-y-[1.1]" />}
       {tabs.map((t) => (
         <button key={t.id} role="tab" aria-selected={t.id === value} onClick={() => onChange(t.id)}
-          className={clsx('press relative z-[1] flex h-8 shrink-0 items-center rounded-full font-semibold whitespace-nowrap max-lg:h-9', tight ? 'gap-1 px-2 text-[12.5px]' : 'gap-1.5 px-3.5 text-[13px]',
-            !pill && t.id === value && 'bg-surface shadow-[0_1px_3px_rgb(0_0_0/0.12)]',
-            t.id === value ? 'text-ink' : 'text-ink-2 hover:text-ink')}>
-          {t.label}{t.count !== undefined && <span className={clsx('text-xs tabular-nums', t.id === value ? 'text-accent' : 'text-ink-3')}>{t.count}</span>}
+          className={clsx('relative z-[1] flex h-8 shrink-0 items-center rounded-full text-footnote font-semibold whitespace-nowrap text-ink', tight ? 'gap-1 px-2' : 'gap-1.5 px-3.5',
+            !pill && t.id === value && 'bg-seg-pill shadow-[0_3px_8px_rgb(0_0_0/0.12)]')}>
+          {t.label}{t.count !== undefined && <span className="font-normal text-ink-2 tabular-nums">{t.count}</span>}
         </button>
       ))}
+    </div>
+  )
+}
+
+/** The same segmented control as <Tabs> (36 track, 32 pill, Footnote 13 semibold, the liquid slide), for a CHOICE rather than a set of views:
+ *  each segment is a button with `aria-pressed` (`role="radio"` + `aria-checked` inside a radiogroup when `radio`). Use it where a page's tests
+ *  or meaning call for buttons or radios instead of tabs. `<Segmented label="Chế độ gửi" options={[{ id: 'manual', label: 'Duyệt tay' }]} value={m} onChange={setM} />` */
+export function Segmented<T extends string>({ options, value, onChange, label, radio, disabled }:
+  { options: { id: T; label: ReactNode; title?: string }[]; value: T; onChange: (id: T) => void; label: string; radio?: boolean; disabled?: boolean }) {
+  const row = useRef<HTMLDivElement>(null)
+  const pillEl = useRef<HTMLSpanElement>(null)
+  const last = useRef<{ x: number; w: number } | null>(null)
+  const [pill, setPill] = useState<{ x: number; w: number } | null>(null)
+  useLayoutEffect(() => {
+    const measure = () => {
+      const el = row.current?.querySelector<HTMLElement>('[data-on="true"]')
+      setPill(el && el.offsetWidth > 0 ? { x: el.offsetLeft, w: el.offsetWidth } : null)
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined' || !row.current) return
+    const ro = new ResizeObserver(measure)
+    ro.observe(row.current)
+    return () => ro.disconnect()
+  }, [value, options.length])
+  useLayoutEffect(() => {
+    const a = last.current, b = pill, el = pillEl.current
+    last.current = pill
+    if (!a || !b || !el || a.x === b.x || typeof el.animate !== 'function' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const x0 = Math.min(a.x, b.x), w0 = Math.max(a.x + a.w, b.x + b.w) - x0
+    el.animate([{ translate: `${a.x}px 0`, width: `${a.w}px` }, { translate: `${x0}px 0`, width: `${w0}px`, offset: 0.35 }, { translate: `${b.x}px 0`, width: `${b.w}px` }],
+      { duration: 600, easing: getComputedStyle(el).getPropertyValue('--ease-bouncy') || 'ease-out' })
+  }, [pill])
+  return (
+    <div ref={row} role={radio ? 'radiogroup' : 'group'} aria-label={label} className="group/seg relative flex h-9 w-fit max-w-full min-w-0 overflow-x-auto rounded-full bg-fill p-0.5 [scrollbar-width:none]">
+      {pill && <span ref={pillEl} aria-hidden style={{ translate: `${pill.x}px 0`, width: pill.w }}
+        className="absolute top-0.5 bottom-0.5 left-0 rounded-full bg-seg-pill shadow-[0_3px_8px_rgb(0_0_0/0.12),0_3px_1px_rgb(0_0_0/0.04)] transition-[scale] duration-(--dur-snappy) ease-snappy group-active/seg:scale-x-[1.04] group-active/seg:scale-y-[1.1]" />}
+      {options.map((o) => {
+        const on = o.id === value
+        return (
+          <button key={o.id} type="button" disabled={disabled} title={o.title} data-on={on} onClick={() => onChange(o.id)}
+            {...(radio ? { role: 'radio', 'aria-checked': on } : { 'aria-pressed': on })}
+            className={clsx('relative z-[1] flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-footnote font-semibold whitespace-nowrap text-ink disabled:opacity-35',
+              !pill && on && 'bg-seg-pill shadow-[0_3px_8px_rgb(0_0_0/0.12)]')}>{o.label}</button>)
+      })}
     </div>
   )
 }
@@ -244,16 +322,16 @@ export function Meter({ label, value, total, tone = 'accent' }: { label: string;
   const pct = total ? Math.min(100, Math.round((value / total) * 100)) : 0
   return (
     <div className="flex-1">
-      <div className="mb-1.5 flex justify-between text-caption"><span className="text-ink-2">{label}</span><b className="tabular-nums">{value.toLocaleString('vi-VN')} / {total?.toLocaleString('vi-VN') ?? '–'}</b></div>
-      <div role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={label} className="h-1.5 overflow-hidden rounded-full bg-fill">
-        <div className={clsx('h-1.5 rounded-full transition-[width] duration-(--dur-smooth) ease-smooth', tone === 'ai' ? 'bg-ai' : 'bg-accent')} style={{ width: `${pct}%` }} />
+      <div className="mb-1.5 flex justify-between text-footnote"><span className="text-ink-2">{label}</span><b className="font-semibold tabular-nums">{value.toLocaleString('vi-VN')} / {total?.toLocaleString('vi-VN') ?? '–'}</b></div>
+      <div role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={label} className="h-1 overflow-hidden rounded-full bg-fill-2">
+        <div className={clsx('h-1 rounded-full transition-[width] duration-(--dur-smooth) ease-smooth', tone === 'ai' ? 'bg-ai' : 'bg-accent')} style={{ width: `${pct}%` }} />
       </div>
     </div>
   )
 }
 
-/** A dialog over the page (a bottom sheet with a grabber on a phone): Escape or a click outside closes it. The caller decides what is inside.
- *  For buttons at the bottom, use `<div className="flex justify-end gap-2 max-sm:flex-col-reverse max-sm:[&>*]:w-full">`. */
+/** A dialog (radius 34, pad 20; a bottom sheet with a grabber on a phone). Title: Title 3. It settles down from slightly larger, as iOS
+ *  alerts do. Escape or a click outside closes it. Buttons at the bottom: one size (md), `<div className="flex justify-end gap-2 max-sm:flex-col-reverse max-sm:[&>*]:w-full">`. */
 export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
@@ -261,13 +339,13 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
     return () => window.removeEventListener('keydown', key)
   }, [onClose])
   return (
-    <div className="fixed inset-0 z-50 grid animate-scrim-in place-items-center overflow-y-auto bg-scrim p-4 backdrop-blur-[2px] max-sm:place-items-end max-sm:p-0" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
+    <div className="fixed inset-0 z-50 grid animate-scrim-in place-items-center overflow-y-auto bg-scrim p-4 max-sm:place-items-end max-sm:p-2" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <div role="dialog" aria-modal="true" aria-label={title}
-        className={clsx('flex w-full animate-dialog-in flex-col gap-4 rounded-sheet bg-surface p-6 shadow-(--shadow-lift) max-sm:max-h-[92dvh] max-sm:animate-sheet-in max-sm:overflow-y-auto max-sm:rounded-b-none max-sm:pb-[max(24px,env(safe-area-inset-bottom))]',
+        className={clsx('flex w-full animate-dialog-in flex-col gap-4 rounded-sheet bg-surface p-5 shadow-(--shadow-lift) max-sm:max-h-[92dvh] max-sm:animate-sheet-in max-sm:overflow-y-auto max-sm:pb-[max(20px,env(safe-area-inset-bottom))]',
           wide ? 'max-w-xl' : 'max-w-md')}>
-        <span aria-hidden className="mx-auto -mt-3 mb-1 h-[5px] w-9 rounded-full bg-fill-2 sm:hidden" />
-        <div className="flex items-start gap-3"><h2 className="flex-1 text-headline [overflow-wrap:anywhere]">{title}</h2>
-          <button type="button" aria-label="Đóng" onClick={onClose} className="press grid size-8 shrink-0 place-items-center rounded-full bg-fill text-ink-2 hover:bg-fill-2"><X className="size-4" aria-hidden /></button></div>
+        <span aria-hidden className="mx-auto -mt-2 h-[5px] w-9 rounded-full bg-ink-3 sm:hidden" />
+        <div className="flex items-start gap-3"><h2 className="flex-1 pt-1 text-title3 [overflow-wrap:anywhere]">{title}</h2>
+          <Button type="button" size="icon" aria-label="Đóng" onClick={onClose}><X strokeWidth={2.5} aria-hidden /></Button></div>
         {children}
       </div>
     </div>
@@ -297,8 +375,8 @@ export function SidePanel({ label, open, onClose, at = 'xl', className, children
     <>
       {open && <div aria-hidden className={clsx('fixed inset-0 z-40 animate-scrim-in bg-scrim', n.wide)} onClick={onClose} />}
       <aside ref={box} tabIndex={-1} aria-label={label} className={clsx('bg-surface outline-none', n.box, !open && n.shut, className)}>
-        {open && <div className={clsx('sticky top-0 z-10 flex justify-end bg-surface p-2', n.wide)}>
-          <button type="button" aria-label="Đóng" onClick={onClose} className="press grid size-10 place-items-center rounded-full bg-fill text-ink-2 hover:bg-fill-2"><X className="size-5" aria-hidden /></button></div>}
+        {open && <div className={clsx('sticky top-0 z-10 flex justify-end bg-surface p-3', n.wide)}>
+          <Button type="button" size="icon" aria-label="Đóng" onClick={onClose}><X strokeWidth={2.5} aria-hidden /></Button></div>}
         {children}
       </aside>
     </>
@@ -310,13 +388,12 @@ export interface MenuItem { label: string; icon?: ReactNode; danger?: boolean; d
 /** A table that turns into one card per row on a phone, from the same markup: `block` on the table and its body, `STACK_ROW` on each row and
  * `STACK_CELL` with a `data-label` on each cell; the head row is hidden there. */
 export const STACK_ROW = 'max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max-md:gap-y-2.5 max-md:p-4'
-export const STACK_CELL = 'max-md:block max-md:min-w-0 max-md:p-0 max-md:before:mb-0.5 max-md:before:block max-md:before:text-[11px] max-md:before:font-normal max-md:before:text-ink-3 max-md:before:content-[attr(data-label)]'
+export const STACK_CELL = 'max-md:block max-md:min-w-0 max-md:p-0 max-md:before:mb-0.5 max-md:before:block max-md:before:text-footnote max-md:before:font-normal max-md:before:text-ink-2 max-md:before:content-[attr(data-label)]'
 
-/** The "⋯" of a row: rare actions out of the way, in a glass menu that grows from the button. Closes on a click outside, on Escape and after a choice. */
+/** The "⋯" of a row: rare actions in a glass menu (radius 22, rows 44, Body 17, icons on the right) that grows out of the button itself.
+ *  Drawn in <body> so no card can clip it; opens upward when there is no room below. Closes on a click outside, Escape, scroll and a choice. */
 export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
   const [open, setOpen] = useState(false)
-  // Where the menu sits, from the trigger's place on screen. It is drawn in <body> (a portal) so no card that clips, scrolls or is made of glass
-  // (backdrop-filter makes `fixed` relative to it) can cut it off; it opens upward when there is no room below.
   const [at, setAt] = useState<{ top?: number; bottom?: number; right: number; up: boolean } | null>(null)
   const box = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLDivElement>(null)
@@ -340,20 +417,28 @@ export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
       window.removeEventListener('resize', shut); window.removeEventListener('scroll', shut, true)
     }
   }, [open])
+  // The menu grows out of the button's own shape: its clip starts as the button's capsule and opens to the full menu.
+  useLayoutEffect(() => {
+    const el = list.current, r = box.current?.getBoundingClientRect()
+    if (!open || !el || !r || typeof el.animate !== 'function' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const m = el.getBoundingClientRect()
+    const from = `inset(${Math.max(0, r.top - m.top)}px ${Math.max(0, m.right - r.right)}px ${Math.max(0, m.bottom - r.bottom)}px ${Math.max(0, r.left - m.left)}px round ${r.height / 2}px)`
+    el.animate([{ clipPath: from, opacity: 0.5 }, { clipPath: 'inset(0 round 22px)', opacity: 1 }], { duration: 480, easing: getComputedStyle(el).getPropertyValue('--ease-snappy') || 'ease-out' })
+  }, [open, at])
   const toggle = () => { if (!open) place(); setOpen(!open) }
   return (
     <div ref={box} className="relative">
       <button type="button" aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={toggle}
-        className={clsx('press grid size-9 place-items-center rounded-full text-ink-2 hover:bg-fill max-lg:size-11', open && 'bg-fill')}><Ellipsis className="size-4" aria-hidden /></button>
+        className={clsx("press relative grid size-[34px] place-items-center rounded-full text-ink-2 before:absolute before:inset-0 before:content-[''] hover:bg-fill pointer-coarse:before:-inset-1.5", open && 'bg-fill')}><Ellipsis className="size-5" aria-hidden /></button>
       {open && createPortal(
         <div ref={list} role="menu" aria-label={label} style={at ? { top: at.top, bottom: at.bottom, right: at.right } : undefined}
-          className={clsx('enter-pop fixed z-[70] w-56 rounded-menu glass-strong p-1.5', at?.up ? 'origin-bottom-right' : 'origin-top-right')}>
+          className="fixed z-[70] w-[250px] rounded-menu glass-strong p-1.5">
           {items.map((it) => (
             <div key={it.label}>
-              {it.divider && <div className="mx-3 my-1 h-px bg-line" />}
+              {it.divider && <div className="-mx-1.5 my-1.5 h-2 bg-fill" />}
               <button type="button" role="menuitem" onClick={() => { setOpen(false); it.onClick() }}
-                className={clsx('press flex h-10 w-full items-center gap-3 rounded-[12px] px-3 text-left text-[14px] font-medium max-lg:h-11', it.danger ? 'text-bad hover:bg-bad-soft' : 'text-ink hover:bg-fill')}>
-                <span className="min-w-0 flex-1 truncate">{it.label}</span>{it.icon && <span className="shrink-0 [&>svg]:size-4">{it.icon}</span>}</button>
+                className={clsx('flex h-11 w-full items-center gap-3 rounded-[16px] px-3.5 text-left text-body hover:bg-fill', it.danger ? 'text-bad' : 'text-ink')}>
+                <span className="min-w-0 flex-1 truncate">{it.label}</span>{it.icon && <span className="shrink-0 [&>svg]:size-5">{it.icon}</span>}</button>
             </div>))}
         </div>, document.body)}
     </div>
@@ -363,8 +448,8 @@ export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
 export interface PickOption { id: string; label: string; note?: string }
 const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase()
 
-/** Choose any number of things from a long list: what is chosen sits on top as chips, «+ Thêm» opens a list with a search box and a tick for each,
- *  «Bỏ chọn» empties it. Search ignores accents. Closes on a click outside and on Escape (without closing the dialog it sits in). */
+/** Choose any number of things from a long list: chosen ones sit on top as 28-high chips, «+ Thêm» opens a glass list with a search box and a
+ *  tick for each, «Bỏ chọn» empties it. Search ignores accents. Closes on a click outside and on Escape (without closing the dialog it sits in). */
 export function MultiSelect({ options, value, onChange, addLabel = 'Thêm', searchLabel = 'Tìm theo tên…', noun = 'mục' }:
   { options: PickOption[]; value: string[]; onChange: (ids: string[]) => void; addLabel?: string; searchLabel?: string; noun?: string }) {
   const [open, setOpen] = useState(false)
@@ -384,28 +469,27 @@ export function MultiSelect({ options, value, onChange, addLabel = 'Thêm', sear
     <div ref={box} className="relative flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
         {chosen.map((o) => (
-          <span key={o.id} className="inline-flex h-7 items-center gap-1.5 rounded-full bg-accent-soft pr-1 pl-3 text-xs font-semibold text-accent">
-            {o.label}{o.note && <span className="font-normal text-ink-3">({o.note})</span>}
-            <button type="button" aria-label={`Bỏ ${o.label}`} onClick={() => toggle(o.id)} className="press grid size-5 place-items-center rounded-full hover:bg-accent/15"><X className="size-3" aria-hidden /></button>
+          <span key={o.id} className="inline-flex h-7 items-center gap-1 rounded-full bg-accent-soft pr-1 pl-3 text-footnote font-semibold text-accent">
+            {o.label}{o.note && <span className="font-normal text-ink-2">({o.note})</span>}
+            <button type="button" aria-label={`Bỏ ${o.label}`} onClick={() => toggle(o.id)} className="press grid size-5 place-items-center rounded-full hover:bg-accent/15"><X className="size-3" strokeWidth={3} aria-hidden /></button>
           </span>))}
-        <button type="button" aria-haspopup="true" aria-expanded={open} onClick={() => { setOpen(!open); setQ('') }}
-          className="press inline-flex h-7 items-center gap-1 rounded-full bg-fill px-3 text-xs font-semibold text-ink-2 hover:bg-fill-2 hover:text-accent">+ {addLabel}</button>
+        <Button type="button" size="sm" aria-haspopup="true" aria-expanded={open} onClick={() => { setOpen(!open); setQ('') }}>+ {addLabel}</Button>
       </div>
       {open && (
-        <div role="group" aria-label={`Chọn ${noun}`} className="enter-pop absolute top-full left-0 z-30 mt-2 w-full max-w-sm origin-top-left rounded-menu glass-strong p-2">
+        <div role="group" aria-label={`Chọn ${noun}`} className="enter-pop absolute top-full left-0 z-30 mt-2 w-full max-w-sm origin-top-left rounded-menu glass-strong p-1.5">
           <input autoFocus type="search" aria-label={`Tìm ${noun}`} value={q} onChange={(e) => setQ(e.target.value)} placeholder={searchLabel}
-            className={clsx(fieldBase, 'h-9 rounded-[12px] text-sm')} />
-          <div className="mt-1.5 max-h-56 overflow-y-auto">
-            {shown.length === 0 ? <p className="p-3 text-center text-xs text-ink-2">{options.length === 0 ? `Chưa có ${noun} nào để chọn.` : 'Không có kết quả.'}</p>
+            className={clsx(fieldBase, 'h-9 rounded-[16px] px-3 text-subhead')} />
+          <div className="mt-1 max-h-60 overflow-y-auto">
+            {shown.length === 0 ? <p className="p-3 text-center text-footnote text-ink-2">{options.length === 0 ? `Chưa có ${noun} nào để chọn.` : 'Không có kết quả.'}</p>
               : shown.map((o) => (
-                <label key={o.id} className={clsx('flex cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-[13px] hover:bg-fill', value.includes(o.id) && 'bg-accent-soft')}>
-                  <input type="checkbox" checked={value.includes(o.id)} onChange={() => toggle(o.id)} className="size-[18px] rounded-[5px] accent-(--color-accent)" />
-                  <span className="min-w-0 flex-1 truncate">{o.label}</span>{o.note && <span className="text-xs text-ink-2">{o.note}</span>}
+                <label key={o.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[16px] px-3 text-body hover:bg-fill lg:text-subhead">
+                  <input type="checkbox" checked={value.includes(o.id)} onChange={() => toggle(o.id)} className="size-5 accent-(--color-accent)" />
+                  <span className="min-w-0 flex-1 truncate">{o.label}</span>{o.note && <span className="text-footnote text-ink-2">{o.note}</span>}
                 </label>))}
           </div>
-          <div className="mt-1.5 flex items-center justify-between border-t border-line px-1 pt-2">
-            <button type="button" disabled={value.length === 0} onClick={() => onChange([])} className="text-xs font-semibold text-accent disabled:text-ink-3">Bỏ chọn</button>
-            <button type="button" onClick={() => setOpen(false)} className="text-xs font-semibold text-ink-2 hover:text-ink">Xong</button>
+          <div className="-mx-1.5 mt-1 flex items-center justify-between border-t-[0.5px] border-line px-3 pt-1.5">
+            <Button type="button" size="sm" variant="ghost" disabled={value.length === 0} onClick={() => onChange([])}>Bỏ chọn</Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>Xong</Button>
           </div>
         </div>)}
     </div>

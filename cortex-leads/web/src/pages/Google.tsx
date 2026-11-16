@@ -36,12 +36,12 @@ function ConnectForm({ configured }: { configured: boolean }) {
   return (
     <Card className="overflow-hidden"><form onSubmit={submit}>
       <SHead title="Kết nối một tài khoản Google" desc="Mỗi giáo viên (hoặc tài khoản của trung tâm) kết nối một lần. Cần hai tài khoản khác nhau thì kết nối hai lần, rồi chọn tài khoản nào dùng cho lớp hay Drive nào." />
-      <div className="flex flex-col gap-[18px] px-4 py-5 sm:px-6">
+      <div className="flex flex-col gap-4 px-4 py-5 sm:px-6">
         <label className="flex flex-col gap-1.5 text-footnote font-semibold">Tên gọi<input className={fieldCls} value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Google của cô Lan" /></label>
-        <details className="group rounded-field bg-surface-2 px-3.5 py-3 text-callout">
+        <details className="group rounded-field bg-surface-2 px-3.5 py-3 text-subhead">
           <summary className="cursor-pointer list-none text-footnote marker:hidden"><b>Quyền cấp cho Cortex:</b> <span className="text-ink-2">{chosen.length === 4 && !kinds.drive_read ? 'Classroom và Drive, đủ cho lớp học' : `${chosen.length} quyền đã chọn`}</span> <span className="font-semibold text-accent group-open:hidden">· Tuỳ chỉnh</span></summary>
           <div className="mt-3 flex flex-col gap-3">
-        <fieldset className="flex flex-col gap-2 text-callout"><legend className="mb-2 text-footnote font-semibold">Dùng cho</legend>
+        <fieldset className="flex flex-col gap-2 text-subhead"><legend className="mb-2 text-footnote font-semibold">Dùng cho</legend>
             {(['classroom', 'classroom_post', 'classroom_create', 'drive', 'drive_read'] as const).map((k) => (
               <label key={k} className="flex items-center gap-2.5"><input type="checkbox" className="size-[18px] accent-accent" checked={kinds[k]} onChange={(e) => setKinds({ ...kinds, [k]: e.target.checked })} />
                 {k === 'classroom' ? 'Classroom: chấm bài, giao bài' : k === 'classroom_post' ? 'Đăng tổng kết buổi học lên Classroom' : k === 'classroom_create' ? 'Tạo lớp mới trên Classroom (khi thêm lớp)' : k === 'drive' ? 'Drive: thư mục của lớp, tải bản ghi lên' : 'Đọc thư mục Drive có sẵn (bản ghi Google Meet)'}</label>))}</fieldset>
@@ -49,7 +49,7 @@ function ConnectForm({ configured }: { configured: boolean }) {
           </div>
         </details>
         {connect.isError && <p role="alert" className="text-footnote text-bad">{explain(connect.error)}</p>}
-        <div><Button variant="primary" type="submit" className="h-10" busy={connect.isPending} disabled={!configured || label.trim().length < 2 || chosen.length === 0}><Plug className="size-4" aria-hidden />Đăng nhập bằng Google</Button></div>
+        <div><Button variant="primary" type="submit" busy={connect.isPending} disabled={!configured || label.trim().length < 2 || chosen.length === 0}><Plug aria-hidden />Đăng nhập bằng Google</Button></div>
       </div>
     </form></Card>
   )
@@ -96,10 +96,10 @@ function Account({ a }: { a: GoogleAccount }) {
   return (
     <div role="row" style={{ '--inset': '16px' } as CSSProperties} className="row-sep flex flex-col gap-4 px-4 py-5 sm:px-5">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-accent text-callout font-semibold text-white" aria-hidden>{a.label.slice(0, 1).toUpperCase()}</span>
-        <span className="min-w-0 flex-1 basis-44"><b className="block truncate text-callout">{a.label}</b><span className="block truncate text-caption text-ink-2">{a.email ?? 'Không rõ email'} · nối <Time iso={a.connected_at} as="when" /></span></span>
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-callout font-semibold text-white" aria-hidden>{a.label.slice(0, 1).toUpperCase()}</span>
+        <span className="min-w-0 flex-1 basis-44"><b className="block truncate text-headline lg:text-subhead">{a.label}</b><span className="block truncate text-caption text-ink-2">{a.email ?? 'Không rõ email'} · nối <Time iso={a.connected_at} as="when" /></span></span>
         <Badge tone={off ? 'bad' : 'ok'}>{off ? 'Đã ngắt' : 'Đang kết nối'}</Badge>
-        <Button busy={reconnect.isPending} onClick={() => reconnect.mutate({ id: a.id, kinds: ['classroom', 'classroom_post', 'classroom_create', 'drive', 'drive_read'] }, { onSuccess: (r) => window.location.assign(r.url) })}><RefreshCw className="size-3.5" aria-hidden />Kết nối lại</Button>
+        <Button busy={reconnect.isPending} onClick={() => reconnect.mutate({ id: a.id, kinds: ['classroom', 'classroom_post', 'classroom_create', 'drive', 'drive_read'] }, { onSuccess: (r) => window.location.assign(r.url) })}><RefreshCw aria-hidden />Kết nối lại</Button>
         <Menu label="Thêm thao tác" items={[
           ...(off ? [] : [{ label: 'Ngắt kết nối', icon: <Power className="size-4" aria-hidden />, onClick: () => setDialog('revoke') }]),
           { label: 'Xóa tài khoản', icon: <Trash2 className="size-4" aria-hidden />, danger: true, divider: !off, onClick: () => setDialog('delete') }]} />
@@ -111,11 +111,11 @@ function Account({ a }: { a: GoogleAccount }) {
             return (
               <li key={p.key} className="flex items-start gap-2.5 text-footnote">
                 <span className={on ? 'mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-ok-soft text-ok' : 'mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-fill text-ink-3'}>{on ? <CheckCircle2 className="size-3.5" aria-hidden /> : <Minus className="size-3.5" aria-hidden />}</span>
-                <span className="min-w-0"><b className={on ? 'block font-semibold' : 'block font-medium text-ink-3'}>{p.title}</b><span className="block text-caption text-ink-3">{on ? p.hint : 'Chưa cấp'}</span></span>
+                <span className="min-w-0"><b className={on ? 'block font-semibold' : 'block text-ink-2'}>{p.title}</b><span className="block text-caption text-ink-2">{on ? p.hint : 'Chưa cấp'}</span></span>
               </li>)
           })}
         </ul>)}
-      {!off && missing.length > 0 && <p className="text-caption text-ink-3">Muốn cấp thêm quyền, bấm «Kết nối lại» và tick đủ các mục ở màn hình Google.</p>}
+      {!off && missing.length > 0 && <p className="text-caption text-ink-2">Muốn cấp thêm quyền, bấm «Kết nối lại» và tick đủ các mục ở màn hình Google.</p>}
       {reconnect.isError && <p role="alert" className="text-caption text-bad">{explain(reconnect.error)}</p>}
       {dialog === 'revoke' && <RevokeAccountDialog a={a} onClose={() => setDialog(null)} />}
       {dialog === 'delete' && <DeleteAccountDialog a={a} onClose={() => setDialog(null)} />}
@@ -133,7 +133,7 @@ export function GoogleSection() {
         {!q.data.configured && <Notice tone="warn">Máy chủ chưa bật đăng nhập Google. Nhờ người hỗ trợ kỹ thuật bật tính năng này.</Notice>}
         <Card className="overflow-hidden">
           <SHead title="Tài khoản Google đã kết nối" desc="Lớp, thư mục Drive và webhook được chọn ở trang Lớp học." />
-          {q.data.items.length === 0 ? <p className="px-6 py-9 text-center text-ink-3">Chưa kết nối tài khoản Google nào.</p> : q.data.items.map((a) => <Account key={a.id} a={a} />)}
+          {q.data.items.length === 0 ? <p className="px-6 py-9 text-center text-subhead text-ink-2">Chưa kết nối tài khoản Google nào.</p> : q.data.items.map((a) => <Account key={a.id} a={a} />)}
         </Card>
         <ConnectForm configured={q.data.configured} />
       </>}
