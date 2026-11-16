@@ -25,10 +25,10 @@ function ConversationList({ filter, setFilter, activeId, onOpen }: { filter: Con
   const q = useConversations(filter)
   const c = q.data?.counts
   return (
-    <section aria-label="Danh sách hội thoại" className={clsx('flex w-full shrink-0 flex-col border-line bg-surface md:w-85 md:border-r-[0.5px] xl:w-96', activeId && 'max-md:hidden')}>
+    <section aria-label="Danh sách hội thoại" className={clsx('flex w-full shrink-0 flex-col border-line bg-surface md:w-85 md:border-r-[0.5px] xl:w-110', activeId && 'max-md:hidden')}>
       <div className="flex flex-col gap-3 px-4 pt-5 pb-2">
-        <div className="flex items-center justify-between"><h1 className="text-title">Hộp thư</h1><Search className="size-[18px] text-ink-2" aria-hidden /></div>
-        <Tabs tight value={filter} onChange={setFilter} tabs={[
+        <div className="flex items-center justify-between"><h1 className="text-large-title max-sm:text-title">Hộp thư</h1><Search className="size-[18px] text-ink-2" aria-hidden /></div>
+        <Tabs tight full value={filter} onChange={setFilter} tabs={[
           { id: 'need_human', label: 'Cần người', count: c?.need_human }, { id: 'waiting', label: 'Đang chờ', count: c?.waiting },
           { id: 'silent', label: 'Khách im', count: c?.silent }, { id: 'all', label: 'Tất cả' }]} />
       </div>
@@ -79,7 +79,7 @@ function DraftCard({ d, conv }: { d: Draft; conv: Conversation }) {
       {d.needs_human && <Notice tone="bad">Hệ thống không tự gửi nháp này. Bạn quyết định và tự liên hệ khách.</Notice>}
       {act.isError && <Notice tone="bad">{explain(act.error)}</Notice>}
       {/* the one or two things done every time are buttons; the rarer answers wait in "⋯" */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className={clsx('grid items-center gap-2 [&>button]:w-full', canSend ? 'grid-cols-[1fr_1fr_auto]' : 'grid-cols-[1fr_auto]')}>
         {canSend ? <>
           <Button variant="primary" busy={act.isPending} onClick={() => run('approved', editing ? text : undefined)}>Duyệt &amp; gửi</Button>
           <Button onClick={() => setEditing((v) => !v)}>{editing ? 'Dùng nháp gốc' : 'Sửa nháp'}</Button>
@@ -203,7 +203,7 @@ function Profile({ conv, open, onClose }: { conv: Conversation; open: boolean; o
           </div>))}
       </div>
       <div className="flex flex-col gap-2.5"><Label>Kết quả</Label>
-        <div className="flex flex-wrap gap-2 px-1">{OUTCOMES.map(([k, l]) => <Button size="sm" key={k} busy={outcome.isPending} onClick={() => outcome.mutate(k)}>{l}</Button>)}</div></div>
+        <div className="grid grid-cols-2 gap-2">{OUTCOMES.map(([k, l]) => <Button size="sm" key={k} busy={outcome.isPending} onClick={() => outcome.mutate(k)}>{l}</Button>)}</div></div>
       <div className="flex flex-col gap-2.5"><Label>AI đã làm gì</Label>
         {conv.log.length === 0 ? <p className="px-4 text-footnote text-ink-2">Chưa có gì.</p> : <div className="card overflow-hidden">{conv.log.map((l, i) => (
           <div key={i} className="row-sep flex gap-3 px-4 py-2.5 text-footnote"><Time iso={l.at} className="shrink-0 text-ink-2 tabular-nums" /><span>{l.label}{l.skill ? <span className="text-ink-2"> · {skillTitle(l.skill)}</span> : ''}</span></div>))}</div>}
@@ -224,7 +224,7 @@ function Detail({ id }: { id: string }) {
 
 function Welcome({ counts, name, paused, settings }: { counts?: Record<ConvFilter, number>; name: string; paused: boolean; settings: boolean }) {
   const stat = (n: number | undefined, label: string, tone: string) => (
-    <div className="card flex min-w-36 flex-col gap-1 px-5 py-4">
+    <div className="card flex min-w-0 flex-col gap-1 px-5 py-4">
       <b className={clsx('text-title tabular-nums', tone)}>{n ?? '–'}</b><span className="text-footnote text-ink-2">{label}</span>
     </div>
   )
@@ -234,7 +234,7 @@ function Welcome({ counts, name, paused, settings }: { counts?: Record<ConvFilte
         <p className="mt-1 max-w-md text-subhead text-ink-2">{counts && counts.need_human + counts.waiting + counts.silent === 0
           ? 'Hiện không có khách nào đang chờ. Khi có khách nhắn hoặc AI cần bạn quyết, hội thoại sẽ hiện ở bên trái.'
           : 'Đây là tình hình hộp thư. Chọn một mục ở bên trái để bắt đầu.'}</p></div>
-      <div className="flex flex-wrap justify-center gap-3">{stat(counts?.need_human, 'Cần bạn quyết', 'text-bad')}{stat(counts?.waiting, 'Khách đang chờ', 'text-warn')}{stat(counts?.silent, 'Khách im, chưa ai nhắn lại', 'text-ink')}</div>
+      <div className="grid w-full max-w-2xl grid-cols-3 gap-3">{stat(counts?.need_human, 'Cần bạn quyết', 'text-bad')}{stat(counts?.waiting, 'Khách đang chờ', 'text-warn')}{stat(counts?.silent, 'Khách im, chưa ai nhắn lại', 'text-ink')}</div>
       {paused && <Notice tone="bad">AI đang tạm dừng: khách nhắn sẽ không có nháp cho tới khi bạn bật lại.</Notice>}
       <div className="flex gap-2"><Link to="/skills" className={buttonCls('ghost')}>Xem kỹ năng của AI</Link>{settings && <Link to="/settings?tab=ai" className={buttonCls('ghost')}>Cài đặt AI</Link>}</div>
     </div>

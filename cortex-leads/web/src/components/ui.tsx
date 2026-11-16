@@ -135,9 +135,10 @@ export function Notice({ tone = 'warn', icon, action, children }: { tone?: Tone;
 export const Card = ({ children, className }: { children: ReactNode; className?: string }) =>
   <section className={clsx('card', className)}>{children}</section>
 
-/** Inset grouped list (Settings style): a Card of rows; hairlines start after the leading content. Rows are <ListRow>. */
-export const List = ({ children, className, label }: { children: ReactNode; className?: string; label?: string }) =>
-  <ul aria-label={label} className={clsx('card overflow-hidden', className)}>{children}</ul>
+/** Inset grouped list (Settings style): a Card of rows; hairlines start after the leading content. Rows are <ListRow>.
+ *  `plain` drops the card: rows straight on a plain (white) page, as Mail and Files lists are. */
+export const List = ({ children, className, label, plain }: { children: ReactNode; className?: string; label?: string; plain?: boolean }) =>
+  <ul aria-label={label} className={clsx(plain ? '-mx-4 sm:mx-0' : 'card overflow-hidden', className)}>{children}</ul>
 
 /** A row of a <List>: at least 52 high on a phone, 44 on a desktop; title Body 17 (Subhead 15 on a desktop), subtitle Footnote 13.
  *  `onClick` makes it a button with a chevron; `trailing` is the right-hand value or control; `inset` is where the hairline starts
@@ -165,15 +166,48 @@ export function ListRow({ icon, title, subtitle, trailing, onClick, chevron, ins
 export const Toolbar = ({ children, className, label }: { children: ReactNode; className?: string; label?: string }) =>
   <div role="group" aria-label={label} className={clsx('glass inline-flex h-11 max-w-full items-center rounded-full px-1', className)}>{children}</div>
 
-/** Page title: Title 1 (28/34 bold), a Subhead 15 line under it, the page's one action on the right. */
-export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {
+/** The title row of a page (iPadOS 26): a Large Title (34) on the left with a Subhead line under it; the page's actions on the right as a row
+ *  of glass buttons (`variant="glass"`; at most one `primary`). `back` puts a round glass back button before the title. */
+export function PageHeader({ title, subtitle, action, back }: { title: ReactNode; subtitle?: ReactNode; action?: ReactNode; back?: ReactNode }) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-      <div className="min-w-0 flex-1 basis-64"><h1 className="text-title [overflow-wrap:anywhere]">{title}</h1>{subtitle && <p className="mt-1 text-subhead text-ink-2">{subtitle}</p>}</div>
-      {action}
+    <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+      <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
+        {back}
+        <h1 className="text-large-title [overflow-wrap:anywhere] max-sm:text-title">{title}</h1>
+        {subtitle && <p className="max-w-[70ch] text-subhead text-ink-2">{subtitle}</p>}
+      </div>
+      {action && <div className="flex shrink-0 flex-wrap items-center gap-2 sm:pt-1.5">{action}</div>}
     </header>
   )
 }
+
+/** The frame of every page. Two kinds, as iOS has them:
+ *  - `plain` (default): lists and tables — white, edge to edge, rows with hairlines and no cards around them (iPadOS Files, Mail).
+ *  - `grouped`: settings, forms, the detail of one thing — the grouped grey background with inset white cards (Settings, Contacts).
+ *  The header is a Large Title with the page's actions at the right; `fill` makes the page itself not scroll (a master–detail page that
+ *  scrolls inside its columns). Content width: `narrow` (720) for forms and settings, otherwise the full width.
+ *  `<Page title="Kỹ năng" subtitle="…" actions={<Button variant="glass"><Plus />Tạo kỹ năng</Button>}>…</Page>` */
+export function Page({ title, subtitle, actions, back, grouped, fill, narrow, children, className }:
+  { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; back?: ReactNode; grouped?: boolean; fill?: boolean; narrow?: boolean; children: ReactNode; className?: string }) {
+  return (
+    <div className={clsx('flex h-full flex-col', grouped ? 'bg-app' : 'bg-surface', fill ? 'overflow-y-auto xl:overflow-hidden' : 'overflow-y-auto')}>
+      <div className={clsx('flex w-full min-h-0 flex-1 flex-col gap-6 px-4 pt-5 pb-10 sm:px-6 lg:px-8 lg:pt-7 [&>*]:shrink-0', narrow && 'mx-auto max-w-3xl', fill && 'xl:pb-6', className)}>
+        <PageHeader title={title} subtitle={subtitle} action={actions} back={back} />
+        {children}
+      </div>
+    </div>
+  )
+}
+
+/** Classes for a round glass back button at the top of a page: `<Link to="/skills" aria-label="Về Kỹ năng" className={backCls}><ChevronLeft /></Link>` */
+export const backCls = buttonCls('glass', 'bar', 'mb-2 self-start')
+
+/** Tables on a plain page (iPadOS Files list view): no card, Footnote column heads in secondary label, 0.5px hairlines, a row lights up on hover.
+ *  `<table className={TABLE}><thead><tr className={TH_ROW}><th>Tên</th></tr></thead><tbody><tr className={TR}><td className={TD}>…</td></tr></tbody></table>` */
+export const TABLE = 'w-full border-collapse text-left'
+export const TH_ROW = 'border-b-[0.5px] border-line text-footnote text-ink-2 [&>th]:px-3 [&>th]:py-2 [&>th]:font-normal [&>th]:whitespace-nowrap first:[&>th]:pl-0'
+export const TR = 'border-b-[0.5px] border-line text-subhead transition-colors hover:bg-fill/50'
+export const TD = 'px-3 py-2.5 align-middle first:pl-0'
 
 /** Fields (iOS 26): a capsule 44 high on a soft fill, Body 17, no border; an accent ring on focus, red with `aria-invalid`. */
 const fieldBase = 'w-full bg-fill px-4 text-body font-normal text-ink outline-none placeholder:text-ink-3 ' +
@@ -231,10 +265,11 @@ export function useChosenTabInView<E extends HTMLElement>(chosen: string) {
   return row
 }
 
-/** iOS segmented control: a 36 track, a 32 pill, Footnote 13 semibold. When the choice changes the pill runs like a drop of liquid — it
+/** iOS segmented control: a 36 track, a 32 pill, Footnote 13 semibold; every segment is as wide as the widest (iOS divides the control
+ *  equally), and `full` stretches the control to its container. When the choice changes the pill runs like a drop of liquid — it
  *  stretches over both segments, then settles on the new one with a bounce. `tight` packs more segments into a narrow column.
  *  `<Tabs tabs={[{ id: 'a', label: 'Tất cả', count: 3 }]} value={tab} onChange={setTab} />` */
-export function Tabs<T extends string>({ tabs, value, onChange, tight }: { tabs: { id: T; label: string; count?: number }[]; value: T; onChange: (id: T) => void; tight?: boolean }) {
+export function Tabs<T extends string>({ tabs, value, onChange, tight, full }: { tabs: { id: T; label: string; count?: number }[]; value: T; onChange: (id: T) => void; tight?: boolean; full?: boolean }) {
   const row = useChosenTabInView<HTMLDivElement>(value)
   const pillEl = useRef<HTMLSpanElement>(null)
   const last = useRef<{ x: number; w: number } | null>(null)
@@ -260,12 +295,12 @@ export function Tabs<T extends string>({ tabs, value, onChange, tight }: { tabs:
       { duration: 600, easing: getComputedStyle(el).getPropertyValue('--ease-bouncy') || 'ease-out' })
   }, [pill])
   return (
-    <div ref={row} role="tablist" className="group/seg relative flex h-9 w-fit max-w-full min-w-0 overflow-x-auto rounded-full bg-fill p-0.5 [scrollbar-width:none]">
+    <div ref={row} role="tablist" className={clsx('group/seg relative grid h-9 max-w-full min-w-0 auto-cols-fr grid-flow-col overflow-x-auto rounded-full bg-fill p-0.5 [scrollbar-width:none]', full ? 'w-full' : 'w-fit')}>
       {pill && <span ref={pillEl} aria-hidden style={{ translate: `${pill.x}px 0`, width: pill.w }}
         className="absolute top-0.5 bottom-0.5 left-0 rounded-full bg-seg-pill shadow-[0_3px_8px_rgb(0_0_0/0.12),0_3px_1px_rgb(0_0_0/0.04)] transition-[scale] duration-(--dur-snappy) ease-snappy group-active/seg:scale-x-[1.04] group-active/seg:scale-y-[1.1]" />}
       {tabs.map((t) => (
         <button key={t.id} role="tab" aria-selected={t.id === value} onClick={() => onChange(t.id)}
-          className={clsx('relative z-[1] flex h-8 shrink-0 items-center rounded-full text-footnote font-semibold whitespace-nowrap text-ink', tight ? 'gap-1 px-2' : 'gap-1.5 px-3.5',
+          className={clsx('relative z-[1] flex h-8 items-center justify-center rounded-full text-footnote font-semibold whitespace-nowrap text-ink', tight ? 'gap-1 px-2' : 'gap-1.5 px-3.5',
             !pill && t.id === value && 'bg-seg-pill shadow-[0_3px_8px_rgb(0_0_0/0.12)]')}>
           {t.label}{t.count !== undefined && <span className="font-normal text-ink-2 tabular-nums">{t.count}</span>}
         </button>
@@ -277,8 +312,8 @@ export function Tabs<T extends string>({ tabs, value, onChange, tight }: { tabs:
 /** The same segmented control as <Tabs> (36 track, 32 pill, Footnote 13 semibold, the liquid slide), for a CHOICE rather than a set of views:
  *  each segment is a button with `aria-pressed` (`role="radio"` + `aria-checked` inside a radiogroup when `radio`). Use it where a page's tests
  *  or meaning call for buttons or radios instead of tabs. `<Segmented label="Chế độ gửi" options={[{ id: 'manual', label: 'Duyệt tay' }]} value={m} onChange={setM} />` */
-export function Segmented<T extends string>({ options, value, onChange, label, radio, disabled }:
-  { options: { id: T; label: ReactNode; title?: string }[]; value: T; onChange: (id: T) => void; label: string; radio?: boolean; disabled?: boolean }) {
+export function Segmented<T extends string>({ options, value, onChange, label, radio, disabled, full }:
+  { options: { id: T; label: ReactNode; title?: string }[]; value: T; onChange: (id: T) => void; label: string; radio?: boolean; disabled?: boolean; full?: boolean }) {
   const row = useRef<HTMLDivElement>(null)
   const pillEl = useRef<HTMLSpanElement>(null)
   const last = useRef<{ x: number; w: number } | null>(null)
@@ -303,7 +338,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, r
       { duration: 600, easing: getComputedStyle(el).getPropertyValue('--ease-bouncy') || 'ease-out' })
   }, [pill])
   return (
-    <div ref={row} role={radio ? 'radiogroup' : 'group'} aria-label={label} className="group/seg relative flex h-9 w-fit max-w-full min-w-0 overflow-x-auto rounded-full bg-fill p-0.5 [scrollbar-width:none]">
+    <div ref={row} role={radio ? 'radiogroup' : 'group'} aria-label={label} className={clsx('group/seg relative grid h-9 max-w-full min-w-0 auto-cols-fr grid-flow-col overflow-x-auto rounded-full bg-fill p-0.5 [scrollbar-width:none]', full ? 'w-full' : 'w-fit')}>
       {pill && <span ref={pillEl} aria-hidden style={{ translate: `${pill.x}px 0`, width: pill.w }}
         className="absolute top-0.5 bottom-0.5 left-0 rounded-full bg-seg-pill shadow-[0_3px_8px_rgb(0_0_0/0.12),0_3px_1px_rgb(0_0_0/0.04)] transition-[scale] duration-(--dur-snappy) ease-snappy group-active/seg:scale-x-[1.04] group-active/seg:scale-y-[1.1]" />}
       {options.map((o) => {
@@ -311,12 +346,24 @@ export function Segmented<T extends string>({ options, value, onChange, label, r
         return (
           <button key={o.id} type="button" disabled={disabled} title={o.title} data-on={on} onClick={() => onChange(o.id)}
             {...(radio ? { role: 'radio', 'aria-checked': on } : { 'aria-pressed': on })}
-            className={clsx('relative z-[1] flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-footnote font-semibold whitespace-nowrap text-ink disabled:opacity-35',
+            className={clsx('relative z-[1] flex h-8 items-center justify-center gap-1.5 rounded-full px-3.5 text-footnote font-semibold whitespace-nowrap text-ink disabled:opacity-35',
               !pill && on && 'bg-seg-pill shadow-[0_3px_8px_rgb(0_0_0/0.12)]')}>{o.label}</button>)
       })}
     </div>
   )
 }
+
+/** A row whose cells share one width (iOS never lets each cell size itself to its words): button groups, stat tiles, filters.
+ *  `cols` fixes how many per row on a phone (default: all in one row, or 2 per row with `wrap`). On wider screens the cells stay in one row.
+ *  `<EqualRow>{OUTCOMES.map(o => <Button size="sm" key={o}>{o}</Button>)}</EqualRow>` */
+export function EqualRow({ children, wrap, className }: { children: ReactNode; wrap?: boolean; className?: string }) {
+  return <div className={clsx('grid gap-2 [&>*]:w-full [&>*]:min-w-0', wrap ? 'grid-cols-2 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none' : 'auto-cols-fr grid-flow-col', className)}>{children}</div>
+}
+
+/** The buttons at the foot of a dialog, as an iOS alert has them: side by side and equally wide (cancel first, the action last);
+ *  stacked full-width on a phone with the action at the bottom, near the thumb. One size for all (md). */
+export const DialogActions = ({ children, className }: { children: ReactNode; className?: string }) =>
+  <div className={clsx('grid auto-cols-fr grid-flow-col gap-2 pt-1 max-sm:grid-flow-row max-sm:auto-rows-auto [&>*]:w-full', className)}>{children}</div>
 
 export function Meter({ label, value, total, tone = 'accent' }: { label: string; value: number; total: number | null; tone?: 'accent' | 'ai' }) {
   const pct = total ? Math.min(100, Math.round((value / total) * 100)) : 0
@@ -331,7 +378,7 @@ export function Meter({ label, value, total, tone = 'accent' }: { label: string;
 }
 
 /** A dialog (radius 34, pad 20; a bottom sheet with a grabber on a phone). Title: Title 3. It settles down from slightly larger, as iOS
- *  alerts do. Escape or a click outside closes it. Buttons at the bottom: one size (md), `<div className="flex justify-end gap-2 max-sm:flex-col-reverse max-sm:[&>*]:w-full">`. */
+ *  alerts do. Escape or a click outside closes it. Buttons at the bottom: `<DialogActions>` (equal widths, one size). */
 export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
