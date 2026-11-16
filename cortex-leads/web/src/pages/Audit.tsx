@@ -1,3 +1,4 @@
+import clsx from 'clsx'
 import { Download, ShieldCheck, X } from 'lucide-react'
 import { useState } from 'react'
 import { explain } from '../api/client'
@@ -94,7 +95,8 @@ export function Audit() {
         ? <Notice tone="ok">Nhật ký nguyên vẹn: {verify.data.checked} dòng liên kết đúng.</Notice>
         : <Notice tone="bad">Phát hiện dòng bị sửa hoặc mất, bắt đầu từ lúc {verify.data.first_bad ? full(verify.data.first_bad) : '?'}.</Notice>)}
       {verify.isError && <Notice tone="bad">{explain(verify.error)}</Notice>}
-      <form className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] items-end gap-3" onSubmit={(e) => { e.preventDefault(); set({ q: search.trim() || undefined }) }}>
+      {/* Filters: time and the selects share one width, search takes the room left, the button is as wide as its word */}
+      <form className={clsx('grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-3', owner ? 'xl:grid-cols-[minmax(15rem,1.2fr)_repeat(3,minmax(0,1fr))_minmax(0,1.9fr)]' : 'xl:grid-cols-[minmax(15rem,1.2fr)_repeat(2,minmax(0,1fr))_minmax(0,1.9fr)]')} onSubmit={(e) => { e.preventDefault(); set({ q: search.trim() || undefined }) }}>
         <DateRange value={range} onChange={(r) => { setRange(r); set({ date_from: r.from, date_to: r.to }) }} />
         {owner && <Field label="Người thực hiện">
           <select className={field} value={q.actor ?? ''} onChange={(e) => set({ actor: e.target.value || undefined })}><option value="">Tất cả</option>{data?.actors.map((a) => <option key={a}>{a}</option>)}</select></Field>}
@@ -102,9 +104,12 @@ export function Audit() {
           <select className={field} value={q.category ?? ''} onChange={(e) => set({ category: e.target.value || undefined })}><option value="">Tất cả</option>{Object.entries(data?.categories ?? {}).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
         <Field label="Kết quả">
           <select className={field} value={q.result ?? ''} onChange={(e) => set({ result: e.target.value || undefined })}><option value="">Tất cả</option>{Object.entries(RESULT).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></Field>
-        <Field label="Tìm" className="min-w-0">
-          <input className={`${field} min-w-0`} placeholder="Tóm tắt, IP, mã yêu cầu…" value={search} onChange={(e) => setSearch(e.target.value)} /></Field>
-        <Button type="submit" size="field" className="w-full">Tìm</Button>
+        {/* search and its button are one cell, so the button stays as wide as its word wherever the row wraps */}
+        <div className={clsx('flex min-w-0 items-end gap-2 max-lg:col-span-full', owner ? 'lg:col-span-2 xl:col-span-1' : 'lg:col-span-full xl:col-span-1')}>
+          <Field label="Tìm" className="min-w-0 flex-1">
+            <input className={`${field} min-w-0`} placeholder="Tóm tắt, IP, mã yêu cầu…" value={search} onChange={(e) => setSearch(e.target.value)} /></Field>
+          <Button type="submit" variant="primary" size="field">Tìm</Button>
+        </div>
       </form>
       <div className="flex flex-col md:min-h-80 md:flex-1">
         {isPending ? <Loading /> : isError ? <ErrorBox onRetry={() => refetch()}>Không tải được nhật ký.</ErrorBox> : !data.items.length ? <Empty>Không có sự kiện nào khớp bộ lọc.</Empty> : (

@@ -106,10 +106,14 @@ export function DateRange({ value, onChange, now }: { value: Range; onChange: (r
   const summary = draft.from && draft.to ? `${days(draft.from, draft.to)} ngày · ${dayFull(draft.from).slice(0, 5)} – ${dayFull(draft.to).slice(0, 5)}` : draft.from ? 'Chọn ngày kết thúc' : 'Chưa chọn khoảng nào'
   const filtered = !!(value.from || value.to)
   return (
-    <div ref={root} className="relative">
-      <Button type="button" size="field" variant={filtered || open ? 'tinted' : 'secondary'} className="max-w-full" aria-haspopup="dialog" aria-expanded={open} onClick={() => (open ? setOpen(false) : openIt())}>
-        <CalendarDays aria-hidden />Thời gian:<span>{rangeLabel(value)}</span><ChevronDown aria-hidden />
-      </Button>
+    // Laid out as a labelled field, so it lines up with the selects beside it: label above, a 44 capsule that reads like a select.
+    <div ref={root} className="relative flex min-w-0 flex-col gap-1.5">
+      <span aria-hidden className="px-4 text-footnote text-ink-2">Thời gian</span>
+      <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => (open ? setOpen(false) : openIt())}
+        className={clsx('flex h-11 w-full min-w-0 items-center gap-2 rounded-full pr-3 pl-4 text-left text-body outline-none transition-colors focus-visible:shadow-[0_0_0_2px_var(--color-accent)]',
+          filtered || open ? 'bg-accent/15 text-accent' : 'bg-fill text-ink hover:bg-fill-2')}>
+        <CalendarDays aria-hidden className="size-[18px] shrink-0" /><span className="sr-only">Thời gian:</span><span className="min-w-0 flex-1 truncate">{rangeLabel(value)}</span><ChevronDown aria-hidden className="size-4 shrink-0 opacity-60" />
+      </button>
       {open && (
         <div role="dialog" aria-label="Chọn khoảng thời gian" className="glass-strong z-30 animate-rise-in overflow-hidden rounded-menu max-sm:fixed max-sm:inset-x-3 max-sm:top-3 max-sm:max-h-[calc(100dvh-1.5rem)] max-sm:overflow-y-auto sm:absolute sm:top-full sm:left-0 sm:mt-2 sm:w-[560px]">
           <div className="flex max-sm:flex-col">
