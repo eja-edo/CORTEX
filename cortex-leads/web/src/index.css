@@ -34,6 +34,7 @@
   --color-system-green: rgb(52 199 89);     /* switch on, success dots: the bright system colour, not text */
   --color-system-red: rgb(255 56 60);
   --color-system-gray: rgb(142 142 147);  /* a neutral icon square */
+  --color-bubble: rgb(233 233 235);       /* an incoming message (iMessage grey) */
   --color-seg-pill: #ffffff;                /* the chosen segment */
 
   /* ---- Radius ---- controls are capsules (rounded-full). Containers: */
@@ -111,7 +112,7 @@
     --color-bad: rgb(255 66 69);  --color-bad-soft: rgb(255 66 69 / 0.18);
     --color-ai: rgb(219 52 242);  --color-ai-soft: rgb(219 52 242 / 0.16);
     --color-scrim: rgb(0 0 0 / 0.45);
-    --color-system-green: rgb(48 209 88); --color-system-red: rgb(255 66 69); --color-seg-pill: rgb(99 99 102);
+    --color-system-green: rgb(48 209 88); --color-system-red: rgb(255 66 69); --color-seg-pill: rgb(99 99 102); --color-bubble: rgb(38 38 40);
     --glass-bg: rgb(36 36 38 / 0.55); --glass-bg-strong: rgb(40 40 42 / 0.76); --glass-bg-clear: rgb(30 30 30 / 0.3);
     --glass-hi: rgb(255 255 255 / 0.32); --glass-lo: rgb(255 255 255 / 0.08); --glass-glow: 255 255 255 / 0.2;
     --shadow-float: 0 1px 3px rgb(0 0 0 / 0.4), 0 8px 32px rgb(0 0 0 / 0.45);
@@ -132,7 +133,7 @@
     --color-bad: rgb(255 66 69);  --color-bad-soft: rgb(255 66 69 / 0.18);
     --color-ai: rgb(219 52 242);  --color-ai-soft: rgb(219 52 242 / 0.16);
     --color-scrim: rgb(0 0 0 / 0.45);
-    --color-system-green: rgb(48 209 88); --color-system-red: rgb(255 66 69); --color-seg-pill: rgb(99 99 102);
+    --color-system-green: rgb(48 209 88); --color-system-red: rgb(255 66 69); --color-seg-pill: rgb(99 99 102); --color-bubble: rgb(38 38 40);
     --glass-bg: rgb(36 36 38 / 0.55); --glass-bg-strong: rgb(40 40 42 / 0.76); --glass-bg-clear: rgb(30 30 30 / 0.3);
     --glass-hi: rgb(255 255 255 / 0.32); --glass-lo: rgb(255 255 255 / 0.08); --glass-glow: 255 255 255 / 0.2;
     --shadow-float: 0 1px 3px rgb(0 0 0 / 0.4), 0 8px 32px rgb(0 0 0 / 0.45);

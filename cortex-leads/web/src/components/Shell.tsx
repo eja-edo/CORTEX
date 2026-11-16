@@ -43,12 +43,12 @@ function menuOf(me: Me): Section[] {
 
 function Item({ leaf, nested }: { leaf: Leaf; nested?: boolean }) {
   const Icon = leaf.icon
-  // iPadOS 26 sidebar: rows 36 on a desktop (44 on a phone), Subhead 15 (Body 17 on a phone), icons in the accent colour, the chosen row a soft fill.
-  const row = 'press flex h-9 items-center gap-3 rounded-full px-3 text-subhead text-ink max-lg:h-11 max-lg:text-body'
-  const glyph = <Icon className="size-5 shrink-0 text-accent" aria-hidden />
+  // iPadOS 26 sidebar (Files, Mail): rows 36 on a desktop (44 on a phone), Subhead 15 (Body 17 on a phone), monochrome icons; the chosen row is a grey capsule with its label and icon in the accent.
+  const row = 'press flex h-9 items-center gap-3 rounded-full px-3 text-subhead max-lg:h-11 max-lg:text-body'
+  const glyph = <Icon className="size-5 shrink-0" aria-hidden />
   if (!leaf.to) return <span aria-disabled title="Sắp có" className={clsx(row, 'cursor-not-allowed text-ink-3')}>{glyph}{leaf.label}</span>
   return (
-    <NavLink to={leaf.to} className={({ isActive }) => clsx(row, nested && 'pl-4', isActive ? 'bg-fill-2 font-semibold' : 'hover:bg-fill')}>
+    <NavLink to={leaf.to} className={({ isActive }) => clsx(row, nested && 'pl-4', isActive ? 'bg-fill-2 font-semibold text-accent' : 'text-ink hover:bg-fill')}>
       {glyph}<span className="min-w-0 flex-1 truncate">{leaf.label}</span>{!!leaf.badge && <Badge tone="solid">{leaf.badge}</Badge>}
     </NavLink>
   )
@@ -75,7 +75,7 @@ function MenuGroup({ g }: { g: Group }) {
     <div className="flex flex-col gap-0.5">
       <button type="button" aria-expanded={!folded} aria-controls={`menu-${g.id}`} onClick={toggle}
         className="press flex h-9 w-full items-center gap-3 rounded-full px-3 text-left text-subhead text-ink hover:bg-fill max-lg:h-11 max-lg:text-body">
-        <Icon className="size-5 shrink-0 text-accent" aria-hidden /><span className="min-w-0 flex-1 truncate">{g.label}</span><ChevronRight className={clsx('size-4 shrink-0 text-ink-3 transition-[rotate] duration-(--dur-snappy) ease-snappy', !folded && 'rotate-90')} strokeWidth={2.5} aria-hidden />
+        <Icon className="size-5 shrink-0" aria-hidden /><span className="min-w-0 flex-1 truncate">{g.label}</span><ChevronRight className={clsx('size-4 shrink-0 text-ink-3 transition-[rotate] duration-(--dur-snappy) ease-snappy', !folded && 'rotate-90')} strokeWidth={2.5} aria-hidden />
       </button>
       {!folded && <div id={`menu-${g.id}`} className="flex flex-col gap-0.5 pl-4">{g.items.map((i) => <Item key={i.label} leaf={i} nested />)}</div>}
     </div>
@@ -123,7 +123,8 @@ export function Shell({ me }: { me: Me }) {
         </div>
       </aside>
       <div inert={menu} className="flex h-full min-w-0 flex-1 flex-col">
-        <header className="glass z-20 mx-2 mt-2 flex h-[52px] shrink-0 items-center gap-2 rounded-full pr-4 pl-1 lg:hidden">
+        {/* inside a conversation on a phone the page has its own bar (back · person · profile), as Messages does: one bar, not two */}
+        <header className={clsx('glass z-20 mx-2 mt-2 flex h-[52px] shrink-0 items-center gap-2 rounded-full pr-4 pl-1 lg:hidden', /^\/inbox\/./.test(pathname) && 'max-md:hidden')}>
           <button ref={opener} type="button" aria-label="Mở menu" aria-expanded={menu} aria-controls="main-menu" onClick={() => setMenu(true)} className="press relative grid size-11 place-items-center rounded-full text-ink hover:bg-fill">
             <Menu className="size-5" aria-hidden />{!!me.needs_person && <span aria-hidden className="absolute top-2.5 right-2.5 size-2 rounded-full bg-system-red" />}</button>
           <span className="glass-tint flex size-7 items-center justify-center rounded-full" aria-hidden><Brain className="size-4" /></span>
