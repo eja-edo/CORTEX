@@ -4,7 +4,7 @@ import { explain } from '../api/client'
 import { useClassroomOptions, useDeleteAssignment, useEditAssignment, usePublishAssignment } from '../api/hooks'
 import type { Criterion, PostingInfo } from '../api/types'
 import { Time } from '../components/Time'
-import { Badge, Button, Field, Label, Notice } from '../components/ui'
+import { Badge, Button, EqualRow, Field, Label, Notice } from '../components/ui'
 import { area, AudienceFields, audienceReady, criteriaOf, CriteriaEditor, EVERYONE, field, POSTING, rowsOf, toIso, toLocal, WhenFields, whenReady, type Audience, type Row, type When } from './PostingFields'
 
 type Work = PostingInfo & {
@@ -59,7 +59,7 @@ export function EditWork({ a, classId, onDone }: { a: Work; classId?: string; on
       <textarea aria-label="Đáp án" rows={4} value={key} onChange={(e) => setKey(e.target.value)} className={area} />
       <textarea aria-label="Cách kiểm tra" rows={4} value={check} onChange={(e) => setCheck(e.target.value)} className={area} />
       {edit.isError && <Notice tone="bad">{explain(edit.error)}</Notice>}
-      <div className="glass sticky bottom-3 z-10 flex gap-2 rounded-full p-1.5"><Button variant="primary" className="flex-1" busy={edit.isPending} disabled={!ok} onClick={save}>Lưu thay đổi</Button><Button onClick={onDone}>Huỷ</Button></div>
+      <EqualRow className="glass sticky bottom-3 z-10 rounded-full p-1.5"><Button variant="primary" busy={edit.isPending} disabled={!ok} onClick={save}>Lưu thay đổi</Button><Button onClick={onDone}>Huỷ</Button></EqualRow>
     </div>
   )
 }
@@ -76,8 +76,8 @@ export function WorkActions({ a, onEdit }: { a: Work; onEdit: () => void }) {
       {publish.isError && <Notice tone="bad">{explain(publish.error)}</Notice>}
       {del.isError && <Notice tone="bad">{explain(del.error)}</Notice>}
       {confirm && <Notice tone="warn">Xoá «{a.title}» khỏi Classroom? Bài nộp của học sinh trên Classroom cũng mất. Điểm đã duyệt vẫn giữ ở đây; bài đang chờ chấm sẽ bị bỏ qua.</Notice>}
-      <div className="flex flex-wrap items-center gap-2">
-        {waiting && <Button variant="primary" busy={publish.isPending} onClick={() => publish.mutate(a.id)}><Send aria-hidden />Đăng cho học sinh ngay</Button>}
+      <div className="grid grid-cols-2 gap-2 [&>*]:w-full">
+        {waiting && <Button variant="primary" className="col-span-2" busy={publish.isPending} onClick={() => publish.mutate(a.id)}><Send aria-hidden />Đăng cho học sinh ngay</Button>}
         <Button onClick={onEdit}><Pencil aria-hidden />Sửa</Button>
         {confirm ? <><Button variant="dangerSolid" busy={del.isPending} onClick={() => del.mutate(a.id)}>Xác nhận xoá</Button><Button onClick={() => setConfirm(false)}>Không xoá</Button></>
           : <Button variant="ghost" className="text-ink-2 hover:bg-bad-soft hover:text-bad" onClick={() => setConfirm(true)}><Trash2 aria-hidden />Xoá khỏi Classroom</Button>}

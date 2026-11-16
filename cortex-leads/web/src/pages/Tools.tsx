@@ -1,11 +1,11 @@
 import { AlertTriangle, ArchiveRestore, Database, Eye, Globe, PenLine, Plus, Send, Wrench, type LucideIcon } from 'lucide-react'
-import { useState, type CSSProperties } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { explain } from '../api/client'
 import { useMoveSource, useSource, useSourceVerb, useSources, useTools } from '../api/hooks'
 import type { SourceItem, ToolLevel } from '../api/types'
 import { Time } from '../components/Time'
-import { Badge, Button, Card, Empty, ErrorBox, Label, Loading, Notice, PageHeader, SidePanel, Tabs, type Tone } from '../components/ui'
+import { Badge, Button, EqualRow, Empty, ErrorBox, Label, Loading, Notice, Page, Segmented, SidePanel, Tabs, type Tone } from '../components/ui'
 
 export const LEVEL_TONE: Record<ToolLevel, Tone> = { read: 'accent', internal: 'warn', customer: 'bad', external: 'ai' }
 const LEVEL_TEXT: Record<ToolLevel, string> = {
@@ -22,22 +22,22 @@ function ToolsTab() {
   if (q.isPending) return <Loading />
   if (q.isError) return <ErrorBox onRetry={() => q.refetch()} />
   return (
-    <div className="flex min-h-0 flex-col gap-5 xl:flex-row">
-      <Card className="min-w-0 flex-1 overflow-hidden">
-        <div role="row" className="hidden gap-3 bg-surface-2 py-2.5 pr-4 pl-[60px] text-caption text-ink-2 md:flex"><span className="flex-1">Công cụ</span><span className="w-28">Mức</span><span className="w-56">Việc được dùng</span><span className="w-24">Kỹ năng dùng</span></div>
+    <div className="-mx-4 flex min-h-0 flex-col sm:-mx-6 lg:-mx-8 xl:flex-row">
+      <div className="min-w-0 flex-1">
+        <div role="row" className="hidden gap-3 border-b-[0.5px] border-line py-2 pr-8 pl-[76px] text-footnote text-ink-2 md:flex"><span className="flex-1">Công cụ</span><span className="w-28">Mức</span><span className="w-56">Việc được dùng</span><span className="w-24">Kỹ năng dùng</span></div>
         {q.data.items.map((t) => { const [Icon, bg] = LEVEL_ICON[t.level] ?? [Wrench, 'bg-system-gray']; return (
-          <div key={t.name} role="row" style={{ '--inset': '60px' } as CSSProperties} className="row-sep flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 md:flex-nowrap">
+          <div key={t.name} role="row" className="row-sep flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 [--inset:60px] sm:px-6 sm:[--inset:68px] md:flex-nowrap lg:px-8 lg:[--inset:76px]">
             <span className={`grid size-[30px] shrink-0 place-items-center rounded-tile text-white ${bg}`} aria-hidden><Icon className="size-4" /></span>
             <span className="min-w-0 max-md:w-[calc(100%-3rem)] md:flex-1"><b className="block text-headline lg:text-subhead">{t.label}</b><span className="block text-footnote text-ink-2">{t.about}</span></span>
             <span className="shrink-0 md:w-28"><Badge tone={LEVEL_TONE[t.level]}>{t.level_label}</Badge></span>
             <span className="flex min-w-0 flex-col gap-1 text-footnote max-md:flex-1 md:w-56 md:shrink-0">{t.sandboxes.map((s) => <Link key={s.id} to={`/sandboxes/${s.id}?tab=tools&tool=${t.name}`} className={s.on ? 'text-ink hover:underline' : 'text-ink-3 line-through'}>{s.title}{s.on ? '' : ' (đã tắt)'}</Link>)}</span>
             <span className="shrink-0 text-footnote font-semibold md:w-24"><span className="font-normal text-ink-2 md:hidden">Kỹ năng dùng: </span>{t.skills}</span>
           </div>) })}
-      </Card>
-      <Card className="flex shrink-0 flex-col gap-3 self-stretch p-5 xl:w-80 xl:self-start">
+      </div>
+      <aside className="flex shrink-0 flex-col gap-3 border-t-[0.5px] border-line px-4 py-5 sm:px-6 lg:px-8 xl:w-80 xl:self-stretch xl:border-t-0 xl:border-l-[0.5px] xl:px-5">
         <h2 className="text-headline">Ba mức quyền của công cụ</h2>
         {(Object.keys(LEVEL_TEXT) as ToolLevel[]).map((l) => <div key={l} className="flex flex-col gap-1.5"><Badge tone={LEVEL_TONE[l]} className="self-start">{q.data.levels[l]}</Badge><p className="text-footnote leading-snug text-ink-2">{LEVEL_TEXT[l]}</p></div>)}
-      </Card>
+      </aside>
     </div>
   )
 }
@@ -74,11 +74,11 @@ function SourceDetailPanel({ id, onGone }: { id: string; onGone: () => void }) {
       <div className="flex flex-col gap-1"><Label>7 ngày qua</Label><p className="text-footnote">{d.calls_7d} lượt gọi · {d.errors_7d} lỗi{d.last_at && <> · gần nhất <Time iso={d.last_at} as="when" /></>}</p></div>
       {verb.isError && <Notice tone="bad">{explain(verb.error)}</Notice>}
       {deleted ? <Button variant="primary" busy={verb.isPending} onClick={() => verb.mutate({ id, verb: 'unlock' }, { onSuccess: onGone })}><ArchiveRestore aria-hidden />Khôi phục nguồn này</Button> : (
-        <Card className="flex flex-col gap-2 p-4"><h3 className="text-headline text-bad">Khoá nguồn này (xoá mềm)</h3>
+        <section className="flex flex-col gap-2 border-t-[0.5px] border-line pt-4"><h3 className="text-headline text-bad">Khoá nguồn này (xoá mềm)</h3>
           <p className="text-caption text-ink-2">Nguồn ngừng hoạt động ngay và biến mất khỏi danh sách. Cấu hình và lịch sử gọi vẫn được giữ, khôi phục được. Công cụ nguồn ngoài sẽ báo không tìm thấy nguồn này trong lúc bị khoá.</p>
-          {ask ? <div className="flex gap-2"><Button variant="dangerSolid" className="flex-1" busy={verb.isPending} onClick={() => verb.mutate({ id, verb: 'lock' }, { onSuccess: () => { setAsk(false); onGone() } })}>Khoá nguồn</Button><Button className="flex-1" onClick={() => setAsk(false)}>Không</Button></div>
+          {ask ? <EqualRow><Button variant="dangerSolid" busy={verb.isPending} onClick={() => verb.mutate({ id, verb: 'lock' }, { onSuccess: () => { setAsk(false); onGone() } })}>Khoá nguồn</Button><Button onClick={() => setAsk(false)}>Không</Button></EqualRow>
             : <Button variant="danger" onClick={() => setAsk(true)}>Khoá nguồn này</Button>}
-        </Card>)}
+        </section>)}
     </div>
   )
 }
@@ -91,22 +91,24 @@ function SourcesTab() {
   if (q.isError) return <ErrorBox onRetry={() => q.refetch()} />
   const items = q.data.items.filter((s) => (s.state === 'deleted') === showDeleted)
   return (
-    <div className="flex min-h-0 gap-5">
+    <div className="-mx-4 flex min-h-0 sm:-mx-6 lg:-mx-8">
       <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2"><div className="flex h-9 rounded-full bg-fill p-0.5 text-footnote">
-          <button className={`press h-8 rounded-full px-3.5 font-semibold ${showDeleted ? 'text-ink-2' : 'bg-seg-pill text-ink shadow-[0_3px_8px_rgb(0_0_0/0.12),0_3px_1px_rgb(0_0_0/0.04)]'}`} onClick={() => setShowDeleted(false)}>Đang có ({q.data.counts.all})</button>
-          <button className={`press h-8 rounded-full px-3.5 font-semibold ${showDeleted ? 'bg-seg-pill text-ink shadow-[0_3px_8px_rgb(0_0_0/0.12),0_3px_1px_rgb(0_0_0/0.04)]' : 'text-ink-2'}`} onClick={() => setShowDeleted(true)}>Đã khoá ({q.data.counts.deleted})</button></div>
-          <Link to="/tools/sources/new"><Button variant="primary"><Plus aria-hidden />Thêm nguồn dữ liệu</Button></Link></div>
-        {items.length === 0 && <Card><Empty>{showDeleted ? 'Không có nguồn nào bị khoá.' : 'Chưa có nguồn dữ liệu nào. Nguồn ngoài chỉ gắn cho việc không nói chuyện với khách.'}</Empty></Card>}
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
+          <Segmented label="Nguồn dữ liệu" value={showDeleted ? 'deleted' : 'all'} onChange={(v) => setShowDeleted(v === 'deleted')}
+            options={[{ id: 'all', label: `Đang có (${q.data.counts.all})` }, { id: 'deleted', label: `Đã khoá (${q.data.counts.deleted})` }]} />
+          <Link to="/tools/sources/new"><Button variant="glass"><Plus aria-hidden />Thêm nguồn dữ liệu</Button></Link></div>
+        {items.length === 0 && <Empty>{showDeleted ? 'Không có nguồn nào bị khoá.' : 'Chưa có nguồn dữ liệu nào. Nguồn ngoài chỉ gắn cho việc không nói chuyện với khách.'}</Empty>}
+        <div>
         {items.map((s) => (
-          <button key={s.id} onClick={() => setPicked(s.id)} aria-pressed={picked === s.id} className={`card press-soft flex flex-col gap-2 p-4 text-left ${picked === s.id ? 'shadow-[inset_0_0_0_2px_var(--color-accent)]' : s.state === 'alert' ? 'shadow-[inset_0_0_0_2px_var(--color-bad)]' : ''}`}>
-            <div className="flex flex-wrap items-center gap-2"><Database className="size-4 text-ink-3" aria-hidden /><b className="min-w-0 text-headline [overflow-wrap:anywhere]">{s.name}</b><Badge tone={STATE[s.state][1]}>{STATE[s.state][0]}</Badge></div>
+          <button key={s.id} onClick={() => setPicked(s.id)} aria-pressed={picked === s.id} className={`press-soft row-sep flex w-full flex-col gap-1.5 px-4 py-3 text-left [--inset:16px] sm:px-6 sm:[--inset:24px] lg:px-8 lg:[--inset:32px] ${picked === s.id ? 'bg-accent-soft' : s.state === 'alert' ? 'bg-bad-soft' : 'hover:bg-fill'}`}>
+            <div className="flex flex-wrap items-center gap-2"><Database className="size-4 text-ink-3" aria-hidden /><b className="min-w-0 text-headline lg:text-subhead [overflow-wrap:anywhere]">{s.name}</b><Badge tone={STATE[s.state][1]}>{STATE[s.state][0]}</Badge></div>
             <p className="text-caption text-ink-2">{s.kind_label} · {s.host}{s.pinned_tools.length > 0 && ` · công cụ ghim ${s.pinned_tools.join(', ')}`}</p>
             <p className="text-caption text-ink-2">Gắn cho <b>{s.sandbox?.title}</b> · {s.calls_7d} lượt gọi tuần này{s.last_at && <> · gần nhất <Time iso={s.last_at} as="when" /></>}</p>
             {s.alert && <p className="flex items-center gap-1.5 text-caption font-semibold text-bad"><AlertTriangle className="size-4" aria-hidden />{s.alert}</p>}
           </button>))}
+        </div>
       </div>
-      <SidePanel label="Chi tiết nguồn dữ liệu" open={!!picked} onClose={() => setPicked(null)} className="rounded-card border border-line xl:w-96 xl:shrink-0 xl:self-start"><div className="p-5 max-xl:pt-0">{picked ? <SourceDetailPanel key={picked} id={picked} onGone={() => setPicked(null)} /> : <Empty>Chọn một nguồn để xem cấu hình đã ghim.</Empty>}</div></SidePanel>
+      <SidePanel label="Chi tiết nguồn dữ liệu" open={!!picked} onClose={() => setPicked(null)} className="xl:w-96 xl:shrink-0 xl:self-stretch xl:border-l-[0.5px] xl:border-line"><div className="p-5 max-xl:pt-0">{picked ? <SourceDetailPanel key={picked} id={picked} onGone={() => setPicked(null)} /> : <Empty>Chọn một nguồn để xem cấu hình đã ghim.</Empty>}</div></SidePanel>
     </div>
   )
 }
@@ -115,10 +117,9 @@ export function Tools() {
   const counts = useTools().data?.counts
   const [tab, setTab] = useState<Tab>('tools')
   return (
-    <div className="flex h-full flex-col gap-5 overflow-y-auto p-4 sm:p-6 lg:p-8 [&>*]:shrink-0">
-      <PageHeader title="Công cụ & kết nối" subtitle="Công cụ là thứ AI làm được; nguồn dữ liệu là nơi công cụ lấy thông tin. Mỗi thứ chỉ gắn cho những việc của AI bạn chọn. Kênh nhắn tin quản lý ở Cài đặt." />
+    <Page title="Công cụ & kết nối" subtitle="Công cụ là thứ AI làm được; nguồn dữ liệu là nơi công cụ lấy thông tin. Mỗi thứ chỉ gắn cho những việc của AI bạn chọn. Kênh nhắn tin quản lý ở Cài đặt.">
       <Tabs value={tab} onChange={setTab} tabs={[{ id: 'tools', label: 'Công cụ', count: counts?.tools }, { id: 'sources', label: 'Nguồn dữ liệu & MCP', count: counts?.sources }]} />
       {tab === 'tools' && <ToolsTab />}{tab === 'sources' && <SourcesTab />}
-    </div>
+    </Page>
   )
 }

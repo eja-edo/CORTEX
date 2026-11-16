@@ -1,11 +1,11 @@
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, ChevronLeft } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { explain } from '../api/client'
 import { useAskGrading, useClassAssignments, useGrading } from '../api/hooks'
 import type { GradeItem } from '../api/types'
 import { Time } from '../components/Time'
-import { Badge, Button, Card, Empty, ErrorBox, Loading, Notice, SearchField, SidePanel, Tabs, buttonCls } from '../components/ui'
+import { Badge, Button, Card, Empty, ErrorBox, Loading, Notice, Page, SearchField, SidePanel, Tabs, backCls, buttonCls } from '../components/ui'
 import { AssignmentBody } from './Assignments'
 import { EditWork, PostingChips, WorkActions } from './ManageWork'
 import { num, SubmissionDetail, TONE } from './Grading'
@@ -37,39 +37,32 @@ export function AssignmentPage() {
   const items = (q.data?.items ?? []).filter((i) => (tab !== 'other' || OTHER.includes(i.status)) && (!needle || i.student.toLowerCase().includes(needle)))
   const mode = works.data.class.grading_mode
   return (
-    <div className="animate-page-in flex h-full flex-col gap-5 overflow-y-auto p-4 sm:p-6 lg:px-10 lg:py-7 [&>*]:shrink-0">
-      <nav aria-label="Vị trí" className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-footnote">
-        <ArrowLeft className="size-3.5 text-accent" aria-hidden /><Link to="/classes" className="font-semibold whitespace-nowrap text-accent hover:text-accent-hover">Lớp học</Link><span className="text-ink-3">/</span>
-        <Link to={`/classes/${classId}?tab=assignments`} className="font-semibold text-accent hover:text-accent-hover">{works.data.class.name}</Link><span className="text-ink-3">/</span><b className="font-semibold text-ink-2">{work.title}</b>
-      </nav>
-      <header className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-start gap-3">
-          <div className="min-w-0 flex-1">
-            <h1 className="text-title [overflow-wrap:anywhere]">{work.title}</h1>
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              <Badge tone={work.ours ? 'ok' : 'neutral'}>{work.ours ? 'Cortex tạo · ghi điểm được' : 'Tạo trên Classroom · chỉ gợi ý điểm'}</Badge>
-              {work.max_points !== null && <Badge>{num(work.max_points)} điểm</Badge>}
-              {!work.gradable && <Badge tone="warn">Chưa có thang điểm</Badge>}
-              {work.due && <Badge><span>Hạn <Time iso={work.due} as="when" /></span></Badge>}
-            </div>
-            {work.ours && <div className="mt-1.5"><PostingChips a={work} /></div>}
-          </div>
-          {work.counts.pending > 0 && <Button variant="primary" className="max-sm:w-full" busy={ask.all.isPending} onClick={() => ask.all.mutate(work.id)}>Chấm bằng AI cả {work.counts.pending} bài</Button>}
-        </div>
-        {work.ours && !editing && <WorkActions key={`${work.posting}-${work.scheduled}-${work.title}`} a={work} onEdit={() => setEditing(true)} />}
-      </header>
+    <Page grouped className="animate-page-in"
+      back={<Link to={`/classes/${classId}?tab=assignments`} aria-label={`Về lớp ${works.data.class.name}`} className={backCls}><ChevronLeft aria-hidden /></Link>}
+      title={work.title}
+      subtitle={<span className="flex flex-col items-start gap-1.5">
+        <span className="flex flex-wrap items-center gap-1.5">
+          <Badge tone={work.ours ? 'ok' : 'neutral'}>{work.ours ? 'Cortex tạo · ghi điểm được' : 'Tạo trên Classroom · chỉ gợi ý điểm'}</Badge>
+          {work.max_points !== null && <Badge>{num(work.max_points)} điểm</Badge>}
+          {!work.gradable && <Badge tone="warn">Chưa có thang điểm</Badge>}
+          {work.due && <Badge><span>Hạn <Time iso={work.due} as="when" /></span></Badge>}
+        </span>
+        {work.ours && <PostingChips a={work} />}
+      </span>}
+      actions={work.counts.pending > 0 ? <Button variant="glass" busy={ask.all.isPending} onClick={() => ask.all.mutate(work.id)}>Chấm bằng AI cả {work.counts.pending} bài</Button> : undefined}>
+      {work.ours && !editing && <WorkActions key={`${work.posting}-${work.scheduled}-${work.title}`} a={work} onEdit={() => setEditing(true)} />}
       {work.ours && editing && <Card className="max-w-3xl p-4 sm:p-6"><EditWork key={`${work.posting}-${work.scheduled}-${work.title}`} a={work} classId={classId} onDone={() => setEditing(false)} /></Card>}
       {ask.all.isError && <Notice tone="bad">{explain(ask.all.error)}</Notice>}
       {ask.all.isSuccess && <Notice tone="ok">Đã gửi {ask.all.data.queued} bài cho AI.</Notice>}
       {mode === 'manual' && work.counts.pending === 0 && <Notice tone="ai">Lớp này để chế độ thủ công: bài nộp mới sẽ chờ bạn bấm «Chấm bằng AI».</Notice>}
       {!work.gradable && <Notice tone="warn">Bài tập này chưa có thang điểm nên AI không chấm. Nhờ chủ nhập thang điểm.</Notice>}
       {!editing && <>
-      <Tabs value={part} onChange={setPart} tabs={[{ id: 'brief', label: 'Đề bài' }, { id: 'students', label: 'Học sinh', count: work.submissions }]} />
+      <div className="w-full sm:max-w-sm"><Tabs full value={part} onChange={setPart} tabs={[{ id: 'brief', label: 'Đề bài' }, { id: 'students', label: 'Học sinh', count: work.submissions }]} /></div>
       {part === 'brief' ? <Card className="max-w-3xl p-4 sm:p-5"><AssignmentBody a={work} /></Card> : (
         <div className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <SearchField label="Tìm học sinh" value={term} onChange={setTerm} className="w-full max-w-xs" />
-            <Tabs value={tab} onChange={(t) => { setTab(t); pick(null) }} tabs={[
+          <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+            <SearchField label="Tìm học sinh" value={term} onChange={setTerm} />
+            <Tabs full value={tab} onChange={(t) => { setTab(t); pick(null) }} tabs={[
               { id: 'proposed', label: 'Chờ duyệt', count: counts.proposed }, { id: 'pending', label: 'Chờ bấm chấm', count: counts.pending },
               { id: 'approved', label: 'Đã duyệt', count: counts.approved }, { id: 'other', label: 'Bỏ qua và lỗi', count: counts.skipped + counts.failed + counts.waiting + counts.rejected },
               { id: 'all', label: 'Tất cả' }]} />
@@ -89,6 +82,6 @@ export function AssignmentPage() {
         </div>)}
         </div>)}
       </>}
-    </div>
+    </Page>
   )
 }

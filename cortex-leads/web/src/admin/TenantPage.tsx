@@ -1,9 +1,9 @@
-import { ArrowLeft, CirclePause, CirclePlay, KeyRound, LogOut, Mail, Pencil, Plus, ShieldOff, Wrench } from 'lucide-react'
+import { ChevronLeft, CirclePause, CirclePlay, KeyRound, LogOut, Mail, Pencil, Plus, ShieldOff, Wrench } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Time } from '../components/Time'
 import { SField } from '../components/settingsUi'
-import { Badge, Button, Card, ErrorBox, Label, Loading, Menu, Modal, Notice, PageHeader, STACK_CELL, STACK_ROW } from '../components/ui'
+import { Badge, Button, Card, DialogActions, ErrorBox, Label, Loading, Menu, Modal, Notice, Page, STACK_CELL, STACK_ROW, backCls } from '../components/ui'
 import { num } from '../components/format'
 import { adminProblem, useEditAccount, useEndSessions, useEnsureSandboxes, useInviteOwner, usePauseTenant, useResetMfa, useSendLink, useTenant, type AdminAccount } from './api'
 import { AI_LABEL, codeInput, input } from './bits'
@@ -19,7 +19,7 @@ function InviteOwner({ tenantId, onClose }: { tenantId: string; onClose: () => v
       {invite.data ? (
         <div className="flex flex-col gap-3">
           <Notice tone={invite.data.mail_sent ? 'ok' : 'warn'}>{invite.data.mail_sent ? `Đã gửi thư mời tới ${invite.data.email}.` : `Đã tạo tài khoản nhưng thư tới ${invite.data.email} chưa gửi được; bấm «Gửi lại liên kết» ở dòng của người đó.`}</Notice>
-          <div className="flex justify-end"><Button onClick={onClose}>Đóng</Button></div>
+          <DialogActions><Button onClick={onClose}>Đóng</Button></DialogActions>
         </div>
       ) : (
         <form className="flex flex-col gap-3" onSubmit={(e: FormEvent) => { e.preventDefault(); invite.mutate({ email: email.trim(), name: name.trim() }) }}>
@@ -27,8 +27,8 @@ function InviteOwner({ tenantId, onClose }: { tenantId: string; onClose: () => v
           <SField label="Họ tên"><input autoFocus value={name} onChange={(e) => setName(e.target.value)} className={input} /></SField>
           <SField label="Email"><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={input} /></SField>
           {invite.isError && <p role="alert" className="text-footnote text-bad">{adminProblem(invite.error)}</p>}
-          <div className="flex justify-end gap-2"><Button type="button" onClick={onClose}>Huỷ</Button>
-            <Button variant="primary" type="submit" busy={invite.isPending} disabled={name.trim().length < 2 || !email.includes('@')}>Gửi thư mời</Button></div>
+          <DialogActions><Button type="button" onClick={onClose}>Huỷ</Button>
+            <Button variant="primary" type="submit" busy={invite.isPending} disabled={name.trim().length < 2 || !email.includes('@')}>Gửi thư mời</Button></DialogActions>
         </form>
       )}
     </Modal>
@@ -44,15 +44,15 @@ function ResetMfa({ tenantId, who, onClose }: { tenantId: string; who: AdminAcco
       {reset.data ? (
         <div className="flex flex-col gap-3">
           <Notice tone="ok">Đã tắt xác thực 2 lớp của {who.email}; {reset.data.sessions_ended} thiết bị bị đăng xuất. Người đó nhận thư báo, đăng nhập lại bằng mật khẩu và nên bật lại 2 lớp.</Notice>
-          <div className="flex justify-end"><Button onClick={onClose}>Đóng</Button></div>
+          <DialogActions><Button onClick={onClose}>Đóng</Button></DialogActions>
         </div>
       ) : (
         <form className="flex flex-col gap-3" onSubmit={(e: FormEvent) => { e.preventDefault(); reset.mutate({ userId: who.id, code }) }}>
           <Notice tone="warn">Chỉ làm khi đã xác minh đúng là {who.name} ({who.email}) mất cả điện thoại lẫn mã dự phòng. Việc này được ghi vào nhật ký của doanh nghiệp, kèm tên bạn.</Notice>
           <SField label="Mã 6 số trong ứng dụng xác thực của bạn"><input autoFocus inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} className={codeInput} placeholder="123456" /></SField>
           {reset.isError && <p role="alert" className="text-footnote text-bad">{adminProblem(reset.error)}</p>}
-          <div className="flex justify-end gap-2"><Button type="button" onClick={onClose}>Huỷ</Button>
-            <Button variant="dangerSolid" type="submit" busy={reset.isPending} disabled={!/^\d{6}$/.test(code)}>Tắt xác thực 2 lớp</Button></div>
+          <DialogActions><Button type="button" onClick={onClose}>Huỷ</Button>
+            <Button variant="dangerSolid" type="submit" busy={reset.isPending} disabled={!/^\d{6}$/.test(code)}>Tắt xác thực 2 lớp</Button></DialogActions>
         </form>
       )}
     </Modal>
@@ -78,7 +78,7 @@ function EditAccount({ tenantId, who, onClose }: { tenantId: string; who: AdminA
             {!done.email_moved ? 'Đã lưu.'
               : who.invited ? (done.mail_sent ? `Đã đổi email và gửi lại thư mời tới ${done.email}. Liên kết gửi tới địa chỉ cũ không còn dùng được.` : `Đã đổi email sang ${done.email}, nhưng thư mời chưa gửi được; bấm «Gửi lại thư mời».`)
               : `Đã đổi email sang ${done.email}; ${done.sessions_ended} thiết bị bị đăng xuất.${done.mail_sent ? ` Địa chỉ cũ (${who.email}) đã nhận thư báo.` : ' Thư báo tới địa chỉ cũ chưa gửi được.'}`}</Notice>
-          <div className="flex justify-end"><Button onClick={onClose}>Đóng</Button></div>
+          <DialogActions><Button onClick={onClose}>Đóng</Button></DialogActions>
         </div>
       ) : (
         <form className="flex flex-col gap-3" onSubmit={(e: FormEvent) => {
@@ -94,9 +94,9 @@ function EditAccount({ tenantId, who, onClose }: { tenantId: string; who: AdminA
               <SField label="Mã 6 số trong ứng dụng xác thực của bạn"><input inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} className={codeInput} placeholder="123456" /></SField>
             </>)}
           {edit.isError && <p role="alert" className="text-footnote text-bad">{adminProblem(edit.error)}</p>}
-          <div className="flex justify-end gap-2"><Button type="button" onClick={onClose}>Huỷ</Button>
+          <DialogActions><Button type="button" onClick={onClose}>Huỷ</Button>
             <Button variant="primary" type="submit" busy={edit.isPending}
-              disabled={!changed || name.trim().length < 2 || !email.includes('@') || (needsCode && !/^\d{6}$/.test(code))}>Lưu</Button></div>
+              disabled={!changed || name.trim().length < 2 || !email.includes('@') || (needsCode && !/^\d{6}$/.test(code))}>Lưu</Button></DialogActions>
         </form>
       )}
     </Modal>
@@ -114,8 +114,8 @@ export function TenantPage() {
   const [mfaFor, setMfaFor] = useState<AdminAccount | null>(null)
   const [editing, setEditing] = useState<AdminAccount | null>(null)
   const [said, setSaid] = useState<{ tone: 'ok' | 'warn' | 'bad'; text: string } | null>(null)
-  if (isPending) return <Loading />
-  if (isError || !t) return <ErrorBox onRetry={() => refetch()}>Không tải được doanh nghiệp này.</ErrorBox>
+  if (isPending) return <Page grouped className="mx-auto max-w-6xl" title="Doanh nghiệp"><Loading /></Page>
+  if (isError || !t) return <Page grouped className="mx-auto max-w-6xl" title="Doanh nghiệp"><ErrorBox onRetry={() => refetch()}>Không tải được doanh nghiệp này.</ErrorBox></Page>
   const [aiLabel, aiTone] = AI_LABEL[t.ai]
   const fail = (e: unknown) => setSaid({ tone: 'bad', text: adminProblem(e) })
   const sendLink = (a: AdminAccount) => link.mutate(a.id, {
@@ -124,9 +124,8 @@ export function TenantPage() {
   const endAll = (a: AdminAccount) => end.mutate(a.id, { onSuccess: (r) => setSaid({ tone: 'ok', text: `Đã đăng xuất ${r.ended} thiết bị của ${a.email}.` }), onError: fail })
   const setAi = (paused: boolean, sandbox_id?: string) => pause.mutate({ paused, sandbox_id }, { onSuccess: () => setSaid(null), onError: fail })
   return (
-    <>
-      <Link to="/admin" className="press inline-flex w-fit items-center gap-1 rounded-full text-subhead text-accent hover:underline"><ArrowLeft className="size-[17px]" aria-hidden />Mọi doanh nghiệp</Link>
-      <PageHeader title={t.name} subtitle={t.timezone} action={<Badge tone={aiTone}>{aiLabel}</Badge>} />
+    <Page grouped className="mx-auto max-w-6xl" title={t.name} subtitle={t.timezone} actions={<Badge tone={aiTone}>{aiLabel}</Badge>}
+      back={<Link to="/admin" aria-label="Mọi doanh nghiệp" className={backCls}><ChevronLeft aria-hidden /></Link>}>
       <p className="-mt-4 text-footnote text-ink-2">Tạo ngày <Time iso={t.created_at} as="day" /> · {num(t.accounts)} tài khoản · {num(t.conversations_7d)} hội thoại có tin khách trong 7 ngày</p>
       {said && <Notice tone={said.tone}>{said.text}</Notice>}
 
@@ -184,6 +183,6 @@ export function TenantPage() {
       {inviting && <InviteOwner tenantId={id} onClose={() => setInviting(false)} />}
       {editing && <EditAccount tenantId={id} who={editing} onClose={() => setEditing(null)} />}
       {mfaFor && <ResetMfa tenantId={id} who={mfaFor} onClose={() => setMfaFor(null)} />}
-    </>
+    </Page>
   )
 }

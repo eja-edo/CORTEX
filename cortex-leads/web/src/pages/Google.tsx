@@ -6,7 +6,7 @@ import { useConnectGoogle, useDeleteGoogle, useGoogle, useReconnectGoogle, useRe
 import type { GoogleAccount } from '../api/types'
 import { SHead, fieldCls } from '../components/settingsUi'
 import { Time } from '../components/Time'
-import { Badge, Button, Card, ErrorBox, Loading, Menu, Modal, Notice } from '../components/ui'
+import { Badge, Button, Card, DialogActions, ErrorBox, Loading, Menu, Modal, Notice } from '../components/ui'
 
 const KIND = { classroom: 'Chấm bài Classroom', classroom_post: 'Đăng tổng kết lên Classroom', classroom_create: 'Tạo lớp trên Classroom', drive: 'Drive', drive_read: 'Đọc thư mục Drive' } as const
 const BACK_ERRORS: Record<string, string> = {
@@ -71,7 +71,7 @@ function DeleteAccountDialog({ a, onClose }: { a: GoogleAccount; onClose: () => 
       <p className="text-footnote leading-relaxed text-ink-2">Tài khoản bị xóa hẳn khỏi Cortex và quyền truy cập của nó bị thu hồi ở Google. Dữ liệu trong Google (thư mục, lớp Classroom) không bị đụng tới.</p>
       {a.refs.length > 0 && <Notice tone="warn">{a.refs.length} nguồn đang dùng tài khoản này ({a.refs.map((r) => r.name).join(', ')}) vẫn giữ nguyên dữ liệu nhưng sẽ báo mất kết nối Google. Bạn nối lại với tài khoản khác ngay trong trang của từng nguồn.</Notice>}
       {del.isError && <p role="alert" className="text-caption text-bad">{explain(del.error)}</p>}
-      <div className="flex justify-end gap-2"><Button onClick={onClose}>Hủy</Button><Button variant="dangerSolid" busy={del.isPending} onClick={() => del.mutate(a.id, { onSuccess: onClose })}>Xác nhận xóa</Button></div>
+      <DialogActions><Button onClick={onClose}>Hủy</Button><Button variant="dangerSolid" busy={del.isPending} onClick={() => del.mutate(a.id, { onSuccess: onClose })}>Xác nhận xóa</Button></DialogActions>
     </Modal>
   )
 }
@@ -82,7 +82,7 @@ function RevokeAccountDialog({ a, onClose }: { a: GoogleAccount; onClose: () => 
     <Modal title={`Ngắt kết nối «${a.label}»?`} onClose={onClose}>
       <p className="text-footnote leading-relaxed text-ink-2">Quyền truy cập bị thu hồi ở Google. {a.refs.length > 0 ? `${a.refs.length} nguồn đang dùng tài khoản này sẽ dừng (${a.refs.map((r) => r.name).join(', ')}) cho tới khi bạn kết nối lại.` : 'Chưa có nguồn nào đang dùng tài khoản này.'} Tài khoản vẫn còn trong danh sách để kết nối lại bất cứ lúc nào.</p>
       {revoke.isError && <p role="alert" className="text-caption text-bad">{explain(revoke.error)}</p>}
-      <div className="flex justify-end gap-2"><Button onClick={onClose}>Hủy</Button><Button variant="dangerSolid" busy={revoke.isPending} onClick={() => revoke.mutate(a.id, { onSuccess: onClose })}>Ngắt kết nối</Button></div>
+      <DialogActions><Button onClick={onClose}>Hủy</Button><Button variant="dangerSolid" busy={revoke.isPending} onClick={() => revoke.mutate(a.id, { onSuccess: onClose })}>Ngắt kết nối</Button></DialogActions>
     </Modal>
   )
 }

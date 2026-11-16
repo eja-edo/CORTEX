@@ -7,7 +7,7 @@ import { useSandbox, useSandboxes, useSession, useSwitchTool, useToolInSandbox }
 import type { Cell, SandboxDetail as Detail, SkillStatus } from '../api/types'
 import { can } from '../components/can'
 import { compact } from '../components/format'
-import { Badge, Button, Card, ErrorBox, Toggle, Label, Loading, Meter, Notice, PageHeader, SidePanel, Tabs, type Tone } from '../components/ui'
+import { Badge, Button, Card, ErrorBox, Toggle, Label, Loading, Meter, Notice, Page, SidePanel, Tabs, backCls, type Tone } from '../components/ui'
 import { skillTitle } from '../components/skillName'
 import { LEVEL_TONE } from './Tools'
 import { Perm } from '../api/enums'
@@ -130,7 +130,7 @@ function Matrix({ d, sandbox, tool, onTool }: { d: Detail; sandbox: string; tool
           </tbody></table>
         <div className="mt-3 flex flex-wrap gap-4 text-caption text-ink-2">{(['uses', 'allowed', 'blocked', 'locked'] as Cell[]).map((c) => <span key={c} className="flex items-center gap-1.5"><span className={clsx('flex size-4 items-center justify-center rounded-full', CELL[c].cls)} />{CELL[c].label}</span>)}</div>
       </Card>
-      <SidePanel label="Quyền của công cụ" open={!!tool} onClose={() => onTool(null)} className="rounded-card border border-line xl:w-80 xl:shrink-0 xl:self-start"><div className="p-5 max-xl:pt-0">{tool ? <ToolPanel key={tool} sandbox={sandbox} tool={tool} /> : <p className="text-center text-subhead text-ink-2">Bấm tên một công cụ ở hàng đầu để xem và đổi quyền.</p>}</div></SidePanel>
+      <SidePanel label="Quyền của công cụ" open={!!tool} onClose={() => onTool(null)} className="rounded-card xl:w-80 xl:shrink-0 xl:self-start"><div className="p-5 max-xl:pt-0">{tool ? <ToolPanel key={tool} sandbox={sandbox} tool={tool} /> : <p className="text-center text-subhead text-ink-2">Bấm tên một công cụ ở hàng đầu để xem và đổi quyền.</p>}</div></SidePanel>
     </div>
   )
 }
@@ -150,9 +150,8 @@ export function SandboxDetail() {
   const setTab = (t: Tab) => setParams({ tab: t })
   const mine = list.data?.items.find((x) => x.id === d.id)
   return (
-    <div className="flex h-full flex-col gap-5 overflow-y-auto p-4 sm:p-6 lg:p-8 [&>*]:shrink-0">
-      <p className="text-footnote text-ink-2"><Link to="/settings?tab=ai" className="inline-flex items-center gap-0.5 text-accent hover:underline"><ChevronLeft className="size-4" aria-hidden />Cài đặt → AI</Link> / <b className="text-ink">{d.title}</b></p>
-      <PageHeader title={d.title} subtitle={d.about} action={<Badge tone={d.status === 'active' ? 'ok' : 'bad'}>{d.status === 'active' ? 'Đang chạy' : 'Đang tạm dừng'}</Badge>} />
+    <Page grouped title={d.title} subtitle={d.about} back={<Link to="/settings?tab=ai" aria-label="Về Cài đặt, mục AI" className={backCls}><ChevronLeft strokeWidth={2.5} aria-hidden /></Link>}
+      actions={<Badge tone={d.status === 'active' ? 'ok' : 'bad'}>{d.status === 'active' ? 'Đang chạy' : 'Đang tạm dừng'}</Badge>}>
       <Tabs value={shown} onChange={setTab} tabs={[
         { id: 'overview', label: 'Tổng quan', count: d.skills.length },
         ...(d.facing.tools ? [{ id: 'tools' as Tab, label: 'Công cụ', count: d.tools.filter((t) => t.on).length }] : []),
@@ -176,6 +175,6 @@ export function SandboxDetail() {
           <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1 border-t border-line pt-3">{d.facing.customer && <SettingsLink to="/settings?tab=channels">Quản lý kênh ở Cài đặt → Kênh nhắn tin</SettingsLink>}<SettingsLink to="/settings?tab=notify">Quản lý nơi nhận thông báo ở Cài đặt → Thông báo</SettingsLink></div></Card>)}
       {tab === 'budget' && (mine ? <Card className="flex max-w-3xl flex-col gap-4 p-5"><div className="flex flex-col gap-3 sm:flex-row sm:gap-6"><Meter label="Lượt chạy hôm nay" value={mine.usage.runs} total={mine.budget.runs_per_day} /><Meter label="Token hôm nay" value={mine.usage.tokens} total={mine.budget.tokens_per_day} tone="ai" /></div>
         <p className="text-caption text-ink-2">Tối đa {mine.budget.tokens_per_day ? compact(mine.budget.tokens_per_day) : '–'} token mỗi ngày. Ngày tính theo giờ của doanh nghiệp.</p></Card> : <Loading />)}
-    </div>
+    </Page>
   )
 }

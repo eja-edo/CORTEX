@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import { explain } from '../api/client'
 import { useAddClass, useGoogle, useGoogleCourses, useGoogleFolders } from '../api/hooks'
 import type { GoogleAccount, NewClassResult } from '../api/types'
-import { Button, Field, fieldCls, Loading, Modal, Notice, buttonCls } from '../components/ui'
+import { Button, DialogActions, Field, fieldCls, Loading, Modal, Notice, buttonCls } from '../components/ui'
 
 const input = fieldCls
 
@@ -58,7 +58,7 @@ function Done({ r, hook, onClose }: { r: NewClassResult; hook: boolean; onClose:
             {x.href && <a href={x.href} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 font-semibold underline">{x.link}<ExternalLink className="size-3" aria-hidden /></a>}
           </li>))}
       </ul>
-      <div className="flex justify-end gap-2 max-sm:flex-col-reverse max-sm:[&>*]:w-full"><Button onClick={onClose}>Đóng</Button><Link to={`/classes/${r.id}`} className={buttonCls('primary')}>Mở lớp</Link></div>
+      <DialogActions><Button onClick={onClose}>Đóng</Button><Link to={`/classes/${r.id}`} className={buttonCls('primary')}>Mở lớp</Link></DialogActions>
     </div>
   )
 }
@@ -155,11 +155,11 @@ function AddClassForm({ onDone }: { onDone: () => void }) {
       </div>
 
       {add.isError && <Notice tone="bad"><span role="alert">{explain(add.error)}</span></Notice>}
-      <div className="flex flex-wrap items-center justify-end gap-2 max-sm:[&>button]:flex-1">
-        <p className="mr-auto min-w-0 text-footnote text-ink-2 max-sm:w-full">{ready ? <>Sẽ làm: <b className="text-ink">{will.join(' · ')}</b></> : 'Nhập tên lớp để bắt đầu.'}</p>
+      <p className="text-footnote text-ink-2">{ready ? <>Sẽ làm: <b className="text-ink">{will.join(' · ')}</b></> : 'Nhập tên lớp để bắt đầu.'}</p>
+      <DialogActions>
         <Button type="button" onClick={onDone}>Hủy</Button>
         <Button variant="primary" type="submit" busy={add.isPending} disabled={!ready}><Plus aria-hidden />Tạo lớp</Button>
-      </div>
+      </DialogActions>
     </form>
   )
 }

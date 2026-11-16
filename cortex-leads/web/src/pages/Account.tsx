@@ -9,7 +9,7 @@ import { ROLE_LABEL, can } from '../components/can'
 import { SCard, SFoot, SHead, SRow, fieldCls } from '../components/settingsUi'
 import { Time } from '../components/Time'
 import { TwoStep } from '../components/TwoStep'
-import { Avatar, Badge, Button, ErrorBox, Loading, Modal, Notice, PageHeader, SearchField } from '../components/ui'
+import { Avatar, Badge, Button, DialogActions, ErrorBox, Loading, Modal, Notice, Page, SearchField } from '../components/ui'
 
 /** How many devices the page shows before «Xem tất cả». */
 const SHOWN = 5
@@ -102,7 +102,7 @@ function AllDevices({ items, onClose }: { items: MySession[]; onClose: () => voi
         {shown.map((s) => <DeviceRow key={s.id} s={s} />)}
         {shown.length === 0 && <li className="px-6 py-8 text-center text-footnote text-ink-2">Không có thiết bị nào khớp.</li>}
       </ul>
-      <div className="flex justify-end max-sm:[&>*]:w-full"><Button type="button" onClick={onClose}>Đóng</Button></div>
+      <DialogActions><Button type="button" onClick={onClose}>Đóng</Button></DialogActions>
     </Modal>
   )
 }
@@ -123,8 +123,8 @@ function Devices() {
       <ul aria-label="Thiết bị gần đây">{items.slice(0, SHOWN).map((s) => <DeviceRow key={s.id} s={s} />)}</ul>
       {more && <p className="border-t-[0.5px] border-line-strong px-4 py-2.5 text-footnote text-ink-2 sm:px-6">Đang hiện {SHOWN} thiết bị dùng gần nhất. <button type="button" onClick={() => setOpen(true)} className="font-semibold text-accent hover:underline">Xem cả {items.length}</button></p>}
       <SFoot>
-        {ask ? <span className="flex flex-wrap items-center justify-end gap-2 text-footnote text-ink-2">Đăng xuất cả máy đang dùng?
-          <Button type="button" onClick={() => setAsk(false)}>Không</Button><Button type="button" variant="dangerSolid" busy={all.isPending} onClick={() => all.mutate()}>Đăng xuất hết</Button></span>
+        {ask ? <span className="flex w-full flex-col gap-2 text-footnote text-ink-2">Đăng xuất cả máy đang dùng?
+          <DialogActions><Button type="button" onClick={() => setAsk(false)}>Không</Button><Button type="button" variant="dangerSolid" busy={all.isPending} onClick={() => all.mutate()}>Đăng xuất hết</Button></DialogActions></span>
           : <Button type="button" variant="danger" onClick={() => setAsk(true)}><ShieldCheck aria-hidden />Đăng xuất khỏi mọi thiết bị</Button>}
         {all.isError && <p role="alert" className="w-full text-right text-footnote text-bad">{explain(all.error)}</p>}
       </SFoot>
@@ -137,15 +137,11 @@ export function Account() {
   const { data: me } = useSession()
   if (!me) return null
   return (
-    <div className="h-full overflow-y-auto p-4 sm:p-6 lg:p-8">
-      {/* one centred column: the header lines up with the cards under it */}
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
-        <PageHeader title="Tài khoản" subtitle="Thông tin của bạn, mật khẩu, xác thực 2 lớp và các thiết bị đang đăng nhập." />
-        <Profile />
-        <PasswordForm />
-        <TwoStep />
-        <Devices />
-      </div>
-    </div>
+    <Page grouped narrow title="Tài khoản" subtitle="Thông tin của bạn, mật khẩu, xác thực 2 lớp và các thiết bị đang đăng nhập.">
+      <Profile />
+      <PasswordForm />
+      <TwoStep />
+      <Devices />
+    </Page>
   )
 }

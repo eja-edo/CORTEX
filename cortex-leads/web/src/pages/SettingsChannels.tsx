@@ -5,7 +5,7 @@ import { useAddChannel, useChannels, useRemoveChannel } from '../api/hooks'
 import type { ChannelItem, NewChannelResult } from '../api/types'
 import { Time } from '../components/Time'
 import { SCard, SField, SHead, fieldCls } from '../components/settingsUi'
-import { Badge, Button, ErrorBox, Loading, Notice } from '../components/ui'
+import { Badge, Button, EqualRow, ErrorBox, Loading, Notice } from '../components/ui'
 
 const KIND: Record<string, string> = { messenger: 'Messenger', zalo_oa: 'Zalo OA', web: 'Web chat' }
 
@@ -34,7 +34,7 @@ function Row({ c }: { c: ChannelItem }) {
         <span className="min-w-0 flex-1 basis-48"><b className="block truncate text-body">{KIND[c.kind] ?? c.kind}</b><span className="block truncate text-footnote text-ink-2">{c.sandbox ?? '—'} · <span className="font-mono">{c.id}</span></span></span>
         <span className="flex flex-col items-end gap-1"><Badge tone={off ? 'bad' : 'ok'}>{off ? 'Đã tắt' : 'Đang bật'}</Badge>
           <span className="text-footnote text-ink-2">{c.last_event_at ? <>Tin gần nhất <Time iso={c.last_event_at} as="when" /></> : 'Chưa nhận tin nào'}</span></span>
-        {!off && (ask ? <><span className="text-footnote">Tắt kênh này? Bridge sẽ bị từ chối.</span><Button variant="dangerSolid" busy={remove.isPending} onClick={() => remove.mutate(c.id, { onSettled: () => setAsk(false) })}>Tắt</Button><Button onClick={() => setAsk(false)}>Không</Button></>
+        {!off && (ask ? <span className="flex w-full flex-wrap items-center gap-x-3 gap-y-2"><span className="min-w-0 flex-1 basis-48 text-footnote">Tắt kênh này? Bridge sẽ bị từ chối.</span><EqualRow className="w-full sm:w-56"><Button variant="dangerSolid" busy={remove.isPending} onClick={() => remove.mutate(c.id, { onSettled: () => setAsk(false) })}>Tắt</Button><Button onClick={() => setAsk(false)}>Không</Button></EqualRow></span>
           : <Button variant="danger" onClick={() => setAsk(true)}>Tắt kênh</Button>)}
       </div>
       {remove.isError && <p role="alert" className="text-footnote text-bad">{explain(remove.error)}</p>}
@@ -60,14 +60,14 @@ export function SettingsChannels() {
       </SCard>
       <SCard><form onSubmit={submit}>
         <SHead title="Thêm kênh mới" />
-        <div className="flex flex-wrap items-end gap-4 px-4 py-5 sm:px-6">
-          <SField label="Loại kênh" className="flex min-w-40 flex-1"><select className={fieldCls} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>{q.data.kinds.map((k) => <option key={k} value={k}>{KIND[k] ?? k}</option>)}</select></SField>
-          {q.data.sandboxes.length > 1 && <SField label="Đưa tin vào" className="flex min-w-40 flex-1"><select className={fieldCls} value={sandbox} onChange={(e) => setF({ ...f, sandbox_id: e.target.value })}>{q.data.sandboxes.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}</select></SField>}
-          <Button variant="primary" type="submit" busy={add.isPending} disabled={!sandbox}><Plus aria-hidden />Tạo kênh</Button>
-          {q.data.sandboxes.length === 1 && <p className="min-w-40 flex-[2] self-center text-footnote text-ink-2">Tin của khách sẽ đi vào «{q.data.sandboxes[0].title}».</p>}
-          {q.data.sandboxes.length === 0 && <p className="w-full text-footnote text-ink-2">Thiếu việc «Chăm sóc khách» của AI. Nhờ người hỗ trợ kỹ thuật thêm.</p>}
-          {add.isError && <p role="alert" className="w-full text-footnote text-bad">{explain(add.error)}</p>}
-          {!q.data.ingest_url && <p className="w-full text-footnote text-ink-2">Máy chủ chưa có <code>CL_PUBLIC_BASE_URL</code>, nên địa chỉ nhận tin sẽ để trống trong cấu hình bridge.</p>}
+        <div className="grid items-end gap-4 px-4 py-5 sm:grid-cols-2 sm:px-6">
+          <SField label="Loại kênh"><select className={fieldCls} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>{q.data.kinds.map((k) => <option key={k} value={k}>{KIND[k] ?? k}</option>)}</select></SField>
+          {q.data.sandboxes.length > 1 && <SField label="Đưa tin vào"><select className={fieldCls} value={sandbox} onChange={(e) => setF({ ...f, sandbox_id: e.target.value })}>{q.data.sandboxes.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}</select></SField>}
+          <Button variant="primary" type="submit" className="sm:col-span-2" busy={add.isPending} disabled={!sandbox}><Plus aria-hidden />Tạo kênh</Button>
+          {q.data.sandboxes.length === 1 && <p className="self-center text-footnote text-ink-2 sm:col-span-2">Tin của khách sẽ đi vào «{q.data.sandboxes[0].title}».</p>}
+          {q.data.sandboxes.length === 0 && <p className="text-footnote text-ink-2">Thiếu việc «Chăm sóc khách» của AI. Nhờ người hỗ trợ kỹ thuật thêm.</p>}
+          {add.isError && <p role="alert" className="text-footnote text-bad sm:col-span-2">{explain(add.error)}</p>}
+          {!q.data.ingest_url && <p className="text-footnote text-ink-2 sm:col-span-2">Máy chủ chưa có <code>CL_PUBLIC_BASE_URL</code>, nên địa chỉ nhận tin sẽ để trống trong cấu hình bridge.</p>}
         </div>
       </form></SCard>
     </>

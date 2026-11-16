@@ -5,7 +5,7 @@ import { explain } from '../api/client'
 import { useAiOverview, useKillSwitch, useReplyWait, useSendMode } from '../api/hooks'
 import type { AiOverview } from '../api/types'
 import { SCard, SHead, SRow, fieldCls } from '../components/settingsUi'
-import { Badge, Button, ErrorBox, Loading, Modal, Notice } from '../components/ui'
+import { Badge, Button, DialogActions, EqualRow, ErrorBox, Loading, Modal, Notice, Segmented } from '../components/ui'
 import { skillTitle } from '../components/skillName'
 import { AiJobs } from './Sandboxes'
 
@@ -22,7 +22,7 @@ function ReplyWait({ sb }: { sb: Box }) {
   const choices = sb.reply_after_s && !WAITS.includes(sb.reply_after_s) ? [...WAITS, sb.reply_after_s].sort((a, b) => a - b) : WAITS
   return (
     <SRow label="Chờ khách nhắn xong" htmlFor={id} desc="Khách im bao lâu thì AI mới trả lời. Ngắn quá AI dễ chen ngang khi khách còn đang gõ; dài quá khách phải đợi.">
-      <select id={id} className={`${fieldCls} max-w-xs`} value={sb.reply_after_s ?? ''} disabled={set.isPending}
+      <select id={id} className={fieldCls} value={sb.reply_after_s ?? ''} disabled={set.isPending}
         onChange={(e) => set.mutate(e.target.value ? Number(e.target.value) : null)}>
         <option value="">Theo kỹ năng{sb.skill_reply_after_s ? ` (${waitLabel(sb.skill_reply_after_s)})` : ''}</option>
         {choices.map((s) => <option key={s} value={s}>{waitLabel(s)}</option>)}
@@ -57,15 +57,14 @@ function SandboxCard({ sb }: { sb: Box }) {
       <SHead title={sb.title} right={<><Badge tone={sb.status === 'paused' ? 'bad' : 'ok'}>{sb.status === 'paused' ? 'Đang tạm dừng' : 'Đang chạy'}</Badge>
         <Link to={`/sandboxes/${sb.id}`} className="text-footnote font-semibold text-accent hover:underline">Chi tiết →</Link></>} />
       <SRow label="Chế độ gửi tin" desc="Quyết định ai bấm gửi cho khách.">
-        <div role="radiogroup" aria-label="Chế độ gửi tin" className="inline-flex w-fit gap-0.5 rounded-full bg-fill p-1">
-          <Button size="sm" aria-pressed={!auto} variant={auto ? 'ghost' : 'segOn'} busy={mode.isPending} onClick={() => auto && mode.mutate('manual')}>Duyệt tay</Button>
-          <Button size="sm" aria-pressed={auto} variant={auto ? 'segOn' : 'ghost'} busy={mode.isPending} onClick={() => auto || setAsk(true)}>Tự gửi</Button>
-        </div>
+        <Segmented full label="Chế độ gửi tin" value={auto ? 'auto' : 'manual'} disabled={mode.isPending}
+          options={[{ id: 'manual', label: 'Duyệt tay' }, { id: 'auto', label: 'Tự gửi' }]}
+          onChange={(id) => { if (id === 'manual') { if (auto) mode.mutate('manual') } else if (!auto) setAsk(true) }} />
         {ask && (
           <div role="group" aria-label="Xác nhận bật tự gửi" className="flex flex-col gap-2 rounded-field bg-warn-soft p-4">
             <p className="text-footnote font-semibold text-warn">Bật tự gửi cho «{sb.title}»?</p>
             <p className="text-footnote text-ink-2">Từ giờ, khi khách nhắn, các kỹ năng được phép tự gửi có thể trả lời khách ngay mà không ai duyệt. Bạn tắt lại bất cứ lúc nào ở đây, hoặc bấm Dừng khẩn cấp ở cuối trang.</p>
-            <div className="flex gap-2"><Button variant="primary" busy={mode.isPending} onClick={() => mode.mutate('auto', { onSettled: () => setAsk(false) })}>Bật tự gửi</Button><Button onClick={() => setAsk(false)}>Không</Button></div>
+            <EqualRow><Button variant="primary" busy={mode.isPending} onClick={() => mode.mutate('auto', { onSettled: () => setAsk(false) })}>Bật tự gửi</Button><Button onClick={() => setAsk(false)}>Không</Button></EqualRow>
           </div>)}
         <p className="text-footnote text-ink-2">{auto
           ? 'Chỉ các kỹ năng được phép tự gửi mới gửi khi khách vừa nhắn, qua cùng bộ chặn như khi nhân viên bấm gửi (cửa sổ nhắn, khách từ chối, giờ làm việc). Kỹ năng khác vẫn chỉ soạn nháp.'
@@ -98,7 +97,7 @@ function StopDialog({ queued, busy, error, onConfirm, onClose }: { queued: numbe
         <li>Trong lúc dừng, không tin nào được gửi cho khách từ đây. Nhân viên trả lời khách trực tiếp trên kênh (ví dụ trang Messenger).</li>
       </ul>
       {error && <p role="alert" className="text-footnote text-bad">{error}</p>}
-      <div className="flex justify-end gap-2"><Button onClick={onClose}>Hủy</Button><Button variant="dangerSolid" busy={busy} onClick={onConfirm}>Dừng AI</Button></div>
+      <DialogActions><Button onClick={onClose}>Hủy</Button><Button variant="dangerSolid" busy={busy} onClick={onConfirm}>Dừng AI</Button></DialogActions>
     </Modal>
   )
 }

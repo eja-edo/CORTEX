@@ -4,7 +4,7 @@ import { explain } from '../api/client'
 import { useAddTarget, useNotifyTargets, useRemoveTarget, useTestTarget } from '../api/hooks'
 import type { NotifyTarget } from '../api/types'
 import { SCard, SField, SHead, fieldCls } from '../components/settingsUi'
-import { Badge, Button, ErrorBox, Loading, Notice } from '../components/ui'
+import { Badge, Button, EqualRow, ErrorBox, Loading, Notice } from '../components/ui'
 
 const KIND = { telegram: 'Telegram', mezon: 'Mezon' } as const
 
@@ -19,7 +19,7 @@ function Row({ t }: { t: NotifyTarget }) {
         <span className="min-w-0 flex-1 basis-48"><span className="flex items-center gap-2"><b className="truncate text-body">{t.label || KIND[t.kind]}</b><Badge>{KIND[t.kind]}</Badge></span>
           <span className="mt-1 block truncate text-footnote text-ink-2">{t.sandbox ? `Chỉ của «${t.sandbox}»` : 'Chung cho cả doanh nghiệp'} · <span className="font-mono">{t.address}</span></span></span>
         <Button busy={test.isPending} onClick={() => test.mutate(t.id)}><Send aria-hidden />Gửi thử</Button>
-        {ask ? <><span className="text-footnote">Bỏ nơi nhận này?</span><Button variant="dangerSolid" busy={remove.isPending} onClick={() => remove.mutate(t.id)}>Bỏ</Button><Button onClick={() => setAsk(false)}>Không</Button></>
+        {ask ? <span className="flex w-full flex-wrap items-center gap-x-3 gap-y-2"><span className="min-w-0 flex-1 basis-48 text-footnote">Bỏ nơi nhận này?</span><EqualRow className="w-full sm:w-56"><Button variant="dangerSolid" busy={remove.isPending} onClick={() => remove.mutate(t.id)}>Bỏ</Button><Button onClick={() => setAsk(false)}>Không</Button></EqualRow></span>
           : <Button variant="danger" onClick={() => setAsk(true)}>Bỏ</Button>}
       </div>
       {test.isSuccess && (test.data.ok ? <p role="status" className="text-footnote text-ok">Đã gửi. Hãy kiểm tra xem tin thử có tới nơi không.</p> : <p role="alert" className="text-footnote text-bad">Không gửi được. Kiểm tra lại mã nhóm hoặc địa chỉ.</p>)}
@@ -54,8 +54,8 @@ export function SettingsNotify() {
               <input className={fieldCls} value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} placeholder={kind === 'telegram' ? '-1001234567890' : 'https://webhook.mezon.ai/…'} /></SField>
             <SField label="Tên gợi nhớ"><input className={fieldCls} value={f.label} maxLength={60} onChange={(e) => setF({ ...f, label: e.target.value })} placeholder="Nhóm tư vấn" /></SField>
           </div>
-          <div className="flex flex-wrap items-end gap-4">
-            {q.data.sandboxes.length > 1 && <SField label="Nhận tin của" className="flex w-72 max-w-full"><select className={fieldCls} value={f.sandbox_id} onChange={(e) => setF({ ...f, sandbox_id: e.target.value })}><option value="">Cả doanh nghiệp</option>{q.data.sandboxes.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}</select></SField>}
+          <div className="grid items-end gap-4 sm:grid-cols-3">
+            {q.data.sandboxes.length > 1 && <SField label="Nhận tin của"><select className={fieldCls} value={f.sandbox_id} onChange={(e) => setF({ ...f, sandbox_id: e.target.value })}><option value="">Cả doanh nghiệp</option>{q.data.sandboxes.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}</select></SField>}
             <Button variant="primary" type="submit" busy={add.isPending} disabled={f.address.trim().length < 3}><Plus aria-hidden />Thêm</Button>
           </div>
           {add.isError && <p role="alert" className="text-footnote text-bad">{explain(add.error)}</p>}

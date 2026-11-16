@@ -4,7 +4,7 @@ import { explain } from '../api/client'
 import { useSandboxVerb, useSandboxes } from '../api/hooks'
 import type { SandboxItem } from '../api/types'
 import { compact } from '../components/format'
-import { Badge, Button, Card, ErrorBox, Loading, Meter, Notice } from '../components/ui'
+import { Badge, Button, Card, EqualRow, ErrorBox, Loading, Meter, Notice } from '../components/ui'
 
 const MODES: Record<SandboxItem['send_mode'], string> = { manual: 'Chế độ nháp', auto: 'Tự gửi khi đủ điều kiện' }
 
@@ -31,11 +31,11 @@ function SandboxCard({ sb, owner }: { sb: SandboxItem; owner: boolean }) {
         <div><dt className="text-caption text-ink-2">Token tối đa mỗi ngày</dt><dd>{sb.budget.tokens_per_day ? compact(sb.budget.tokens_per_day) : '–'}</dd></div>
       </dl>
       {verb.isError && <Notice tone="bad">{explain(verb.error)}</Notice>}
-      {owner && <div className="flex flex-wrap gap-2">
-        <Link to={`/sandboxes/${sb.id}`}><Button>Xem chi tiết</Button></Link>
+      {owner && <EqualRow>
+        <Link to={`/sandboxes/${sb.id}`} className="block"><Button className="w-full">Xem chi tiết</Button></Link>
         {paused ? <Button variant="primary" busy={verb.isPending} onClick={() => verb.mutate({ id: sb.id, verb: 'resume' })}>Bật lại</Button>
           : <Button variant="danger" busy={verb.isPending} onClick={() => verb.mutate({ id: sb.id, verb: 'pause' })}>Tạm dừng</Button>}
-      </div>}
+      </EqualRow>}
     </Card>
   )
 }

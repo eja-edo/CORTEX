@@ -6,7 +6,7 @@ import type { AuditItem, AuditQuery } from '../api/types'
 import { DateRange, type Range } from '../components/DateRange'
 import { Time } from '../components/Time'
 import { full } from '../components/format'
-import { Badge, Button, Card, Empty, ErrorBox, Loading, Notice, Field, PageHeader, STACK_CELL, STACK_ROW, fieldCls, type Tone, buttonCls } from '../components/ui'
+import { Badge, Button, Empty, ErrorBox, Loading, Notice, Field, Page, STACK_CELL, STACK_ROW, TABLE, TD, TH_ROW, TR, fieldCls, type Tone, buttonCls } from '../components/ui'
 import { Role } from '../api/enums'
 
 const RESULT: Record<AuditItem['result'], { label: string; tone: Tone }> = {
@@ -26,7 +26,7 @@ export function Pager({ page, pages, total, size, onPage, onSize }: { page: numb
   const from = total ? (page - 1) * size + 1 : 0
   const to = Math.min(page * size, total)
   return (
-    <nav aria-label="Phân trang" className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t-[0.5px] border-line-strong bg-surface-2 px-4 py-3 text-footnote text-ink-2">
+    <nav aria-label="Phân trang" className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t-[0.5px] border-line py-3 text-footnote text-ink-2">
       <span>Hiển thị {from}–{to} / {total} dòng</span>
       <div className="flex items-center gap-1.5">
         <Button type="button" size="sm" variant="ghost" disabled={page <= 1} onClick={() => onPage(page - 1)}>Trước</Button>
@@ -85,17 +85,16 @@ export function Audit() {
   const set = (patch: Partial<AuditQuery>) => setQ((p) => ({ ...p, page: 1, ...patch }))
   const field = fieldCls
   return (
-    <div className="flex h-full flex-col gap-5 overflow-y-auto p-4 sm:p-6 lg:p-8 [&>*]:shrink-0">
-      <PageHeader title="Nhật ký hoạt động" subtitle={owner ? 'Ai làm gì, lúc nào, từ đâu. Không ghi nội dung tin nhắn hay khoá truy cập.' : 'Các việc bạn đã làm trong hệ thống.'}
-        action={owner ? <div className="flex flex-wrap gap-2">
-          <Button type="button" busy={verify.isPending} onClick={() => verify.mutate()}><ShieldCheck aria-hidden />Kiểm tra toàn vẹn</Button>
-          <a href={`/api/v1/audit/export?${auditQueryString({ ...q, page: undefined, page_size: undefined })}`} className={buttonCls('secondary')}><Download aria-hidden />Xuất CSV</a>
-        </div> : undefined} />
+    <Page title="Nhật ký hoạt động" subtitle={owner ? 'Ai làm gì, lúc nào, từ đâu. Không ghi nội dung tin nhắn hay khoá truy cập.' : 'Các việc bạn đã làm trong hệ thống.'}
+      actions={owner ? <>
+          <Button type="button" variant="glass" busy={verify.isPending} onClick={() => verify.mutate()}><ShieldCheck aria-hidden />Kiểm tra toàn vẹn</Button>
+          <a href={`/api/v1/audit/export?${auditQueryString({ ...q, page: undefined, page_size: undefined })}`} className={buttonCls('glass')}><Download aria-hidden />Xuất CSV</a>
+        </> : undefined}>
       {verify.data && (verify.data.ok
         ? <Notice tone="ok">Nhật ký nguyên vẹn: {verify.data.checked} dòng liên kết đúng.</Notice>
         : <Notice tone="bad">Phát hiện dòng bị sửa hoặc mất, bắt đầu từ lúc {verify.data.first_bad ? full(verify.data.first_bad) : '?'}.</Notice>)}
       {verify.isError && <Notice tone="bad">{explain(verify.error)}</Notice>}
-      <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); set({ q: search.trim() || undefined }) }}>
+      <form className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] items-end gap-3" onSubmit={(e) => { e.preventDefault(); set({ q: search.trim() || undefined }) }}>
         <DateRange value={range} onChange={(r) => { setRange(r); set({ date_from: r.from, date_to: r.to }) }} />
         {owner && <Field label="Người thực hiện">
           <select className={field} value={q.actor ?? ''} onChange={(e) => set({ actor: e.target.value || undefined })}><option value="">Tất cả</option>{data?.actors.map((a) => <option key={a}>{a}</option>)}</select></Field>}
@@ -103,32 +102,32 @@ export function Audit() {
           <select className={field} value={q.category ?? ''} onChange={(e) => set({ category: e.target.value || undefined })}><option value="">Tất cả</option>{Object.entries(data?.categories ?? {}).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
         <Field label="Kết quả">
           <select className={field} value={q.result ?? ''} onChange={(e) => set({ result: e.target.value || undefined })}><option value="">Tất cả</option>{Object.entries(RESULT).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></Field>
-        <Field label="Tìm" className="min-w-0 flex-1 basis-48">
+        <Field label="Tìm" className="min-w-0">
           <input className={`${field} min-w-0`} placeholder="Tóm tắt, IP, mã yêu cầu…" value={search} onChange={(e) => setSearch(e.target.value)} /></Field>
-        <Button type="submit" size="field">Tìm</Button>
+        <Button type="submit" size="field" className="w-full">Tìm</Button>
       </form>
-      <Card className="flex flex-col overflow-hidden md:min-h-80 md:flex-1">
+      <div className="flex flex-col md:min-h-80 md:flex-1">
         {isPending ? <Loading /> : isError ? <ErrorBox onRetry={() => refetch()}>Không tải được nhật ký.</ErrorBox> : !data.items.length ? <Empty>Không có sự kiện nào khớp bộ lọc.</Empty> : (
-          <div className="min-h-0 flex-1 overflow-auto"><table className="w-full text-left text-subhead max-md:block">
-            <thead className="sticky top-0 border-b-[0.5px] border-line-strong bg-surface-2 text-footnote text-ink-2 max-md:hidden">
-              <tr><th className="px-4 py-2.5 font-semibold">Thời điểm</th><th className="px-2 py-2.5 font-semibold">Người thực hiện</th><th className="px-2 py-2.5 font-semibold">Việc đã làm</th><th className="px-2 py-2.5 font-semibold">Kết quả</th><th className="px-2 py-2.5 font-semibold">IP</th></tr>
+          <div className="min-h-0 flex-1 overflow-auto"><table className={`${TABLE} max-md:block`}>
+            <thead className="max-md:hidden">
+              <tr className={TH_ROW}><th>Thời điểm</th><th>Người thực hiện</th><th>Việc đã làm</th><th>Kết quả</th><th>IP</th></tr>
             </thead>
             <tbody className="max-md:block">
               {data.items.map((e) => (
-                <tr key={e.id} tabIndex={0} onClick={() => setOpen(e.id)} onKeyDown={(k) => k.key === 'Enter' && setOpen(e.id)} className={`press-soft cursor-pointer border-b-[0.5px] border-line-strong last:border-0 hover:bg-fill/60 ${STACK_ROW}`}>
-                  <td data-label="Thời điểm" className={`whitespace-nowrap px-4 py-2.5 ${STACK_CELL}`}><Time iso={e.at} as="dateTime" /></td>
-                  <td data-label="Người thực hiện" className={`px-2 py-2.5 ${STACK_CELL}`}>{e.actor}</td>
-                  <td data-label="Việc đã làm" className={`px-2 py-2.5 max-md:col-span-2 ${STACK_CELL}`}>{e.summary}{e.has_metadata && <Badge className="ml-2">metadata</Badge>}</td>
-                  <td data-label="Kết quả" className={`px-2 py-2.5 ${STACK_CELL}`}><Badge tone={RESULT[e.result].tone}>{RESULT[e.result].label}</Badge></td>
-                  <td data-label="IP" className={`whitespace-nowrap px-2 py-2.5 text-ink-2 ${STACK_CELL}`}>{e.ip ?? '–'}</td>
+                <tr key={e.id} tabIndex={0} onClick={() => setOpen(e.id)} onKeyDown={(k) => k.key === 'Enter' && setOpen(e.id)} className={`press-soft cursor-pointer ${TR} ${STACK_ROW}`}>
+                  <td data-label="Thời điểm" className={`whitespace-nowrap ${TD} ${STACK_CELL}`}><Time iso={e.at} as="dateTime" /></td>
+                  <td data-label="Người thực hiện" className={`${TD} ${STACK_CELL}`}>{e.actor}</td>
+                  <td data-label="Việc đã làm" className={`${TD} max-md:col-span-2 ${STACK_CELL}`}>{e.summary}{e.has_metadata && <Badge className="ml-2">metadata</Badge>}</td>
+                  <td data-label="Kết quả" className={`${TD} ${STACK_CELL}`}><Badge tone={RESULT[e.result].tone}>{RESULT[e.result].label}</Badge></td>
+                  <td data-label="IP" className={`whitespace-nowrap text-ink-2 ${TD} ${STACK_CELL}`}>{e.ip ?? '–'}</td>
                 </tr>
               ))}
             </tbody>
           </table></div>
         )}
         {data && <Pager page={data.page} pages={data.pages} total={data.total} size={data.page_size} onPage={(page) => setQ((p) => ({ ...p, page }))} onSize={(page_size) => setQ((p) => ({ ...p, page: 1, page_size }))} />}
-      </Card>
+      </div>
       {open && <Detail id={open} onClose={() => setOpen(null)} />}
-    </div>
+    </Page>
   )
 }

@@ -1,11 +1,11 @@
 import { ArchiveRestore, ChevronLeft, History, Pencil, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { explain } from '../api/client'
 import { useRevertSkill, useSession, useSkill, useSkillVerb } from '../api/hooks'
 import type { SkillDetail as Detail, SkillStatus } from '../api/types'
 import { Time } from '../components/Time'
-import { Badge, Button, Card, ErrorBox, Label, Loading, Notice, PageHeader, Tabs, type Tone } from '../components/ui'
+import { Badge, Button, Card, EqualRow, ErrorBox, Label, Loading, Notice, Page, Tabs, backCls, type Tone } from '../components/ui'
 import { skillTitle } from '../components/skillName'
 import { TrialGate } from './Skills'
 import { Role } from '../api/enums'
@@ -18,31 +18,35 @@ const FIELD: Record<string, string> = {
 const show = (v: unknown) => (v == null || v === '' ? '–' : Array.isArray(v) ? (v.length ? v.join(', ') : '–') : String(v))
 type Tab = 'content' | 'history' | 'trial'
 
+/** A group of a grouped page: Footnote heading inset 16, then one white card. */
+const Group = ({ title, children, className }: { title: ReactNode; children: ReactNode; className?: string }) =>
+  <section className="flex flex-col gap-2"><Label>{title}</Label><Card className={`flex flex-col gap-3 p-4 ${className ?? ''}`}>{children}</Card></section>
+
 function Facts({ d }: { d: Detail }) {
   const f = d.form
   const rows: [string, string][] = [['Kích hoạt', d.trigger], ['Nhắn tối đa', `${f?.max_touches ?? '–'} lần mỗi khách`],
     ['Cách nhau tối thiểu', String(d.limits.min_gap ?? '–').replace('h', ' giờ')], ['Hết hạn sau', String(d.limits.expires_after ?? '–').replace('d', ' ngày')]]
   return (
     <>
-      <Card className="flex flex-col gap-2.5 p-5"><Label>Cách làm của doanh nghiệp</Label>
+      <Group title="Cách làm của doanh nghiệp" className="gap-2.5">
         <p className="rounded-field bg-surface-2 p-3.5 text-callout leading-relaxed">{f?.instructions ?? 'Kỹ năng hệ thống: nội dung do hệ thống quản lý, không sửa ở đây.'}</p>
-        {f && <p className="text-caption text-ink-2">Đúng như bạn đã viết, lưu nguyên văn.</p>}</Card>
-      <Card className="flex flex-col gap-3 p-5"><Label>Khi nào chạy và giới hạn</Label>
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-3.5 text-callout">{rows.map(([k, v]) => <div key={k}><dt className="text-caption text-ink-2">{k}</dt><dd className="font-semibold">{v}</dd></div>)}</dl></Card>
-      <Card className="flex flex-col gap-3 p-5"><Label>Cụm cấm và việc chuyển cho người</Label>
+        {f && <p className="text-caption text-ink-2">Đúng như bạn đã viết, lưu nguyên văn.</p>}</Group>
+      <Group title="Khi nào chạy và giới hạn">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-3.5 text-callout">{rows.map(([k, v]) => <div key={k}><dt className="text-caption text-ink-2">{k}</dt><dd className="font-semibold">{v}</dd></div>)}</dl></Group>
+      <Group title="Cụm cấm và việc chuyển cho người">
         <p className="text-footnote text-ink-2">{d.never_say_count} cụm cấm · {d.must_handoff.length} việc chuyển người</p>
         {f && f.never_say.length > 0 && <div><p className="mb-1.5 text-caption text-ink-2">CỤM CẤM THÊM CỦA BẠN</p><div className="flex flex-wrap gap-1.5">{f.never_say.map((x) => <Badge key={x} tone="bad">{x}</Badge>)}</div></div>}
-        <div><p className="mb-1.5 text-caption text-ink-2">CHUYỂN CHO NGƯỜI</p><div className="flex flex-wrap gap-1.5">{d.must_handoff.map((x) => <Badge key={x}>{x}</Badge>)}</div></div></Card>
+        <div><p className="mb-1.5 text-caption text-ink-2">CHUYỂN CHO NGƯỜI</p><div className="flex flex-wrap gap-1.5">{d.must_handoff.map((x) => <Badge key={x}>{x}</Badge>)}</div></div></Group>
     </>
   )
 }
 
 function Trial({ d }: { d: Detail }) {
   return (
-    <Card className="flex flex-col gap-3 p-5"><Label>Nháp thử gần nhất</Label>
+    <Group title="Nháp thử gần nhất">
       {d.trial_drafts.length === 0 ? <p className="text-footnote text-ink-2">Chưa có nháp thử. Kỹ năng cần chạy thử trên tin thật trước khi bật.</p> : d.trial_drafts.map((t, i) => (
         <div key={i} className="flex flex-col gap-1.5 rounded-field bg-surface-2 p-3.5">{t.asked && <p className="text-caption text-ink-2">Khách: “{t.asked}”</p>}<p className="text-footnote">{t.text}</p>{t.blocked && <Badge tone="bad">Bị bộ kiểm chặn</Badge>}</div>))}
-    </Card>
+    </Group>
   )
 }
 
@@ -54,20 +58,20 @@ function HistoryList({ d, owner }: { d: Detail; owner: boolean }) {
   const revert = useRevertSkill(d.id)
   const [ask, setAsk] = useState<string | null>(null)
   return (
-    <Card className="flex flex-col gap-3 p-5"><Label>Lịch sử chỉnh sửa</Label>
+    <Group title="Lịch sử chỉnh sửa">
       {!owner ? <p className="text-footnote text-ink-2">Chỉ chủ xem được lịch sử chỉnh sửa.</p> : d.history.length === 0 ? <p className="text-footnote text-ink-2">Chưa có lần sửa nào.</p> : d.history.map((h) => (
         <div key={h.id} className="flex flex-col gap-1 border-t border-line pt-3 first:border-0 first:pt-0">
           <div className="flex items-center gap-2 text-caption text-ink-2"><Time iso={h.at} as="dateTime" /><span>· {h.actor}</span></div>
           <p className="text-footnote font-semibold">{h.summary}</p>
           {h.changes.length > 0 && <Changes h={h} />}
           {h.restorable && (ask === h.id
-            ? <div className="flex items-center gap-2 text-caption"><span>Đưa nội dung về như trước lần sửa này?</span>
-              <Button size="sm" variant="primary" busy={revert.isPending} onClick={() => revert.mutate(h.id, { onSettled: () => setAsk(null) })}>Khôi phục</Button><Button size="sm" onClick={() => setAsk(null)}>Không</Button></div>
+            ? <div className="flex flex-col gap-2 text-caption"><span>Đưa nội dung về như trước lần sửa này?</span>
+              <EqualRow className="sm:max-w-xs"><Button size="sm" variant="primary" busy={revert.isPending} onClick={() => revert.mutate(h.id, { onSettled: () => setAsk(null) })}>Khôi phục</Button><Button size="sm" onClick={() => setAsk(null)}>Không</Button></EqualRow></div>
             : <Button size="sm" variant="ghost" className="self-start" onClick={() => setAsk(h.id)}>Khôi phục</Button>)}
         </div>))}
       {revert.isError && <Notice tone="bad">{explain(revert.error)}</Notice>}
       <p className="text-caption text-ink-2">Mỗi lần sửa được lưu lại, không tạo phiên bản mới. Khôi phục đưa nội dung về lúc đó và cũng được ghi vào lịch sử.</p>
-    </Card>
+    </Group>
   )
 }
 
@@ -85,16 +89,15 @@ export function SkillDetail() {
   const [label, tone] = STATUS[d.status]
   const go = (v: 'trial' | 'live' | 'off' | 'again' | 'delete' | 'restore') => verb.mutate({ id: d.id, verb: v })
   return (
-    <div className="flex h-full flex-col gap-5 overflow-y-auto p-4 sm:p-6 lg:p-8 [&>*]:shrink-0">
-      <p className="text-footnote text-ink-2"><Link to="/skills" className="inline-flex items-center gap-0.5 text-accent hover:underline"><ChevronLeft className="size-4" aria-hidden />Kỹ năng</Link> / <b className="text-ink">{skillTitle(d.name)}</b></p>
-      <PageHeader title={skillTitle(d.name)} subtitle={d.description}
-        action={<div className="flex flex-wrap items-center gap-2">
-          {d.can.edit && <Link to={`/skills/${d.id}/edit`}><Button><Pencil aria-hidden />Sửa</Button></Link>}
-          {owner && d.can.off && <Button busy={verb.isPending} onClick={() => go('off')}>Tắt kỹ năng</Button>}
-          {owner && d.can.trial && <Button variant="primary" busy={verb.isPending} onClick={() => go('trial')}>Chạy thử</Button>}
-          {owner && d.status === 'shadow' && <Button variant="primary" disabled={!d.can.live} aria-describedby={d.can.live ? undefined : `gate-${d.id}`} busy={verb.isPending} onClick={() => go('live')}>{d.can.live ? 'Bật' : 'Bật (chưa đủ điều kiện)'}</Button>}
-          {owner && d.can.again && <Button busy={verb.isPending} onClick={() => go('again')}>Bật lại</Button>}
-        </div>} />
+    <Page grouped back={<Link to="/skills" aria-label="Về Kỹ năng" className={backCls}><ChevronLeft strokeWidth={2.5} aria-hidden /></Link>}
+      title={skillTitle(d.name)} subtitle={d.description}
+      actions={<>
+        {d.can.edit && <Link to={`/skills/${d.id}/edit`}><Button variant="glass"><Pencil aria-hidden />Sửa</Button></Link>}
+        {owner && d.can.off && <Button variant="glass" busy={verb.isPending} onClick={() => go('off')}>Tắt kỹ năng</Button>}
+        {owner && d.can.trial && <Button variant="primary" busy={verb.isPending} onClick={() => go('trial')}>Chạy thử</Button>}
+        {owner && d.status === 'shadow' && <Button variant="primary" disabled={!d.can.live} aria-describedby={d.can.live ? undefined : `gate-${d.id}`} busy={verb.isPending} onClick={() => go('live')}>{d.can.live ? 'Bật' : 'Bật (chưa đủ điều kiện)'}</Button>}
+        {owner && d.can.again && <Button variant="glass" busy={verb.isPending} onClick={() => go('again')}>Bật lại</Button>}
+      </>}>
       <div className="-mt-3 flex flex-wrap items-center gap-2"><Badge tone={d.deleted ? 'bad' : tone}>{d.deleted ? 'Đã xoá' : label}</Badge>
         {d.source === 'card' && <Badge tone="ai">Từ thẻ chiến lược</Badge>}<span className="text-caption text-ink-2"><span className="font-mono">{d.name}</span> · bản {d.version} · tạo <Time iso={d.created_at} as="when" /></span></div>
       {d.deleted && (
@@ -103,25 +106,25 @@ export function SkillDetail() {
       {d.status === 'shadow' && !d.deleted && <TrialGate s={d} owner={!!owner} />}
       {verb.isError && <Notice tone="bad">{explain(verb.error)}</Notice>}
       <Tabs value={tab} onChange={setTab} tabs={[{ id: 'content', label: 'Nội dung' }, { id: 'history', label: 'Lịch sử chỉnh sửa', count: d.history.length }, { id: 'trial', label: 'Nháp thử', count: d.trial_drafts.length }]} />
-      <div className="flex min-h-0 flex-col gap-5 xl:flex-row">
-        <div className="flex min-w-0 flex-1 flex-col gap-4">
+      <div className="flex min-h-0 flex-col gap-6 xl:flex-row xl:items-start">
+        <div className="flex min-w-0 flex-1 flex-col gap-6">
           {tab === 'content' && <Facts d={d} />}{tab === 'history' && <HistoryList d={d} owner={!!owner} />}{tab === 'trial' && <Trial d={d} />}
         </div>
-        <div className="flex shrink-0 flex-col gap-4 xl:w-90">
-          <Card className="flex flex-col gap-3 p-5"><Label>Liên kết</Label>
+        <div className="flex shrink-0 flex-col gap-6 xl:w-90">
+          <Group title="Liên kết">
             <div><p className="text-caption text-ink-2">THUỘC VIỆC</p><Link to="/settings?tab=ai" className="text-footnote font-semibold text-accent">{d.sandbox}</Link></div>
             <div><p className="text-caption text-ink-2">CÔNG CỤ DÙNG</p>{d.tools.map((t) => <p key={t} className="text-footnote">✓ {t}</p>)}
-              <Link to="/tools" className="text-caption font-semibold text-accent">Xem ma trận quyền</Link></div></Card>
-          {owner && d.history.length > 0 && tab !== 'history' && <Card className="flex flex-col gap-2 p-5"><Label>Lần sửa gần nhất</Label><div className="flex items-center gap-2 text-caption text-ink-2"><History className="size-4" aria-hidden /><Time iso={d.history[0].at} as="dateTime" /> · {d.history[0].actor}</div><p className="text-footnote">{d.history[0].summary}</p></Card>}
+              <Link to="/tools" className="text-caption font-semibold text-accent">Xem ma trận quyền</Link></div></Group>
+          {owner && d.history.length > 0 && tab !== 'history' && <Group title="Lần sửa gần nhất" className="gap-2"><div className="flex items-center gap-2 text-caption text-ink-2"><History className="size-4" aria-hidden /><Time iso={d.history[0].at} as="dateTime" /> · {d.history[0].actor}</div><p className="text-footnote">{d.history[0].summary}</p></Group>}
           {owner && d.can.delete && (
-            <Card className="flex flex-col gap-2.5 p-5">
+            <Card className="flex flex-col gap-2.5 p-4">
               <h2 className="text-headline text-bad">Xoá (khoá) kỹ năng</h2>
               <p className="text-caption text-ink-2">Xoá chỉ khoá và ẩn kỹ năng: ngừng chạy ngay, nội dung và lịch sử vẫn giữ nguyên, bạn khôi phục được bất cứ lúc nào ở tab Đã xoá.</p>
-              {confirm ? <div className="flex gap-2"><Button variant="dangerSolid" busy={verb.isPending} className="flex-1" onClick={() => { go('delete'); setConfirm(false) }}>Xoá kỹ năng</Button><Button className="flex-1" onClick={() => setConfirm(false)}>Không</Button></div>
+              {confirm ? <EqualRow><Button variant="dangerSolid" busy={verb.isPending} onClick={() => { go('delete'); setConfirm(false) }}>Xoá kỹ năng</Button><Button onClick={() => setConfirm(false)}>Không</Button></EqualRow>
                 : <Button variant="danger" onClick={() => setConfirm(true)}><Trash2 aria-hidden />Xoá (khoá) kỹ năng</Button>}
             </Card>)}
         </div>
       </div>
-    </div>
+    </Page>
   )
 }

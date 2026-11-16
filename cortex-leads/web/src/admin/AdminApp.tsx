@@ -90,7 +90,7 @@ function AdminShell() {
       {me.recovery_left !== undefined && (
         <p role="status" className="mx-2 mt-2 rounded-field bg-warn-soft px-4 py-2.5 text-footnote text-warn sm:mx-auto sm:w-[min(72rem,calc(100%-1rem))]">Bạn vừa dùng một mã dự phòng; còn {me.recovery_left} mã. Hết mã thì phải chạy <code>cli reset-admin-mfa</code> trên máy chủ.</p>
       )}
-      <main className="min-h-0 flex-1 overflow-y-auto"><div className="mx-auto flex max-w-6xl flex-col gap-5 p-4 sm:p-6"><Outlet /></div></main>
+      <main className="min-h-0 flex-1"><Outlet /></main>
     </div>
   )
 }

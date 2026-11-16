@@ -2,7 +2,7 @@ import { Download, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { explain, get } from '../api/client'
 import { useEraseCustomer } from '../api/hooks'
-import { Button, Label, Notice } from '../components/ui'
+import { Button, EqualRow, Label, Notice } from '../components/ui'
 
 /** Owner only (the server checks `settings.manage`): take a copy of what is kept about this customer, or erase it. Erasing asks first,
  *  says what it does, and afterwards says what it could not reach. */
@@ -29,14 +29,14 @@ export function CustomerData({ conversationId, onErased }: { conversationId: str
         <div className="flex flex-col gap-2 rounded-field bg-bad-soft p-3.5 text-subhead">
           <b>Xoá dữ liệu cá nhân của khách này?</b>
           <span className="text-caption text-ink-2">Tên, số điện thoại, mã trên nền tảng và nội dung mọi tin nhắn, nháp, ghi nhớ sẽ bị xoá. Nháp đang chờ và tin chưa gửi bị huỷ. Không hoàn tác được. Nên bấm «Tải bản sao» trước nếu khách yêu cầu.</span>
-          <div className="flex gap-2"><Button size="sm" variant="dangerSolid" busy={erase.isPending} onClick={() => erase.mutate(conversationId, { onSuccess: () => onErased?.() })}>Xoá vĩnh viễn</Button><Button size="sm" onClick={() => setAsk(false)}>Không</Button></div>
+          <EqualRow><Button size="sm" variant="dangerSolid" busy={erase.isPending} onClick={() => erase.mutate(conversationId, { onSuccess: () => onErased?.() })}>Xoá vĩnh viễn</Button><Button size="sm" onClick={() => setAsk(false)}>Không</Button></EqualRow>
           {erase.isError && <p role="alert" className="text-caption text-bad">{explain(erase.error)}</p>}
         </div>
       ) : (
-        <div className="flex flex-wrap gap-2">
+        <EqualRow wrap>
           <Button size="sm" onClick={download}><Download aria-hidden />Tải bản sao</Button>
           <Button size="sm" variant="danger" onClick={() => setAsk(true)}><Trash2 aria-hidden />Xoá dữ liệu khách</Button>
-        </div>
+        </EqualRow>
       )}
       {err != null && <p role="alert" className="text-caption text-bad">{explain(err)}</p>}
     </div>

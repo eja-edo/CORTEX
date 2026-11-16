@@ -4,7 +4,7 @@ import { explain } from '../api/client'
 import { useAskGrading, useGradeDecision, useGradeItem } from '../api/hooks'
 import type { GradeDetail, GradeStatus } from '../api/types'
 import { Time } from '../components/Time'
-import { Badge, Button, ErrorBox, Label, Loading, Notice, textareaCls, type Tone } from '../components/ui'
+import { Badge, Button, EqualRow, ErrorBox, Label, Loading, Notice, textareaCls, type Tone } from '../components/ui'
 import { field } from './PostingFields'
 
 export const TONE: Record<GradeStatus, Tone> = { pending: 'neutral', queued: 'neutral', working: 'accent', proposed: 'warn', approved: 'ok', rejected: 'neutral', skipped: 'neutral', failed: 'bad' }
@@ -24,7 +24,7 @@ function Decide({ d }: { d: GradeDetail }) {
       <Label>Chấm theo thang điểm</Label>
       <div className="flex flex-col gap-2">
         {p.criteria.map((c) => (
-          <div key={c.id} className="rounded-menu bg-surface-2 p-4 text-subhead ring-1 ring-line">
+          <div key={c.id} className="rounded-menu bg-surface-2 p-4 text-subhead">
             <div className="flex items-center gap-2"><b className="flex-1 font-semibold">{c.label}</b>
               <div className="w-24 shrink-0"><input aria-label={`Điểm ${c.label}`} inputMode="decimal" value={scores[c.id]} onChange={(e) => setScores({ ...scores, [c.id]: e.target.value })} className={`${field} text-right`} /></div>
               <span className="text-ink-2">/ {num(c.points)}</span></div>
@@ -39,10 +39,10 @@ function Decide({ d }: { d: GradeDetail }) {
         ? 'Duyệt là ghi điểm này lên Classroom và trả bài cho học sinh. Nhận xét chỉ lưu ở Cortex để giáo viên xem, học sinh không nhận được nhận xét qua Classroom.'
         : 'Bài này không do ứng dụng tạo nên Google không cho ghi điểm: điểm chỉ lưu ở đây, bạn tự nhập vào Classroom.'}</Notice>
       {decision.isError && <Notice tone="bad">{explain(decision.error)}</Notice>}
-      <div className="glass sticky bottom-3 z-10 flex gap-2 rounded-full p-1.5">
-        <Button variant="primary" className="flex-1" busy={decision.isPending} disabled={bad} onClick={() => send('approve')}>Duyệt điểm</Button>
+      <EqualRow className="glass sticky bottom-3 z-10 rounded-full p-1.5">
+        <Button variant="primary" busy={decision.isPending} disabled={bad} onClick={() => send('approve')}>Duyệt điểm</Button>
         <Button variant="danger" busy={decision.isPending} onClick={() => send('reject')}>Bỏ đề xuất</Button>
-      </div>
+      </EqualRow>
     </div>
   )
 }

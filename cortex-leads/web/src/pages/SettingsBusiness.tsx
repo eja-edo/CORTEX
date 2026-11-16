@@ -46,10 +46,10 @@ export function SettingsBusiness() {
         <SRow label="Múi giờ" htmlFor="biz-tz" desc="Giờ trên màn hình và giờ AI được nhắn đều theo múi giờ này.">
           <select id="biz-tz" className={fieldCls} value={f.timezone} onChange={(e) => setF({ ...f, timezone: e.target.value })}>{zones.map((z) => <option key={z}>{z}</option>)}</select></SRow>
         <SRow label="Giờ làm việc" desc="Ngoài giờ này AI không tự nhắn khách: tin chờ tới giờ mở cửa kế tiếp.">
-          <div className="flex flex-wrap items-center gap-3">
-            <input aria-label="Giờ mở cửa" inputMode="numeric" placeholder={q.data.hours_differ ? 'giữ nguyên' : '08:00'} maxLength={5} className={`${fieldCls} !w-36 text-center tabular-nums`} value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} />
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+            <input aria-label="Giờ mở cửa" inputMode="numeric" placeholder={q.data.hours_differ ? 'giữ nguyên' : '08:00'} maxLength={5} className={`${fieldCls} text-center tabular-nums`} value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} />
             <span className="text-footnote text-ink-2">đến</span>
-            <input aria-label="Giờ đóng cửa" inputMode="numeric" placeholder={q.data.hours_differ ? 'giữ nguyên' : '21:00'} maxLength={5} className={`${fieldCls} !w-36 text-center tabular-nums`} value={f.end} onChange={(e) => setF({ ...f, end: e.target.value })} />
+            <input aria-label="Giờ đóng cửa" inputMode="numeric" placeholder={q.data.hours_differ ? 'giữ nguyên' : '21:00'} maxLength={5} className={`${fieldCls} text-center tabular-nums`} value={f.end} onChange={(e) => setF({ ...f, end: e.target.value })} />
           </div>
           <span className="text-caption text-ink-2">Định dạng 24 giờ, ví dụ 08:00 hoặc 21:30.</span>
           {badClock && <span role="alert" className="text-footnote text-bad">Nhập giờ dạng 08:00 (từ 00:00 đến 23:59).</span>}

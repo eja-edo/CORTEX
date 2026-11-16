@@ -295,7 +295,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, tight, full }: {
       { duration: 600, easing: getComputedStyle(el).getPropertyValue('--ease-bouncy') || 'ease-out' })
   }, [pill])
   return (
-    <div ref={row} role="tablist" className={clsx('group/seg relative grid h-9 max-w-full min-w-0 auto-cols-fr grid-flow-col overflow-x-auto rounded-full bg-fill p-0.5 [scrollbar-width:none]', full ? 'w-full' : 'w-fit')}>
+    <div ref={row} role="tablist" className={clsx('group/seg relative grid h-9 max-w-full min-w-0 auto-cols-[minmax(max-content,1fr)] grid-flow-col overflow-x-auto rounded-full bg-fill p-0.5 [scrollbar-width:none]', full ? 'w-full' : 'w-fit')}>
       {pill && <span ref={pillEl} aria-hidden style={{ translate: `${pill.x}px 0`, width: pill.w }}
         className="absolute top-0.5 bottom-0.5 left-0 rounded-full bg-seg-pill shadow-[0_3px_8px_rgb(0_0_0/0.12),0_3px_1px_rgb(0_0_0/0.04)] transition-[scale] duration-(--dur-snappy) ease-snappy group-active/seg:scale-x-[1.04] group-active/seg:scale-y-[1.1]" />}
       {tabs.map((t) => (
@@ -338,7 +338,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, r
       { duration: 600, easing: getComputedStyle(el).getPropertyValue('--ease-bouncy') || 'ease-out' })
   }, [pill])
   return (
-    <div ref={row} role={radio ? 'radiogroup' : 'group'} aria-label={label} className={clsx('group/seg relative grid h-9 max-w-full min-w-0 auto-cols-fr grid-flow-col overflow-x-auto rounded-full bg-fill p-0.5 [scrollbar-width:none]', full ? 'w-full' : 'w-fit')}>
+    <div ref={row} role={radio ? 'radiogroup' : 'group'} aria-label={label} className={clsx('group/seg relative grid h-9 max-w-full min-w-0 auto-cols-[minmax(max-content,1fr)] grid-flow-col overflow-x-auto rounded-full bg-fill p-0.5 [scrollbar-width:none]', full ? 'w-full' : 'w-fit')}>
       {pill && <span ref={pillEl} aria-hidden style={{ translate: `${pill.x}px 0`, width: pill.w }}
         className="absolute top-0.5 bottom-0.5 left-0 rounded-full bg-seg-pill shadow-[0_3px_8px_rgb(0_0_0/0.12),0_3px_1px_rgb(0_0_0/0.04)] transition-[scale] duration-(--dur-snappy) ease-snappy group-active/seg:scale-x-[1.04] group-active/seg:scale-y-[1.1]" />}
       {options.map((o) => {

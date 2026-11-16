@@ -5,7 +5,7 @@ import { Link, Navigate } from 'react-router-dom'
 import { explain } from '../api/client'
 import { useChat, useProposalVerb, useProposals, useSession } from '../api/hooks'
 import type { ChatTurn, Proposal } from '../api/types'
-import { Badge, Button, Empty, ErrorBox, Loading, Notice, SidePanel, fieldCls } from '../components/ui'
+import { Badge, Button, Empty, EqualRow, ErrorBox, Loading, Notice, SidePanel, fieldCls } from '../components/ui'
 import { skillTitle } from '../components/skillName'
 import { Role } from '../api/enums'
 
@@ -15,7 +15,7 @@ type Line = ChatTurn & { refused?: boolean; verified?: boolean }
 function Card({ p }: { p: Proposal }) {
   const verb = useProposalVerb()
   return (
-    <article className="flex flex-col gap-2.5 rounded-menu bg-surface-2 p-4 ring-1 ring-line">
+    <article className="flex flex-col gap-2.5 rounded-menu bg-surface-2 p-4">
       <Badge tone={p.kind === 'tune_skill' ? 'ai' : 'bad'} className="self-start">{p.kind === 'tune_skill' ? 'Thẻ chiến lược' : 'Cần chú ý'}</Badge>
       <b className="text-body lg:text-subhead">{p.signal}{p.skill ? ` · ${skillTitle(p.skill)}` : ''}</b>
       <p className="text-footnote text-ink-2">{p.evidence.join(' · ')}</p>
@@ -23,10 +23,10 @@ function Card({ p }: { p: Proposal }) {
         <b className="text-subhead">{p.change.field}: {String(p.change.from)} → {String(p.change.to)}</b></div>}
       {p.change && <p className="text-caption text-ink-2">Chỉ tạo bản thử; bản đang chạy giữ nguyên cho tới khi bạn bật.</p>}
       {verb.isError && <Notice tone="bad">{explain(verb.error)}</Notice>}
-      <div className="flex gap-2">
+      <EqualRow>
         <Button size="sm" variant={p.danger ? 'dangerSolid' : 'primary'} busy={verb.isPending} onClick={() => verb.mutate({ id: p.id, verb: 'accept' })}>{p.action}</Button>
         <Button size="sm" busy={verb.isPending} onClick={() => verb.mutate({ id: p.id, verb: 'dismiss' })}>Bỏ qua</Button>
-      </div>
+      </EqualRow>
     </article>
   )
 }
@@ -55,7 +55,7 @@ export function Assistant() {
   }
 
   return (
-    <div className="flex h-full">
+    <div className="flex h-full bg-surface">
       <section aria-label="Trò chuyện với AI tổng" className="flex min-w-0 flex-1 flex-col">
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pt-3 pb-3 sm:px-7">
         <header className="glass sticky top-3 z-10 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card p-2 pr-3">
@@ -89,7 +89,7 @@ export function Assistant() {
         </div>
         </div>
       </section>
-      <SidePanel label="Đề xuất đang chờ" open={panel} onClose={() => setPanel(false)} className="xl:w-95 xl:shrink-0 xl:overflow-y-auto xl:border-l xl:border-line">
+      <SidePanel label="Đề xuất đang chờ" open={panel} onClose={() => setPanel(false)} className="xl:w-95 xl:shrink-0 xl:overflow-y-auto xl:border-l-[0.5px] xl:border-line">
         <div className="flex flex-col gap-4 p-5 max-xl:pt-0">
         <div className="flex items-center justify-between"><h2 className="text-headline">Đề xuất đang chờ</h2>{!!proposals.data?.items.length && <Badge tone="solid">{proposals.data.items.length}</Badge>}</div>
         {proposals.isPending ? <Loading /> : proposals.isError ? <ErrorBox onRetry={() => proposals.refetch()} /> : proposals.data.items.length === 0

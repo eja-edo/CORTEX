@@ -4,13 +4,16 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { explain } from '../api/client'
 import { useCreateSkill, useEditSkill, useFormOptions, usePreviewSkill, useSkill } from '../api/hooks'
 import type { SkillSpec } from '../api/types'
-import { Button, Card, ErrorBox, Field as UiField, Label, Loading, Notice, PageHeader, fieldCls, textareaCls } from '../components/ui'
+import { Button, Card, EqualRow, ErrorBox, Field as UiField, Label, Loading, Notice, Page, Segmented, backCls, fieldCls, textareaCls } from '../components/ui'
 
 const BLANK: SkillSpec = { template: 'khach_im', slug: '', description: '', instructions: '', after_hours: 20, intent: null, max_touches: 2, never_say: [], must_handoff: [] }
 const valid = (s: SkillSpec) => /^[a-z0-9][a-z0-9-]{2,29}$/.test(s.slug) && s.description.trim().length >= 10 && s.instructions.trim().length >= 20
 
 const Field = ({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) => <UiField label={label} hint={hint} className="flex-1">{children}</UiField>
 const input = fieldCls
+/** A group of a grouped page: Footnote heading inset 16, then one white card. */
+const Group = ({ title, children }: { title: string; children: ReactNode }) =>
+  <section className="flex flex-col gap-2"><Label>{title}</Label><Card className="flex flex-col gap-4 p-4">{children}</Card></section>
 
 function Chips({ label, hint, values, onChange }: { label: string; hint: string; values: string[]; onChange: (v: string[]) => void }) {
   const [draft, setDraft] = useState('')
@@ -64,53 +67,53 @@ function Editor({ id, initial, status, sandbox }: { id?: string; initial: SkillS
   const m = editing ? edit : create
   const save = () => (editing ? edit.mutate(spec, { onSuccess: () => nav(`/skills/${id}`) }) : create.mutate(spec, { onSuccess: () => nav('/skills') }))
 
+  const parent = editing ? `/skills/${id}` : '/skills'
   return (
-    <div className="flex h-full flex-col gap-5 overflow-y-auto p-4 sm:p-6 lg:p-8 [&>*]:shrink-0">
-      <p className="text-footnote text-ink-2"><Link to="/skills" className="inline-flex items-center gap-0.5 text-accent hover:underline"><ChevronLeft className="size-4" aria-hidden />Kỹ năng</Link> / {editing && <><Link to={`/skills/${id}`} className="hover:underline">{spec.slug && `tuy-chinh-${spec.slug}`}</Link> / </>}<b className="text-ink">{editing ? 'Sửa' : 'Tạo kỹ năng'}</b></p>
-      <PageHeader title={editing ? `Sửa kỹ năng tuy-chinh-${spec.slug}` : 'Tạo kỹ năng từ mẫu'} />
+    <Page grouped narrow back={<Link to={parent} aria-label={editing ? 'Về chi tiết kỹ năng' : 'Về Kỹ năng'} className={backCls}><ChevronLeft strokeWidth={2.5} aria-hidden /></Link>}
+      title={editing ? `Sửa kỹ năng tuy-chinh-${spec.slug}` : 'Tạo kỹ năng từ mẫu'}>
       {editing && <Notice tone="ai"><span><b>Bạn đang sửa kỹ năng này.</b> {status === 'draft' ? 'Đang là bản nháp nên chưa ảnh hưởng khách.' : 'Lưu sẽ áp dụng ngay.'} Mỗi lần sửa được lưu lại và khôi phục được. {status === 'shadow' ? 'Kỹ năng đang chạy thử: số lượt thử tính lại từ đầu vì nội dung đã đổi. ' : ''}Tên kỹ năng không đổi được.{sandbox ? ` Chạy trong sandbox ${sandbox}.` : ''}</span></Notice>}
-      <div className="flex min-h-0 flex-col gap-5 xl:flex-1 xl:flex-row">
-        <Card className="flex min-w-0 flex-1 flex-col gap-5 p-4 sm:p-6">
-          <div className="flex flex-col gap-1.5"><span className="text-footnote text-ink-2">Mẫu</span>
-            <div role="radiogroup" aria-label="Mẫu" className="flex flex-col gap-3 sm:flex-row">{opts.data.templates.map((t) => (
-              <button key={t.id} role="radio" aria-checked={spec.template === t.id} onClick={() => set('template', t.id)}
-                className={`press-soft flex-1 rounded-field p-3.5 text-left text-subhead font-semibold ${spec.template === t.id ? 'bg-accent-soft text-accent shadow-[inset_0_0_0_2px_var(--color-accent)]' : 'bg-fill text-ink hover:bg-fill-2'}`}>{t.label}</button>))}</div></div>
-          <div className="flex flex-col gap-4 sm:flex-row">
-            <Field label="Tên ngắn" hint="Chữ thường, số, gạch ngang"><input className={input} value={spec.slug} disabled={editing} onChange={(e) => set('slug', e.target.value)} placeholder="nhac-gia" /></Field>
-            <Field label="Mô tả một câu"><input className={input} value={spec.description} onChange={(e) => set('description', e.target.value)} placeholder="Hỏi lại khách đã hỏi giá rồi im quá nửa ngày" /></Field>
-          </div>
-          {spec.template === 'khach_im' && (
-            <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap">
-              <Field label="Hỏi lại sau khi khách im (giờ)"><input type="number" min={4} max={72} className={input} value={spec.after_hours} onChange={(e) => set('after_hours', Number(e.target.value))} /></Field>
-              <Field label="Chỉ với khách có ý định"><select className={input} value={spec.intent ?? ''} onChange={(e) => set('intent', e.target.value || null)}>
-                <option value="">Mọi khách</option>{opts.data.intents.map((i) => <option key={i.id} value={i.id}>{i.label}</option>)}</select></Field>
-              <div className="flex flex-col gap-1.5"><span className="text-footnote text-ink-2">Số lần nhắn tối đa</span>
-                <div role="radiogroup" aria-label="Số lần nhắn tối đa" className="flex h-9 w-fit rounded-full bg-fill p-0.5">{[1, 2, 3].map((n) => (
-                  <button key={n} role="radio" aria-checked={spec.max_touches === n} onClick={() => set('max_touches', n)} className={`press h-8 min-w-12 rounded-full px-4 text-footnote font-semibold ${spec.max_touches === n ? 'bg-seg-pill text-ink shadow-[0_3px_8px_rgb(0_0_0/0.12),0_3px_1px_rgb(0_0_0/0.04)]' : 'text-ink-2'}`}>{n}</button>))}</div></div>
-            </div>)}
-          <Field label="Cách làm của doanh nghiệp" hint="Viết như dặn một nhân viên mới. Càng cụ thể càng tốt."><textarea rows={4} className={textareaCls} value={spec.instructions} onChange={(e) => set('instructions', e.target.value)} /></Field>
-          <Chips label="Cụm không được nói thêm" hint="Cộng thêm vào các cụm cấm sẵn của doanh nghiệp, không thay thế." values={spec.never_say} onChange={(v) => set('never_say', v)} />
-          <Chips label="Việc phải chuyển cho người thêm" hint="Cộng thêm vào: giảm giá, khiếu nại, ngoài catalog, đòi gặp người." values={spec.must_handoff} onChange={(v) => set('must_handoff', v)} />
-        </Card>
-        <div className="flex shrink-0 flex-col gap-4 xl:w-96">
-          <Card className="flex flex-col gap-3 p-5" >
-            <h2 className="text-headline">Kỹ năng này sẽ làm gì</h2>
-            {!sum ? <p className="text-footnote text-ink-2">{ok ? 'Đang kiểm tra…' : 'Điền tên, mô tả và cách làm để xem.'}</p> : <>
-              <Label>Khi nào chạy</Label><p className="text-footnote">{sum.trigger}</p>
-              <Label>AI được dùng</Label>{sum.tools.map((t) => <p key={t} className="flex gap-2 text-footnote"><Check className="mt-0.5 size-4 shrink-0 text-ok" aria-hidden />{t}</p>)}</>}
-          </Card>
-          <Card className="flex flex-col gap-3 p-5">
-            <h2 className="text-headline">Luôn bị khoá với kỹ năng từ form</h2>
-            {opts.data.locked.map((t) => <p key={t} className="flex gap-2 text-footnote"><Lock className="mt-0.5 size-4 shrink-0 text-ink-3" aria-hidden />{t}</p>)}
-          </Card>
-          <Notice tone="ai"><span><b>Luật chung luôn áp dụng.</b> {opts.data.always}</span></Notice>
-          {errors.length > 0 && <Notice tone="bad"><span>{errors.join('; ')}</span></Notice>}
-          {m.isError && <Notice tone="bad">{explain(m.error)}</Notice>}
-          <div className="flex gap-2"><Button variant="primary" className="flex-1" disabled={!ok || errors.length > 0} busy={m.isPending} onClick={save}>{editing ? (status === 'draft' ? 'Lưu thay đổi' : 'Lưu và áp dụng ngay') : 'Lưu bản nháp'}</Button>
-            <Link to={editing ? `/skills/${id}` : '/skills'}><Button>Huỷ</Button></Link></div>
-          {!editing && <p className="text-caption text-ink-2">Sau khi lưu: chạy thử ít nhất 10 lượt trên tin thật, bạn đọc nháp thử rồi mới bật được.</p>}
+      <Group title="Chọn mẫu">
+        <div role="radiogroup" aria-label="Mẫu" className="grid auto-cols-fr gap-3 sm:grid-flow-col">{opts.data.templates.map((t) => (
+          <button key={t.id} type="button" role="radio" aria-checked={spec.template === t.id} onClick={() => set('template', t.id)}
+            className={`press-soft rounded-field p-3.5 text-left text-subhead font-semibold ${spec.template === t.id ? 'bg-accent-soft text-accent shadow-[inset_0_0_0_2px_var(--color-accent)]' : 'bg-fill text-ink hover:bg-fill-2'}`}>{t.label}</button>))}</div>
+      </Group>
+      <Group title="Thông tin">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Tên ngắn" hint="Chữ thường, số, gạch ngang"><input className={input} value={spec.slug} disabled={editing} onChange={(e) => set('slug', e.target.value)} placeholder="nhac-gia" /></Field>
+          <Field label="Mô tả một câu"><input className={input} value={spec.description} onChange={(e) => set('description', e.target.value)} placeholder="Hỏi lại khách đã hỏi giá rồi im quá nửa ngày" /></Field>
         </div>
-      </div>
-    </div>
+        {spec.template === 'khach_im' && (
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field label="Hỏi lại sau khi khách im (giờ)"><input type="number" min={4} max={72} className={input} value={spec.after_hours} onChange={(e) => set('after_hours', Number(e.target.value))} /></Field>
+            <Field label="Chỉ với khách có ý định"><select className={input} value={spec.intent ?? ''} onChange={(e) => set('intent', e.target.value || null)}>
+              <option value="">Mọi khách</option>{opts.data.intents.map((i) => <option key={i.id} value={i.id}>{i.label}</option>)}</select></Field>
+            <div className="flex flex-col gap-1.5"><span className="text-footnote text-ink-2">Số lần nhắn tối đa</span>
+              <Segmented radio full label="Số lần nhắn tối đa" value={String(spec.max_touches)} onChange={(v) => set('max_touches', Number(v))}
+                options={[1, 2, 3].map((n) => ({ id: String(n), label: String(n) }))} /></div>
+          </div>)}
+      </Group>
+      <Group title="Cách làm">
+        <Field label="Cách làm của doanh nghiệp" hint="Viết như dặn một nhân viên mới. Càng cụ thể càng tốt."><textarea rows={4} className={textareaCls} value={spec.instructions} onChange={(e) => set('instructions', e.target.value)} /></Field>
+      </Group>
+      <Group title="Giới hạn thêm">
+        <Chips label="Cụm không được nói thêm" hint="Cộng thêm vào các cụm cấm sẵn của doanh nghiệp, không thay thế." values={spec.never_say} onChange={(v) => set('never_say', v)} />
+        <Chips label="Việc phải chuyển cho người thêm" hint="Cộng thêm vào: giảm giá, khiếu nại, ngoài catalog, đòi gặp người." values={spec.must_handoff} onChange={(v) => set('must_handoff', v)} />
+      </Group>
+      <Card className="flex flex-col gap-3 p-4">
+        <h2 className="text-headline">Kỹ năng này sẽ làm gì</h2>
+        {!sum ? <p className="text-footnote text-ink-2">{ok ? 'Đang kiểm tra…' : 'Điền tên, mô tả và cách làm để xem.'}</p> : <>
+          <Label>Khi nào chạy</Label><p className="text-footnote">{sum.trigger}</p>
+          <Label>AI được dùng</Label>{sum.tools.map((t) => <p key={t} className="flex gap-2 text-footnote"><Check className="mt-0.5 size-4 shrink-0 text-ok" aria-hidden />{t}</p>)}</>}
+      </Card>
+      <Group title="Luôn bị khoá với kỹ năng từ form">
+        {opts.data.locked.map((t) => <p key={t} className="flex gap-2 text-footnote"><Lock className="mt-0.5 size-4 shrink-0 text-ink-3" aria-hidden />{t}</p>)}
+      </Group>
+      <Notice tone="ai"><span><b>Luật chung luôn áp dụng.</b> {opts.data.always}</span></Notice>
+      {errors.length > 0 && <Notice tone="bad"><span>{errors.join('; ')}</span></Notice>}
+      {m.isError && <Notice tone="bad">{explain(m.error)}</Notice>}
+      <EqualRow><Link to={parent} className="block"><Button className="w-full">Huỷ</Button></Link>
+        <Button variant="primary" disabled={!ok || errors.length > 0} busy={m.isPending} onClick={save}>{editing ? (status === 'draft' ? 'Lưu thay đổi' : 'Lưu và áp dụng ngay') : 'Lưu bản nháp'}</Button></EqualRow>
+      {!editing && <p className="text-caption text-ink-2">Sau khi lưu: chạy thử ít nhất 10 lượt trên tin thật, bạn đọc nháp thử rồi mới bật được.</p>}
+    </Page>
   )
 }

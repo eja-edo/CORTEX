@@ -1,7 +1,7 @@
 import { Bell, Building2, MessageCircle, Plug, Sparkles, type LucideIcon } from 'lucide-react'
 import clsx from 'clsx'
 import { useSearchParams } from 'react-router-dom'
-import { PageHeader, useChosenTabInView } from '../components/ui'
+import { Page, useChosenTabInView } from '../components/ui'
 import { GoogleSection } from './Google'
 import { SettingsAi } from './SettingsAi'
 import { SettingsBusiness } from './SettingsBusiness'
@@ -20,8 +20,7 @@ export function Settings() {
   const tab = TABS.find((t) => t.id === asked)?.id ?? (q.get('connected') || q.get('error') ? 'google' : 'business')
   const row = useChosenTabInView<HTMLDivElement>(tab)
   return (
-    <div className="flex h-full flex-col gap-6 overflow-y-auto p-4 sm:p-6 lg:p-8 [&>*]:shrink-0">
-      <PageHeader title="Cài đặt" subtitle="Hồ sơ doanh nghiệp, kênh nhắn tin, nơi nhận thông báo và giới hạn của AI." />
+    <Page grouped title="Cài đặt" subtitle="Hồ sơ doanh nghiệp, kênh nhắn tin, nơi nhận thông báo và giới hạn của AI.">
       <div className="flex flex-col gap-6 lg:flex-row lg:gap-10">
         {/* iPadOS sidebar on a desktop (rows 36, Subhead 15, accent icons, the chosen row a soft fill); a segmented control (track 36, pill 32) on a phone */}
         <div ref={row} role="tablist" aria-orientation="vertical" aria-label="Mục cài đặt" className="relative flex shrink-0 gap-0.5 overflow-x-auto rounded-full bg-fill p-1 [scrollbar-width:none] max-lg:max-w-full lg:sticky lg:top-0 lg:w-56 lg:flex-col lg:overflow-visible lg:rounded-none lg:bg-transparent lg:p-0">
@@ -35,7 +34,7 @@ export function Settings() {
               </button>)
           })}
         </div>
-        <div className="flex w-full max-w-[760px] min-w-0 flex-col gap-4">
+        <div className="flex w-full max-w-[720px] min-w-0 flex-col gap-4">
           {tab === 'business' && <SettingsBusiness />}
           {tab === 'channels' && <SettingsChannels />}
           {tab === 'notify' && <SettingsNotify />}
@@ -43,6 +42,6 @@ export function Settings() {
           {tab === 'google' && <GoogleSection />}
         </div>
       </div>
-    </div>
+    </Page>
   )
 }

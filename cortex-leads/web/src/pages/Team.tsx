@@ -7,11 +7,11 @@ import type { Member } from '../api/types'
 import { ROLE_LABEL, ROLE_OPTIONS } from '../components/can'
 import { Time } from '../components/Time'
 import { SField } from '../components/settingsUi'
-import { Avatar, Badge, Button, Card, ErrorBox, Loading, Modal, MultiSelect, Notice, PageHeader, SearchField, STACK_CELL, STACK_ROW, fieldCls } from '../components/ui'
+import { Avatar, Badge, Button, DialogActions, EqualRow, ErrorBox, Loading, Modal, MultiSelect, Notice, Page, SearchField, STACK_CELL, STACK_ROW, TABLE, TD, TH_ROW, TR, fieldCls } from '../components/ui'
 
 const input = fieldCls
-/** A select that sits in a row of filters: as wide as its text, a capsule like the search box beside it. */
-const filter = `${fieldCls} !w-auto pr-8`
+/** A select that sits in a row of filters: one grid cell, the same height as the search box beside it. */
+const filter = `${fieldCls} pr-8`
 type Sent = { email: string; mail_sent: boolean; kind: 'invite' | 'reset' }
 
 /** What happened to the mail. The page never holds a password or a link: the person opens the link from their own inbox. */
@@ -50,8 +50,8 @@ function CreateDialog({ onClose, onDone }: { onClose: () => void; onDone: (s: Se
         <RoleHint role={f.role} id="new-role-can" />
         {f.role === Role.TEACHER && <ClassPicker picked={picked} onChange={setPicked} name={f.name.trim()} />}
         {add.isError && <p role="alert" className="text-footnote text-bad">{explain(add.error)}</p>}
-        <div className="flex justify-end gap-2"><Button type="button" onClick={onClose}>Huỷ</Button>
-          <Button variant="primary" type="submit" busy={add.isPending || give.isPending} disabled={f.name.trim().length < 2 || !f.email.includes('@')}><Plus aria-hidden />Gửi lời mời</Button></div>
+        <DialogActions><Button type="button" onClick={onClose}>Huỷ</Button>
+          <Button variant="primary" type="submit" busy={add.isPending || give.isPending} disabled={f.name.trim().length < 2 || !f.email.includes('@')}><Plus aria-hidden />Gửi lời mời</Button></DialogActions>
       </form>
     </Modal>
   )
@@ -93,12 +93,12 @@ function MfaOff({ u }: { u: Member }) {
       {u.mfa && u.role !== Role.OWNER && (asking ? (
         <div className="flex flex-col gap-2 rounded-field bg-warn-soft p-3">
           <p className="text-footnote text-ink-2">Dùng khi {u.name} mất điện thoại và mã dự phòng. Họ sẽ bị đăng xuất khỏi mọi thiết bị và nhận thư báo. Nhập <b>mật khẩu của bạn</b> để xác nhận.</p>
-          <div className="flex flex-wrap gap-2">
-            <input type="password" aria-label="Mật khẩu của bạn" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (password) go() } }} className={`${input} min-w-0 flex-1 basis-40`} />
+          <input type="password" aria-label="Mật khẩu của bạn" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (password) go() } }} className={input} />
+          <EqualRow>
             <Button type="button" variant="dangerSolid" busy={turnOff.isPending} disabled={!password} onClick={go}>Tắt</Button>
             <Button type="button" onClick={() => { setAsking(false); turnOff.reset() }}>Không</Button>
-          </div>
+          </EqualRow>
           {turnOff.isError && <p role="alert" className="text-footnote text-bad">{explain(turnOff.error)}</p>}
         </div>)
         : <span><Button type="button" variant="danger" onClick={() => setAsking(true)}><ShieldOff aria-hidden />Tắt xác thực 2 lớp</Button></span>)}
@@ -164,15 +164,15 @@ function EditDialog({ u, onClose, onSent }: { u: Member; onClose: () => void; on
         {!u.you && <MfaOff u={u} />}
         {err && <p role="alert" className="text-footnote text-bad">{explain(err)}</p>}
         <div className="flex flex-wrap items-center gap-2 border-t-[0.5px] border-line pt-3">
-          {!u.you && !off && (ask === 'reset' ? <span className="flex flex-wrap items-center gap-2 rounded-full bg-warn-soft px-3.5 py-1.5"><span className="text-footnote">Gửi thư {u.invited ? 'mời' : 'đặt lại mật khẩu'} tới {u.email}?</span><Button type="button" variant="primary" busy={reset.isPending} onClick={() => reset.mutate(u.id, { onSuccess: (r) => { onSent(r); onClose() } })}>Gửi</Button><Button type="button" onClick={() => setAsk(null)}>Không</Button></span>
+          {!u.you && !off && (ask === 'reset' ? <span className="flex w-full flex-col gap-2 rounded-card bg-warn-soft p-3"><span className="text-footnote">Gửi thư {u.invited ? 'mời' : 'đặt lại mật khẩu'} tới {u.email}?</span><EqualRow><Button type="button" variant="primary" busy={reset.isPending} onClick={() => reset.mutate(u.id, { onSuccess: (r) => { onSent(r); onClose() } })}>Gửi</Button><Button type="button" onClick={() => setAsk(null)}>Không</Button></EqualRow></span>
             : <Button type="button" onClick={() => setAsk('reset')}><KeyRound aria-hidden />{u.invited ? 'Gửi lại lời mời' : 'Gửi liên kết đặt lại mật khẩu'}</Button>)}
           {!u.you && !off && <Button type="button" disabled={u.sessions === 0} busy={end.isPending} onClick={() => end.mutate(u.id)}><LogOut aria-hidden />Đăng xuất mọi thiết bị</Button>}
           {!u.you && (off ? <Button type="button" variant="primary" busy={upd.isPending} onClick={() => upd.mutate({ id: u.id, status: 'active' })}><UserCheck aria-hidden />Mở lại tài khoản</Button>
-            : ask === 'disable' ? <span className="flex flex-wrap items-center gap-2 rounded-full bg-bad-soft px-3.5 py-1.5"><span className="text-footnote">Khoá {u.name} và đăng xuất họ ngay?</span><Button type="button" variant="dangerSolid" busy={upd.isPending} onClick={() => upd.mutate({ id: u.id, status: 'disabled' }, { onSettled: () => setAsk(null) })}>Khoá</Button><Button type="button" onClick={() => setAsk(null)}>Không</Button></span>
+            : ask === 'disable' ? <span className="flex w-full flex-col gap-2 rounded-card bg-bad-soft p-3"><span className="text-footnote">Khoá {u.name} và đăng xuất họ ngay?</span><EqualRow><Button type="button" variant="dangerSolid" busy={upd.isPending} onClick={() => upd.mutate({ id: u.id, status: 'disabled' }, { onSettled: () => setAsk(null) })}>Khoá</Button><Button type="button" onClick={() => setAsk(null)}>Không</Button></EqualRow></span>
               : <Button type="button" variant="danger" onClick={() => setAsk('disable')}><UserX aria-hidden />Khoá tài khoản</Button>)}
-          <span className="ml-auto flex gap-2"><Button type="button" onClick={onClose}>Huỷ</Button>
-            <Button variant="primary" type="submit" busy={upd.isPending || setClasses.isPending} disabled={!dirty || f.name.trim().length < 2 || !f.email.includes('@')}>Lưu thay đổi</Button></span>
         </div>
+        <DialogActions><Button type="button" onClick={onClose}>Huỷ</Button>
+          <Button variant="primary" type="submit" busy={upd.isPending || setClasses.isPending} disabled={!dirty || f.name.trim().length < 2 || !f.email.includes('@')}>Lưu thay đổi</Button></DialogActions>
       </form>
     </Modal>
   )
@@ -190,15 +190,15 @@ function classesCell(u: Member) {
 function Row({ u, onEdit }: { u: Member; onEdit: () => void }) {
   const s = statusOf(u)
   return (
-    <tr role="row" className={`relative text-subhead not-last:after:absolute not-last:after:inset-x-4 not-last:after:bottom-0 not-last:after:h-[0.5px] not-last:after:z-[1] not-last:after:bg-line max-md:after:hidden max-md:card max-md:mb-3 max-md:last:mb-0 ${STACK_ROW} ${u.status === 'disabled' ? 'bg-fill/50 text-ink-2' : ''}`}>
-      <td data-label="Email đăng nhập" className={`px-4 py-3 max-md:order-1 max-md:[overflow-wrap:anywhere] max-md:col-span-2 ${STACK_CELL}`}><span className="font-mono">{u.email}</span></td>
-      <td className="px-4 py-3 font-semibold max-md:col-span-2 max-md:p-0">{u.name}{u.you && <span className="ml-2 text-footnote text-ink-2">(bạn)</span>}</td>
-      <td data-label="Vai trò" className={`px-4 py-3 max-md:order-2 ${STACK_CELL}`}><Badge tone={u.role === Role.OWNER ? 'ai' : 'neutral'}>{ROLE_LABEL[u.role]}</Badge></td>
-      <td data-label="Lớp phụ trách" className={`max-w-56 truncate px-4 py-3 max-md:order-4 max-md:max-w-none ${STACK_CELL}`}>{classesCell(u)}</td>
-      <td data-label="Trạng thái" className={`px-4 py-3 max-md:order-3 ${STACK_CELL}`}><Badge tone={s.tone}>{s.text}</Badge></td>
-      <td data-label="Đăng nhập gần nhất" className={`px-4 py-3 text-ink-2 max-md:order-5 ${STACK_CELL}`}>{u.last_login_at ? <Time iso={u.last_login_at} as="when" /> : 'Chưa đăng nhập'}</td>
-      <td data-label="Thiết bị" className={`px-4 py-3 text-ink-2 max-md:order-6 ${STACK_CELL}`}><span className="inline-flex items-center gap-1"><Monitor className="size-4" aria-hidden />{u.sessions}</span></td>
-      <td className="sticky right-0 bg-surface px-4 py-3 text-right max-md:static max-md:order-7 max-md:col-span-2 max-md:bg-transparent max-md:p-0"><Button size="sm" className="max-md:w-full" onClick={onEdit}>Sửa</Button></td>
+    <tr role="row" className={`${TR} relative max-md:card max-md:mb-3 max-md:border-b-0 max-md:last:mb-0 ${STACK_ROW} ${u.status === 'disabled' ? 'bg-fill/50 text-ink-2' : ''}`}>
+      <td data-label="Email đăng nhập" className={`${TD} max-md:order-1 max-md:[overflow-wrap:anywhere] max-md:col-span-2 ${STACK_CELL}`}><span className="font-mono">{u.email}</span></td>
+      <td className={`${TD} font-semibold max-md:col-span-2 max-md:p-0`}>{u.name}{u.you && <span className="ml-2 text-footnote text-ink-2">(bạn)</span>}</td>
+      <td data-label="Vai trò" className={`${TD} max-md:order-2 ${STACK_CELL}`}><Badge tone={u.role === Role.OWNER ? 'ai' : 'neutral'}>{ROLE_LABEL[u.role]}</Badge></td>
+      <td data-label="Lớp phụ trách" className={`${TD} max-w-56 truncate max-md:order-4 max-md:max-w-none ${STACK_CELL}`}>{classesCell(u)}</td>
+      <td data-label="Trạng thái" className={`${TD} max-md:order-3 ${STACK_CELL}`}><Badge tone={s.tone}>{s.text}</Badge></td>
+      <td data-label="Đăng nhập gần nhất" className={`${TD} text-ink-2 max-md:order-5 ${STACK_CELL}`}>{u.last_login_at ? <Time iso={u.last_login_at} as="when" /> : 'Chưa đăng nhập'}</td>
+      <td data-label="Thiết bị" className={`${TD} text-ink-2 max-md:order-6 ${STACK_CELL}`}><span className="inline-flex items-center gap-1"><Monitor className="size-4" aria-hidden />{u.sessions}</span></td>
+      <td className={`${TD} text-right max-md:order-7 max-md:col-span-2 max-md:p-0`}><Button size="sm" className="max-md:w-full" onClick={onEdit}>Sửa</Button></td>
     </tr>
   )
 }
@@ -234,29 +234,28 @@ export function Team() {
   const editUser = items?.find((u) => u.id === editing)
   const reset = (fn: () => void) => { fn(); setPage(1) }
   return (
-    <div className="flex h-full flex-col gap-5 overflow-y-auto p-4 sm:p-6 lg:p-8 [&>*]:shrink-0">
-      <PageHeader title="Nhân viên & quyền" subtitle={q.data ? `${q.data.items.length} tài khoản.` : undefined}
-        action={<Button variant="primary" onClick={() => setCreating(true)}><Plus aria-hidden />Tạo tài khoản</Button>} />
+    <Page title="Nhân viên & quyền" subtitle={q.data ? `${q.data.items.length} tài khoản.` : undefined}
+      actions={<Button variant="glass" onClick={() => setCreating(true)}><Plus aria-hidden />Tạo tài khoản</Button>}>
       {sent && <SentBox s={sent} onClose={() => setSent(null)} />}
-      <div className="flex flex-wrap items-center gap-3">
-        <SearchField label="Tìm tài khoản" placeholder="Tìm theo tên hoặc email" value={search} onChange={(v) => reset(() => setSearch(v))} className="flex-1 max-sm:basis-full sm:min-w-64 md:max-w-sm" />
+      <div className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr]">
+        <SearchField label="Tìm tài khoản" placeholder="Tìm theo tên hoặc email" value={search} onChange={(v) => reset(() => setSearch(v))} />
         <select aria-label="Lọc theo vai trò" className={filter} value={role} onChange={(e) => reset(() => setRole(e.target.value as '' | Role))}>
           <option value="">Tất cả vai trò</option>{Object.values(Role).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select>
         <select aria-label="Lọc theo trạng thái" className={filter} value={status} onChange={(e) => reset(() => setStatus(e.target.value))}>
           <option value="">Tất cả trạng thái</option><option value="active">Đang dùng</option><option value="invited">Chờ kích hoạt</option><option value="disabled">Đã khoá</option></select>
       </div>
-      <Card className={`overflow-hidden ${q.data && shown.length > 0 ? 'max-md:overflow-visible max-md:bg-transparent max-md:shadow-none' : ''}`}><div className="overflow-x-auto">
+      <div className="-mx-4 overflow-x-auto px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 max-md:overflow-visible">
         {q.isPending ? <Loading /> : q.isError ? <ErrorBox onRetry={() => q.refetch()} /> : (
-          <table className="w-full border-collapse text-left max-md:block md:min-w-[880px]">
-            <thead className="max-md:hidden"><tr className="border-b-[0.5px] border-line text-footnote text-ink-2">{['Email đăng nhập', 'Họ tên', 'Vai trò', 'Lớp phụ trách', 'Trạng thái', 'Đăng nhập gần nhất', 'Thiết bị', ''].map((h) => <th key={h} scope="col" className={`px-4 py-3 font-normal ${h ? '' : 'sticky right-0 bg-surface'}`}>{h}</th>)}</tr></thead>
+          <table className={`${TABLE} max-md:block md:min-w-[880px]`}>
+            <thead className="max-md:hidden"><tr className={TH_ROW}>{['Email đăng nhập', 'Họ tên', 'Vai trò', 'Lớp phụ trách', 'Trạng thái', 'Đăng nhập gần nhất', 'Thiết bị', ''].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
             <tbody className="max-md:block">{shown.map((u) => <Row key={u.id} u={u} onEdit={() => setEditing(u.id)} />)}
               {shown.length === 0 && <tr><td colSpan={8} className="p-6 text-center text-ink-2">Không có tài khoản nào khớp.</td></tr>}</tbody>
           </table>)}
-      </div></Card>
-      {q.data && <div className="flex flex-wrap items-center gap-3 text-footnote text-ink-2">
+      </div>
+      {q.data && <div className="grid items-center gap-3 text-footnote text-ink-2 sm:grid-cols-[1fr_auto_auto]">
         <span>{rows.length === 0 ? 'Không có kết quả' : <>Hiển thị <b>{(at - 1) * size + 1}–{Math.min(at * size, rows.length)}</b> trong tổng <b>{rows.length}</b> kết quả</>}</span>
-        <label className="flex items-center gap-2">Số dòng/trang<select aria-label="Số dòng mỗi trang" className={filter} value={size} onChange={(e) => { setSize(Number(e.target.value)); setPage(1) }}>{SIZES.map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
-        <nav aria-label="Trang" className="ml-auto flex items-center gap-1">
+        <label className="flex items-center gap-2">Số dòng/trang<select aria-label="Số dòng mỗi trang" className={`${filter} w-24`} value={size} onChange={(e) => { setSize(Number(e.target.value)); setPage(1) }}>{SIZES.map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
+        <nav aria-label="Trang" className="flex flex-wrap items-center gap-1">
           <Button size="sm" aria-label="Trang trước" disabled={at <= 1} onClick={() => setPage(at - 1)}><ChevronLeft aria-hidden /></Button>
           {Array.from({ length: pages }, (_, i) => i + 1).map((n) => <Button key={n} size="sm" variant={n === at ? 'primary' : 'ghost'} aria-current={n === at ? 'page' : undefined} onClick={() => setPage(n)}>{n}</Button>)}
           <Button size="sm" aria-label="Trang sau" disabled={at >= pages} onClick={() => setPage(at + 1)}><ChevronRight aria-hidden /></Button>
@@ -264,6 +263,6 @@ export function Team() {
       </div>}
       {creating && <CreateDialog onClose={() => setCreating(false)} onDone={setSent} />}
       {editUser && <EditDialog key={editUser.id} u={editUser} onClose={() => setEditing(null)} onSent={setSent} />}
-    </div>
+    </Page>
   )
 }

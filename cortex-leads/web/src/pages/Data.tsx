@@ -5,8 +5,8 @@ import { explain } from '../api/client'
 import { getCatalogTemplate, useCatalog, useImportCatalog } from '../api/hooks'
 import type { CatalogImport, CatalogRow } from '../api/types'
 import { dateOnly, dayMonth, num } from '../components/format'
-import { SCard, fieldCls } from '../components/settingsUi'
-import { Badge, Button, ErrorBox, Loading, Modal, Notice, PageHeader, SearchField, STACK_CELL, STACK_ROW } from '../components/ui'
+import { fieldCls } from '../components/settingsUi'
+import { Badge, Button, ErrorBox, Loading, DialogActions, Modal, Notice, Page, SearchField, STACK_CELL, STACK_ROW, TABLE, TD, TH_ROW, TR } from '../components/ui'
 
 const MAX_BYTES = 1_000_000
 const money = (p: number | null) => (p == null ? '—' : p === 0 ? 'Miễn phí' : `${num(p)} đ`)
@@ -56,10 +56,10 @@ function ImportDialog({ onClose, onSaved }: { onClose: () => void; onSaved: (r: 
           {checked.errors.length > 0 && <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto rounded-field bg-bad-soft px-3.5 py-2.5 text-footnote text-bad">{checked.errors.map((e) => <li key={e.line}>{e.message}</li>)}</ul>}
           <p className="text-caption text-ink-2">Dòng lỗi bị bỏ qua, các dòng còn lại vẫn lưu được. Mã phải duy nhất trong tệp.</p>
         </div>)}
-      <div className="flex justify-end gap-2 max-sm:flex-col-reverse max-sm:[&>*]:w-full">
+      <DialogActions>
         {file ? <Button type="button" onClick={reset}>Chọn tệp khác</Button> : <Button type="button" onClick={onClose}>Đóng</Button>}
         {checked && <Button type="button" variant="primary" busy={run.isPending} disabled={checked.to_save === 0} onClick={save}>{checked.to_save === 0 ? 'Không có gì để lưu' : `Lưu ${checked.to_save} thay đổi`}</Button>}
-      </div>
+      </DialogActions>
     </Modal>
   )
 }
@@ -80,47 +80,46 @@ export function Data() {
   if (q.isPending) return <Loading />
   if (q.isError) return <ErrorBox onRetry={() => q.refetch()} />
   const { stats, can_import: canImport, items } = q.data
-  const template = <Button type="button" onClick={() => { setDl('busy'); downloadTemplate().then(() => setDl('idle'), () => setDl('fail')) }} busy={dl === 'busy'}><Download aria-hidden />Tải mẫu CSV</Button>
+  const template = <Button type="button" variant="glass" onClick={() => { setDl('busy'); downloadTemplate().then(() => setDl('idle'), () => setDl('fail')) }} busy={dl === 'busy'}><Download aria-hidden />Tải mẫu CSV</Button>
   return (
-    <div className="flex h-full flex-col gap-5 overflow-y-auto p-4 sm:p-6 lg:p-8 [&>*]:shrink-0">
-      <PageHeader title="Dữ liệu" subtitle="Bảng giá. Mọi con số AI nói với khách đều lấy từ đây."
-        action={<div className="flex flex-wrap gap-2.5">{template}{canImport && <Button type="button" variant="primary" onClick={() => setOpen(true)}><Plus aria-hidden />Nhập từ CSV</Button>}</div>} />
+    <Page title="Dữ liệu" subtitle="Bảng giá. Mọi con số AI nói với khách đều lấy từ đây."
+      actions={<>{template}{canImport && <Button type="button" variant="primary" onClick={() => setOpen(true)}><Plus aria-hidden />Nhập từ CSV</Button>}</>}>
       {dl === 'fail' && <Notice tone="bad">Không tải được tệp mẫu. Thử lại sau.</Notice>}
       {saved && <Notice tone="ok" action={<Button type="button" size="sm" onClick={() => setSaved(null)}>Đóng</Button>}>Đã lưu: {saved.new} mục mới, {saved.changed} mục đổi thành phiên bản mới{saved.errors.length ? `, bỏ qua ${saved.errors.length} dòng lỗi` : ''}.</Notice>}
       {items.length > 0 && (
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4" aria-label="Tổng quan">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Tổng quan">
           {([[String(stats.active), 'Mục đang dùng', 'text-ink'], [String(stats.soon), 'Sắp hết hạn trong 14 ngày', stats.soon ? 'text-warn' : 'text-ink'],
             [String(stats.expired), 'Đã quá hạn', stats.expired ? 'text-bad' : 'text-ink'], [stats.last_import_at ? dayMonth(stats.last_import_at) : 'Chưa có', 'Lần nhập gần nhất qua màn này', 'text-ink']] as const).map(([v, l, tone]) => (
-            <div key={l} className="card flex flex-col gap-0.5 px-[18px] py-3.5"><b className={clsx('tabular-nums', /^[0-9]/.test(v) ? 'text-title2' : 'text-headline leading-[28px] text-ink-2', tone !== 'text-ink' && tone)}>{v}</b><span className="text-caption text-ink-2">{l}</span></div>))}
+            <div key={l} className="flex flex-col gap-0.5 rounded-[18px] bg-surface-2 px-[18px] py-3.5"><b className={clsx('tabular-nums', /^[0-9]/.test(v) ? 'text-title2' : 'text-headline leading-[28px] text-ink-2', tone !== 'text-ink' && tone)}>{v}</b><span className="text-caption text-ink-2">{l}</span></div>))}
         </div>
       )}
       {items.length === 0 ? (
-        <SCard><div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
+        <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
           <b className="text-headline">Chưa có bảng giá nào</b>
           <p className="max-w-md text-subhead text-ink-2">AI chỉ được nói những con số có trong bảng này. Tải tệp mẫu CSV, điền khoá học và giá, rồi nhập vào.</p>
           {!canImport && <p className="text-footnote text-ink-2">Chỉ chủ doanh nghiệp nhập được bảng giá.</p>}
-        </div></SCard>
+        </div>
       ) : (<>
-        <div className="flex flex-wrap gap-3">
-          <SearchField label="Tìm theo mã hoặc tên" value={text} onChange={setText} className="w-full max-w-sm" />
-          <select aria-label="Lọc theo nhóm" className={`${fieldCls} w-auto!`} value={category} onChange={(e) => setCategory(e.target.value)}>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <SearchField label="Tìm theo mã hoặc tên" value={text} onChange={setText} className="min-w-0 sm:col-span-1 lg:col-span-2" />
+          <select aria-label="Lọc theo nhóm" className={fieldCls} value={category} onChange={(e) => setCategory(e.target.value)}>
             <option value="">Mọi nhóm</option>{q.data.categories.map((c) => <option key={c}>{c}</option>)}</select>
         </div>
-        <SCard className="overflow-x-auto">
-          <table className="w-full text-subhead max-md:block">
-            <thead className="max-md:hidden"><tr className="border-b-[0.5px] border-line-strong bg-surface-2 text-left text-footnote font-semibold text-ink-2">
-              {['Mã', 'Tên', 'Nhóm', 'Giá', 'Hạn', 'Phiên bản'].map((h) => <th key={h} scope="col" className="px-5 py-2.5">{h}</th>)}</tr></thead>
+        <div className="overflow-x-auto">
+          <table className={`${TABLE} max-md:block`}>
+            <thead className="max-md:hidden"><tr className={TH_ROW}>
+              {['Mã', 'Tên', 'Nhóm', 'Giá', 'Hạn', 'Phiên bản'].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
             <tbody className="max-md:block">{rows.map((r) => (
-              <tr key={r.code} className={`border-b-[0.5px] border-line-strong last:border-b-0 ${STACK_ROW}`}>
-                <td data-label="Mã" className={`px-5 py-3 font-mono text-footnote ${STACK_CELL}`}>{r.code}</td><td data-label="Tên" className={`px-5 py-3 font-semibold max-md:col-span-2 max-md:row-start-1 ${STACK_CELL}`}>{r.name}</td><td data-label="Nhóm" className={`px-5 py-3 ${STACK_CELL}`}>{r.category ?? '—'}</td>
-                <td data-label="Giá" className={`px-5 py-3 ${STACK_CELL}`}>{money(r.price)}{r.unit && r.price ? <span className="text-ink-2"> / {r.unit}</span> : null}</td>
-                <td data-label="Hạn" className={clsx('px-5 py-3', STACK_CELL, stateTone(r.state))}>{r.valid_until ? dateOnly(r.valid_until) : '—'}{r.state === 'expired' && <span className="ml-1.5 text-footnote">(quá hạn)</span>}{r.state === 'soon' && <span className="ml-1.5 text-footnote">(sắp hết)</span>}</td>
-                <td data-label="Phiên bản" className={`px-5 py-3 text-ink-2 ${STACK_CELL}`}>v{r.version}</td></tr>))}</tbody>
+              <tr key={r.code} className={`${TR} ${STACK_ROW}`}>
+                <td data-label="Mã" className={`${TD} font-mono text-footnote ${STACK_CELL}`}>{r.code}</td><td data-label="Tên" className={`${TD} font-semibold max-md:col-span-2 max-md:row-start-1 ${STACK_CELL}`}>{r.name}</td><td data-label="Nhóm" className={`${TD} ${STACK_CELL}`}>{r.category ?? '—'}</td>
+                <td data-label="Giá" className={`${TD} ${STACK_CELL}`}>{money(r.price)}{r.unit && r.price ? <span className="text-ink-2"> / {r.unit}</span> : null}</td>
+                <td data-label="Hạn" className={clsx(TD, STACK_CELL, stateTone(r.state))}>{r.valid_until ? dateOnly(r.valid_until) : '—'}{r.state === 'expired' && <span className="ml-1.5 text-footnote">(quá hạn)</span>}{r.state === 'soon' && <span className="ml-1.5 text-footnote">(sắp hết)</span>}</td>
+                <td data-label="Phiên bản" className={`${TD} text-ink-2 ${STACK_CELL}`}>v{r.version}</td></tr>))}</tbody>
           </table>
           {rows.length === 0 && <p className="px-6 py-8 text-center text-footnote text-ink-2">Không có mục nào khớp.</p>}
-        </SCard>
+        </div>
       </>)}
       {open && <ImportDialog onClose={() => setOpen(false)} onSaved={setSaved} />}
-    </div>
+    </Page>
   )
 }

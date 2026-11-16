@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { explain } from '../api/client'
 import { useAiAssignment, useAssignmentDecision, useClassroomOptions, useClassKinds, useKindTemplates, useCreateAssignment } from '../api/hooks'
 import type { AssignmentDraft, AssignmentTemplate, Criterion, Material, MaterialIn } from '../api/types'
-import { Badge, Button, Card, Field, Label, Notice, type Tone } from '../components/ui'
+import { Badge, Button, Card, EqualRow, Field, Label, Notice, type Tone } from '../components/ui'
 import { AttachedFiles, DriveAttach, SHARE } from './DriveAttach'
 import { EditWork } from './ManageWork'
 import { addPicked, AudienceFields, audienceReady, criteriaOf, CriteriaEditor, area, EVERYONE, field, NOW_MODE, rowsOf, toLocal, type Audience, type Row, type When, WhenFields, whenBody, whenReady } from './PostingFields'
@@ -51,7 +51,7 @@ export function Draft({ d }: { d: AssignmentDraft }) {
         <WhenFields value={{ ...when, due: when.due || '' }} onChange={setWhen} />
         {decide.isError && <Notice tone="bad">{explain(decide.error)}</Notice>}
         {decide.isSuccess && <Notice tone="ok">Đã xử lý.</Notice>}
-        <div className="flex flex-wrap gap-2"><Button variant="primary" className="min-w-48 flex-1" busy={decide.isPending} disabled={!whenReady(when)} onClick={() => decide.mutate({ id: d.id, action: 'approve', ...whenBody(when) })}>Duyệt và tạo trên Classroom</Button>
+        <div className="grid grid-cols-2 gap-2 [&>*]:w-full"><Button variant="primary" className="col-span-2" busy={decide.isPending} disabled={!whenReady(when)} onClick={() => decide.mutate({ id: d.id, action: 'approve', ...whenBody(when) })}>Duyệt và tạo trên Classroom</Button>
           <Button onClick={() => setEditing(true)}>Sửa</Button>
           <Button variant="danger" busy={decide.isPending} onClick={() => decide.mutate({ id: d.id, action: 'reject' })}>Bỏ</Button></div></>}
     </div>
@@ -77,10 +77,10 @@ function TemplatePicker({ onPick }: { onPick: (t: AssignmentTemplate) => void })
         {kinds.data && !any && <span className="text-footnote text-ink-2">Chưa có bài tập mẫu nào. <Link to="/templates" className="font-semibold text-accent">Tạo bài tập mẫu</Link></span>}
         {kinds.isError && <span className="text-footnote text-bad">Chưa lấy được danh sách bài tập mẫu.</span>}
       </div>
-      {open && current && <div className="flex flex-col gap-3 rounded-menu bg-surface-2 p-4 ring-1 ring-line">
+      {open && current && <div className="flex flex-col gap-3 rounded-menu bg-surface-2 p-4">
         <div className="flex flex-col gap-1.5"><Label>1. Chọn loại lớp</Label>
-          <div role="radiogroup" aria-label="Loại lớp" className="flex flex-wrap gap-2">{list.map((k) => (
-            <Button key={k.id} type="button" role="radio" size="sm" variant={k.id === current.id ? 'tinted' : 'secondary'} aria-checked={k.id === current.id} onClick={() => setKind(k.id)}>{k.name}</Button>))}</div></div>
+          <EqualRow wrap className="[&>*]:truncate sm:!grid-flow-row sm:!grid-cols-3"><span role="radiogroup" aria-label="Loại lớp" className="contents">{list.map((k) => (
+            <Button key={k.id} type="button" role="radio" size="sm" variant={k.id === current.id ? 'tinted' : 'secondary'} aria-checked={k.id === current.id} onClick={() => setKind(k.id)}>{k.name}</Button>))}</span></EqualRow></div>
         <div className="flex flex-col gap-1.5"><Label>2. Chọn bài tập · {current.name} ({current.templates} bài)</Label>
           {templates.isPending && <p className="text-footnote text-ink-2">Đang tải…</p>}
           {templates.isError && <p className="text-footnote text-bad">Chưa lấy được bài tập của loại này.</p>}
@@ -136,9 +136,9 @@ export function Compose({ sources, onDone, onCancel }: { sources: { id: string; 
         <h2 className="text-title2">Soạn bài tập mới</h2></div>
       <Card className="flex flex-col gap-3 p-4 ring-1 ring-ai/25 sm:p-5">
         <div className="flex flex-wrap items-center gap-2"><Sparkles className="size-[17px] text-ai" aria-hidden /><Label>Nhờ AI soạn bản nháp</Label><span className="text-footnote text-ink-2">· tuỳ chọn: AI viết đề và thang điểm, bạn sửa lại rồi mới duyệt</span></div>
-        <div className="flex flex-wrap items-center gap-2">
-          <input aria-label="Chủ đề" placeholder="Chủ đề hoặc mục tiêu, ví dụ: thì hiện tại hoàn thành" value={topic} onChange={(e) => setTopic(e.target.value)} className={`${field} min-w-60 flex-1`} />
-          <div className="w-44"><input aria-label="Trình độ" placeholder="Trình độ (A1, lớp 6…)" value={level} onChange={(e) => setLevel(e.target.value)} className={field} /></div>
+        <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_11rem_auto_auto] sm:items-center">
+          <input aria-label="Chủ đề" placeholder="Chủ đề hoặc mục tiêu, ví dụ: thì hiện tại hoàn thành" value={topic} onChange={(e) => setTopic(e.target.value)} className={field} />
+          <div><input aria-label="Trình độ" placeholder="Trình độ (A1, lớp 6…)" value={level} onChange={(e) => setLevel(e.target.value)} className={field} /></div>
           <span className="flex items-center gap-1.5"><div className="w-20"><input aria-label="Số phút" inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)} className={field} /></div><span className="text-footnote text-ink-2">phút</span></span>
           <Button busy={ai.isPending} disabled={!source || topic.trim().length < 3} onClick={() => ai.mutate({ class_id: source, topic: topic.trim(), level, minutes: parseInt(minutes) || 20 }, { onSuccess: onDone })}>Soạn bản nháp</Button></div>
         {ai.isError && <Notice tone="bad">{explain(ai.error)}</Notice>}
@@ -182,7 +182,7 @@ export function Compose({ sources, onDone, onCancel }: { sources: { id: string; 
           {!ok && <p className="text-footnote text-ink-2">Cần có tiêu đề, đề bài (ít nhất 10 ký tự) và thang điểm cộng đúng bằng tổng điểm.</p>}
           <p className="text-footnote text-ink-2">Lưu xong, bản nháp mới ở Cortex. Bạn duyệt thì bài mới được tạo trên Classroom.</p>
         </div>
-        <div className="flex shrink-0 gap-2 max-sm:w-full">{onCancel && <Button onClick={onCancel} className="max-sm:order-2">Huỷ</Button>}<Button variant="primary" className="max-sm:flex-1" busy={create.isPending} disabled={!ok} onClick={save}>Lưu bản nháp</Button></div>
+        <EqualRow className="shrink-0 max-sm:w-full sm:min-w-64">{onCancel && <Button onClick={onCancel}>Huỷ</Button>}<Button variant="primary" busy={create.isPending} disabled={!ok} onClick={save}>Lưu bản nháp</Button></EqualRow>
       </div>
     </div>
   )

@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { explain } from '../api/client'
 import { useDeleteClass, useDeleteLesson, useEditClass, useGoogle, useGoogleCourses, useGoogleFolders, useRelinkClass } from '../api/hooks'
 import type { ClassItem, GradingMode, RecapMode } from '../api/types'
-import { Button, Field, fieldCls, Loading, Menu, Modal } from '../components/ui'
+import { Button, DialogActions, Field, fieldCls, Loading, Menu, Modal } from '../components/ui'
 
 const input = fieldCls
 
@@ -64,8 +64,8 @@ export function RelinkDialog({ c, onClose }: { c: ClassItem; onClose: () => void
               : <select aria-label="Thư mục có sẵn" className={input} value={folder} onChange={(e) => setFolder(e.target.value)}><option value="">Chọn thư mục…</option>{folders.data.items.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select>)}
           </fieldset>
           {relink.isError && <p role="alert" className="text-footnote text-bad">{explain(relink.error)}</p>}
-          <div className="flex justify-end gap-2 max-sm:flex-col-reverse max-sm:[&>*]:w-full"><Button onClick={onClose}>Hủy</Button>
-            <Button variant="primary" busy={relink.isPending} disabled={!acct || (kind === 'existing' && !folder)} onClick={() => relink.mutate({ id: c.id, account_id: acct!.id, folder: kind === 'new' ? 'new' : folder }, { onSuccess: onClose })}>Nối lại</Button></div>
+          <DialogActions><Button onClick={onClose}>Hủy</Button>
+            <Button variant="primary" busy={relink.isPending} disabled={!acct || (kind === 'existing' && !folder)} onClick={() => relink.mutate({ id: c.id, account_id: acct!.id, folder: kind === 'new' ? 'new' : folder }, { onSuccess: onClose })}>Nối lại</Button></DialogActions>
         </>}
     </Modal>
   )
@@ -128,11 +128,11 @@ function EditClassDialog({ c, onClose, teacher }: { c: ClassItem; onClose: () =>
           note="Điểm được ghi lên Classroom. Nhận xét của AI chỉ lưu ở Cortex để giáo viên xem, học sinh không nhận được nhận xét qua Classroom." />
       </fieldset>
       {edit.isError && <p role="alert" className="text-footnote text-bad">{explain(edit.error)}</p>}
-      <div className="flex flex-wrap justify-end gap-2 max-sm:flex-col-reverse max-sm:[&>*]:w-full">
+      <DialogActions>
         {c.has_webhook && !teacher && <Button variant="danger" busy={edit.isPending} onClick={() => edit.mutate({ id: c.id, webhook_url: null }, { onSuccess: onClose })}>Bỏ webhook riêng</Button>}
         <Button onClick={onClose}>Hủy</Button>
         <Button variant="primary" busy={edit.isPending} disabled={name.trim().length < 2} onClick={save}>Lưu</Button>
-      </div>
+      </DialogActions>
     </Modal>
   )
 }
@@ -143,7 +143,7 @@ export function ConfirmDialog({ title, question, busy, error, onConfirm, onClose
     <Modal title={title} onClose={onClose}>
       <p className="text-subhead text-ink-2">{question}</p>
       {error && <p role="alert" className="text-footnote text-bad">{error}</p>}
-      <div className="flex justify-end gap-2 max-sm:flex-col-reverse max-sm:[&>*]:w-full"><Button onClick={onClose}>Hủy</Button><Button variant="dangerSolid" busy={busy} onClick={onConfirm}>Xác nhận xóa</Button></div>
+      <DialogActions><Button onClick={onClose}>Hủy</Button><Button variant="dangerSolid" busy={busy} onClick={onConfirm}>Xác nhận xóa</Button></DialogActions>
     </Modal>
   )
 }
@@ -169,7 +169,7 @@ export function TeacherClassEdit({ c, header }: { c: ClassItem; header?: boolean
   return (
     <>
       {header
-        ? <Button onClick={() => setOpen(true)}><Pencil aria-hidden />Sửa</Button>
+        ? <Button variant="glass" onClick={() => setOpen(true)}><Pencil aria-hidden />Sửa</Button>
         : <Button size="icon" variant="ghost" aria-label="Sửa" title="Sửa lớp" onClick={() => setOpen(true)} className="text-ink-2"><Pencil aria-hidden /></Button>}
       {open && <EditClassDialog c={c} teacher onClose={() => setOpen(false)} />}
     </>
@@ -184,7 +184,7 @@ export function ClassActions({ c, header, onDeleted }: { c: ClassItem; header?: 
   return (
     <div className="flex items-center gap-1">
       {header
-        ? <Button onClick={() => setDialog('edit')}><Pencil aria-hidden />Sửa</Button>
+        ? <Button variant="glass" onClick={() => setDialog('edit')}><Pencil aria-hidden />Sửa</Button>
         : <Button size="icon" variant="ghost" aria-label="Sửa" title="Sửa lớp" onClick={() => setDialog('edit')} className="text-ink-2"><Pencil aria-hidden /></Button>}
       <Menu label="Thêm thao tác" items={[
         { label: 'Sửa lớp', icon: <Pencil className="size-4" aria-hidden />, onClick: () => setDialog('edit') },

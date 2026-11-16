@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import { useClasses, useSession } from '../api/hooks'
 import type { ClassItem } from '../api/types'
 import { can } from '../components/can'
-import { Badge, Button, Card, Empty, ErrorBox, Loading, PageHeader, SearchField, Tabs } from '../components/ui'
+import { Badge, Button, Empty, ErrorBox, Loading, Page, SearchField, Tabs } from '../components/ui'
 import { AddClassDialog, ClassActions, TeacherClassEdit } from './Classes'
 import { Perm } from '../api/enums'
 
@@ -31,7 +31,7 @@ function Counts({ c }: { c: ClassItem }) {
 function Row({ c, owner, teacher }: { c: ClassItem; owner: boolean; teacher: boolean }) {
   const hook = c.has_webhook ? c.webhook : null
   return (
-    <li className={clsx('row-sep grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-4 py-3 transition-colors [--inset:68px] sm:gap-4 sm:px-5 hover:bg-fill/60 max-lg:min-h-13', COLS)}>
+    <li className={clsx('row-sep grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-4 py-3 transition-colors [--inset:68px] sm:gap-4 sm:px-6 lg:px-8 hover:bg-fill/60 max-lg:min-h-13', COLS)}>
       <div className="flex min-w-0 items-center gap-3">
         <span className={clsx('grid size-10 shrink-0 place-items-center rounded-full', c.active ? 'bg-accent-soft text-accent' : 'bg-fill text-ink-3')}><Folder className="size-[18px]" aria-hidden /></span>
         <div className="min-w-0">
@@ -67,27 +67,26 @@ export function Lessons() {
   const count = (f: Filter) => items.filter((c) => f === 'all' || (f === 'on') === c.active).length
   const shown = items.filter((c) => (filter === 'all' || (filter === 'on') === c.active) && [c.name, c.account ?? '', c.webhook ?? ''].some((v) => plain(v).includes(plain(term.trim()))))
   return (
-    <div className="flex h-full flex-col gap-5 overflow-y-auto p-4 sm:p-6 lg:px-10 lg:py-8 [&>*]:shrink-0">
-      <PageHeader title="Lớp học" subtitle="Mỗi lớp có bài giảng (bản ghi và tổng kết AI) và bài tập (nộp bài và chấm điểm). Mở lớp để xem."
-        action={owner && <Button variant="primary" onClick={() => setAdding(true)}><Plus aria-hidden />Thêm lớp</Button>} />
+    <Page title="Lớp học" subtitle="Mỗi lớp có bài giảng (bản ghi và tổng kết AI) và bài tập (nộp bài và chấm điểm). Mở lớp để xem."
+      actions={owner && <Button variant="glass" onClick={() => setAdding(true)}><Plus aria-hidden />Thêm lớp</Button>}>
       {adding && <AddClassDialog onClose={() => setAdding(false)} />}
       {q.isPending ? <Loading /> : q.isError ? <ErrorBox onRetry={() => q.refetch()} /> : items.length === 0 ? (
-        <Card><Empty icon={Folder}>{owner ? 'Chưa có lớp nào. Bấm «Thêm lớp» để tạo lớp đầu tiên.' : teacher ? 'Bạn chưa được giao lớp nào. Nhờ chủ trung tâm giao lớp cho bạn.' : 'Chưa có lớp nào. Nhờ chủ thêm lớp.'}</Empty></Card>
+        <Empty icon={Folder}>{owner ? 'Chưa có lớp nào. Bấm «Thêm lớp» để tạo lớp đầu tiên.' : teacher ? 'Bạn chưa được giao lớp nào. Nhờ chủ trung tâm giao lớp cho bạn.' : 'Chưa có lớp nào. Nhờ chủ thêm lớp.'}</Empty>
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-3">
-            <SearchField className="w-full max-w-sm" label="Tìm lớp" value={term} onChange={setTerm} placeholder="Tìm lớp theo tên, tài khoản hoặc webhook" />
-            <Tabs value={filter} onChange={setFilter} tabs={FILTERS.map(([id, label]) => ({ id, label, count: count(id) }))} />
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,24rem)_minmax(0,24rem)]">
+            <SearchField label="Tìm lớp" value={term} onChange={setTerm} placeholder="Tìm lớp theo tên, tài khoản hoặc webhook" />
+            <Tabs full value={filter} onChange={setFilter} tabs={FILTERS.map(([id, label]) => ({ id, label, count: count(id) }))} />
           </div>
-          <Card className="overflow-hidden">
-            <div aria-hidden className={clsx('hidden grid-cols-1 items-center gap-4 bg-surface-2 px-5 py-2.5 text-caption2 font-semibold tracking-wider text-ink-2 xl:grid', COLS)}>
-              <span>LỚP</span><span>THƯ MỤC DRIVE</span><span>NƠI GỬI TỔNG KẾT</span><span>BUỔI HỌC VÀ BÀI TẬP</span><span>TRẠNG THÁI</span><span />
+          <div className="-mx-4 sm:-mx-6 lg:-mx-8">
+            <div aria-hidden className={clsx('hidden grid-cols-1 items-center gap-4 border-b-[0.5px] border-line px-8 py-2 text-footnote text-ink-2 xl:grid', COLS)}>
+              <span>Lớp</span><span>Thư mục Drive</span><span>Nơi gửi tổng kết</span><span>Buổi học và bài tập</span><span>Trạng thái</span><span />
             </div>
             {shown.length === 0 ? <p className="p-8 text-center text-subhead text-ink-2">Không có lớp nào khớp.</p>
               : <ul>{shown.map((c) => <Row key={c.id} c={c} owner={owner} teacher={teacher} />)}</ul>}
-            <p className="bg-surface-2 px-5 py-3 text-caption text-ink-2">{shown.length === items.length ? `${items.length} lớp` : `${shown.length} / ${items.length} lớp`} · danh sách tự cập nhật khi có buổi mới</p>
-          </Card>
+            <p className="px-4 py-3 text-caption text-ink-2 sm:px-6 lg:px-8">{shown.length === items.length ? `${items.length} lớp` : `${shown.length} / ${items.length} lớp`} · danh sách tự cập nhật khi có buổi mới</p>
+          </div>
         </>)}
-    </div>
+    </Page>
   )
 }

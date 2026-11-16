@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { ArrowLeft, ArrowRight, AudioLines, Plus, ChevronDown, ExternalLink, FileText, Film, Folder, FolderOpen, GraduationCap, Languages, Mic, Sparkles, Trash2, Upload, UserRound, Webhook, X } from 'lucide-react'
+import { ArrowRight, ChevronLeft, AudioLines, Plus, ChevronDown, ExternalLink, FileText, Film, Folder, FolderOpen, GraduationCap, Languages, Mic, Sparkles, Trash2, Upload, UserRound, Webhook, X } from 'lucide-react'
 import { type CSSProperties, type DragEvent, type ReactNode, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { explain } from '../api/client'
@@ -7,7 +7,7 @@ import { useAssignments, useClasses, useClassAssignments, useLesson, useLessons,
 import type { ClassItem, LessonItem } from '../api/types'
 import { can } from '../components/can'
 import { Time } from '../components/Time'
-import { Badge, Button, Card, Empty, ErrorBox, Label, Loading, Notice, SearchField, SidePanel, Tabs, type Tone, buttonCls } from '../components/ui'
+import { Badge, Button, Card, Empty, ErrorBox, Label, Loading, Notice, Page, SearchField, SidePanel, Tabs, type Tone, backCls, buttonCls } from '../components/ui'
 import { AssignmentBody, Compose, Draft } from './Assignments'
 import { ManageWork } from './ManageWork'
 import { POSTING, POSTING_SHORT } from './PostingFields'
@@ -60,7 +60,7 @@ function UploadBox({ maxMb, classId, hero }: { maxMb: number; classId: string; h
       {!up.isPending && <Button type="button" size="icon" variant="ghost" onClick={clear} aria-label="Bỏ tệp đã chọn" className="text-ink-2"><X aria-hidden /></Button>}
     </div>)
   const sendRow = (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="grid grid-cols-2 gap-2 [&>*]:w-full [&>*]:min-w-0 [&>label]:justify-center">
       {language_}
       <Button variant="primary" busy={up.isPending} disabled={!file || tooBig} onClick={send}>{up.isPending ? `Đang tải lên ${percent}%` : 'Tải lên Drive'}</Button>
     </div>)
@@ -74,7 +74,7 @@ function UploadBox({ maxMb, classId, hero }: { maxMb: number; classId: string; h
             <span className="grid size-14 place-items-center rounded-full bg-accent-soft text-accent"><Upload className="size-6" aria-hidden /></span>
             <h2 className="text-headline">Thả bản ghi buổi học vào đây</h2>
             <p className="max-w-md text-subhead text-ink-2">Video hoặc âm thanh: {limit}. Tệp được lưu vào thư mục Drive của lớp, Cortex không giữ bản ghi.</p>
-            <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <div className="grid w-full max-w-sm gap-2.5 sm:grid-cols-2 [&>*]:min-w-0 [&>label]:justify-center">
               <label htmlFor="lesson-file" className={`${LINK_PRIMARY} cursor-pointer`}><FolderOpen aria-hidden />Chọn tệp từ máy</label>
               {language_}
             </div></>}
@@ -122,7 +122,7 @@ function Content({ id, canDelete, onDeleted }: { id: string; canDelete: boolean;
   const src = `/api/v1/lessons/${d.id}/media`
   return (
     <>
-      <header className="flex flex-wrap items-center gap-4 border-b border-line px-5 py-4 sm:px-6">
+      <header className="flex flex-wrap items-center gap-4 border-b-[0.5px] border-line px-5 py-4 sm:px-6">
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <h2 className="text-headline break-words">{d.name}</h2>
           <div className="flex flex-wrap gap-1.5"><Badge tone={TONE[d.status]}>{d.status_label}</Badge>{d.language && <Badge>{LANG[d.language] ?? d.language}</Badge>}{d.origin && <Badge>{d.origin}</Badge>}</div>
@@ -177,7 +177,7 @@ function Content({ id, canDelete, onDeleted }: { id: string; canDelete: boolean;
 
 function Fact({ label, icon, value, sub, last }: { label: string; icon: ReactNode; value: ReactNode; sub?: ReactNode; last?: boolean }) {
   return (
-    <div className={clsx('flex min-w-0 flex-col gap-1 px-5', !last && 'xl:border-r xl:border-line')}>
+    <div className={clsx('flex min-w-0 flex-col gap-1 px-5', !last && 'xl:border-r-[0.5px] xl:border-line')}>
       <span className="text-caption2 font-semibold tracking-wider text-ink-2">{label}</span>
       <span className="flex min-w-0 items-center gap-1.5 text-subhead font-semibold"><span className="shrink-0 text-ink-2">{icon}</span><span className="truncate">{value}</span></span>
       {sub && <span className="truncate text-caption text-ink-2">{sub}</span>}
@@ -187,7 +187,7 @@ function Fact({ label, icon, value, sub, last }: { label: string; icon: ReactNod
 function Info({ c }: { c: ClassItem }) {
   const { waiting, failed, done } = c.lessons
   return (
-    <Card className="grid gap-y-4 py-4 sm:grid-cols-2 xl:grid-cols-5">
+    <Card className="grid grid-cols-1 gap-y-4 py-4 sm:grid-cols-2 xl:grid-cols-5">
       <Fact label="THƯ MỤC DRIVE" icon={<Folder className="size-[15px]" aria-hidden />} value={c.owned ? c.name : 'Thư mục có sẵn'}
         sub={c.folder_url ? <a href={c.folder_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-accent hover:underline">Mở trong Drive<ExternalLink className="size-3" aria-hidden /></a> : undefined} />
       <Fact label="GOOGLE CLASSROOM" icon={<GraduationCap className={clsx('size-[15px]', c.classroom && 'text-accent')} aria-hidden />} value={c.classroom ? (c.classroom.course ?? 'Lớp Classroom') : 'Chưa nối lớp'}
@@ -251,7 +251,7 @@ function AssignmentsTab({ c }: { c: ClassItem }) {
     <div className="grid gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <section aria-label="Bài tập của lớp" className="flex min-w-0 flex-col gap-3">
         <div className="flex items-center justify-between gap-2"><h2 className="text-headline">Bài tập</h2>
-          <Button variant="primary" onClick={() => { setComposing(true); setPicked(null) }}><Plus aria-hidden />Soạn bài tập</Button></div>
+          <Button variant="glass" onClick={() => { setComposing(true); setPicked(null) }}><Plus aria-hidden />Soạn bài tập</Button></div>
         {works.data.items.length === 0 && <Card><Empty>Chưa có bài tập nào. Soạn bài mới, hoặc bài giáo viên tạo trên Classroom sẽ hiện ở đây khi có thang điểm.</Empty></Card>}
         {works.data.items.map((a) => {
           const body = (
@@ -305,35 +305,28 @@ export function ClassPage() {
   if (classes.isPending) return <div className="p-4 sm:p-8"><Loading /></div>
   if (classes.isError) return <div className="p-4 sm:p-8"><ErrorBox onRetry={() => classes.refetch()} /></div>
   const c = classes.data.items.find((x) => x.id === classId)
-  if (!c) return <div className="flex flex-col gap-4 p-4 sm:p-8"><Link to="/classes" className="inline-flex items-center gap-1.5 text-subhead font-semibold text-accent"><ArrowLeft className="size-[17px]" aria-hidden />Tất cả lớp</Link><Notice tone="warn">Không có lớp này. Có thể nó đã bị xóa.</Notice></div>
+  if (!c) return <div className="flex flex-col gap-4 p-4 sm:p-8"><Link to="/classes" aria-label="Về danh sách lớp học" className={backCls}><ChevronLeft aria-hidden /></Link><Notice tone="warn">Không có lớp này. Có thể nó đã bị xóa.</Notice></div>
   const ready = !!lessons.data && !lessons.isPlaceholderData  // another class's files must not show while this one loads
   const items = ready ? lessons.data!.items : []
   const shown = items.filter((l) => plain(l.name).includes(plain(term.trim())))
   const canUpload = c.can_upload && ready
   const hero = ready && items.length === 0
   return (
-    <div className="flex h-full flex-col gap-5 overflow-y-auto p-4 sm:p-6 lg:px-10 lg:py-7 [&>*]:shrink-0">
-      <nav aria-label="Vị trí" className="flex min-w-0 flex-wrap items-center gap-2 text-footnote">
-        <ArrowLeft className="size-3.5 text-accent" aria-hidden /><Link to="/classes" className="font-semibold text-accent hover:underline">Lớp học</Link><span className="text-ink-3">/</span><b className="font-semibold">{c.name}</b>
-      </nav>
-      <header className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <span className="grid size-14 shrink-0 place-items-center rounded-full bg-accent-soft text-accent max-sm:size-12"><Folder className="size-6" aria-hidden /></span>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2.5"><h1 className="min-w-0 text-title [overflow-wrap:anywhere]">{c.name}</h1><Badge tone={c.active ? 'ok' : 'neutral'}>{c.active ? 'Đang chạy' : 'Đã tắt'}</Badge></div>
-          <p className="mt-1 text-subhead text-ink-2">Lớp này nhận bản ghi từ thư mục Drive và gửi tổng kết qua webhook bên dưới.</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {owner ? <ClassActions c={c} header onDeleted={() => nav('/classes', { replace: true })} /> : can(me, Perm.CLASSES_EDIT) && <TeacherClassEdit c={c} header />}
-          {canUpload && <Button variant="primary" onClick={() => document.getElementById('lesson-file')?.click()}><Upload aria-hidden />Tải bản ghi lên</Button>}
-        </div>
-      </header>
+    <Page grouped
+      back={<Link to="/classes" aria-label="Về danh sách lớp học" className={backCls}><ChevronLeft aria-hidden /></Link>}
+      title={c.name}
+      subtitle={<span className="flex flex-col items-start gap-1.5"><Badge tone={c.active ? 'ok' : 'neutral'}>{c.active ? 'Đang chạy' : 'Đã tắt'}</Badge><span>Lớp này nhận bản ghi từ thư mục Drive và gửi tổng kết qua webhook bên dưới.</span></span>}
+      actions={<>
+        {owner ? <ClassActions c={c} header onDeleted={() => nav('/classes', { replace: true })} /> : can(me, Perm.CLASSES_EDIT) && <TeacherClassEdit c={c} header />}
+        {canUpload && <Button variant="glass" onClick={() => document.getElementById('lesson-file')?.click()}><Upload aria-hidden />Tải bản ghi lên</Button>}
+      </>}>
       {!c.linked && <Notice tone="bad" action={owner && <Button variant="primary" onClick={() => setRelink(true)}>Nối lại với Google</Button>}>
         Tài khoản Google của lớp {c.account ? `«${c.account}» đã bị ngắt kết nối` : 'đã bị xóa'}, nên lớp tạm dừng đọc thư mục và tải lên. Các buổi học và tổng kết vẫn được giữ.</Notice>}
       {relink && <RelinkDialog c={c} onClose={() => setRelink(false)} />}
       <Connections c={c} />
-      <Tabs value={tab} onChange={(t) => setParams(t === 'assignments' ? { tab: t } : {}, { replace: true })} tabs={[
+      <div className="w-full sm:max-w-sm"><Tabs full value={tab} onChange={(t) => setParams(t === 'assignments' ? { tab: t } : {}, { replace: true })} tabs={[
         { id: 'lessons', label: 'Bài giảng', count: c.lessons.done + c.lessons.waiting + c.lessons.failed },
-        { id: 'assignments', label: 'Bài tập', count: c.can_grade ? c.grading.assignments : undefined }]} />
+        { id: 'assignments', label: 'Bài tập', count: c.can_grade ? c.grading.assignments : undefined }]} /></div>
       {tab === 'assignments' ? <AssignmentsTab c={c} />
         : !ready && !lessons.isError ? <Loading /> : lessons.isError ? <ErrorBox onRetry={() => lessons.refetch()} /> : hero ? (
         <Card className="flex min-h-96 items-center justify-center p-4 sm:p-8">
@@ -342,7 +335,7 @@ export function ClassPage() {
         </Card>
       ) : (
         <Card className="grid overflow-hidden xl:min-h-[34rem] xl:grid-cols-[23.75rem_minmax(0,1fr)]">
-          <section aria-label="Các tệp của lớp" className="flex min-w-0 flex-col border-line xl:border-r">
+          <section aria-label="Các tệp của lớp" className="flex min-w-0 flex-col border-line xl:border-r-[0.5px]">
             <div className="flex flex-col gap-3 p-4">
               <div className="flex items-center justify-between gap-2"><h2 className="text-headline">Tệp trong thư mục</h2><Badge>{items.length} tệp</Badge></div>
               <SearchField label="Tìm tệp" placeholder="Tìm tệp" value={term} onChange={setTerm} />
@@ -350,7 +343,7 @@ export function ClassPage() {
                 : <Notice tone="warn">{c.owned ? 'Chưa tải lên được: lớp đang tắt hoặc tài khoản Google cần kết nối lại.' : 'Thư mục có sẵn chỉ đọc: thả bản ghi vào thư mục trong Drive để nó được tổng kết.'}</Notice>}
             </div>
             {shown.length === 0 && <p className="p-6 text-center text-subhead text-ink-2">Không có tệp nào khớp «{term}».</p>}
-            <ul className="border-t border-line bg-surface">{shown.map((l) => <FileRow key={l.id} l={l} on={picked === l.id} pick={pick} />)}</ul>
+            <ul className="border-t-[0.5px] border-line bg-surface">{shown.map((l) => <FileRow key={l.id} l={l} on={picked === l.id} pick={pick} />)}</ul>
           </section>
           <SidePanel label="Nội dung tệp" open={!!picked} onClose={() => pick(null)} className="min-w-0">
             {picked ? <Content key={picked} id={picked} canDelete={c.owned && can(me, Perm.LESSONS_UPLOAD)} onDeleted={() => pick(null)} /> : (
@@ -360,7 +353,7 @@ export function ClassPage() {
               </div>)}
           </SidePanel>
         </Card>)}
-    </div>
+    </Page>
   )
 }
 

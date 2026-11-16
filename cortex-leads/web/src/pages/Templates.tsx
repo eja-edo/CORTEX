@@ -4,7 +4,7 @@ import { explain } from '../api/client'
 import { useClassKinds, useCreateKind, useDeleteKind, useDeleteTemplate, useKindTemplates, useRenameKind, useSaveTemplate, useSession } from '../api/hooks'
 import type { AssignmentTemplate, AssignmentTemplateIn, MaterialIn } from '../api/types'
 import { can } from '../components/can'
-import { Badge, Button, Card, Empty, ErrorBox, Label, List, ListRow, Loading, Notice, PageHeader } from '../components/ui'
+import { Badge, Button, Empty, EqualRow, ErrorBox, Label, List, ListRow, Loading, Notice, Page } from '../components/ui'
 import { AttachedFiles, DriveAttach } from './DriveAttach'
 import { addPicked, area, CriteriaEditor, criteriaOf, field, rowsOf, type Row } from './PostingFields'
 import { Perm } from '../api/enums'
@@ -31,7 +31,7 @@ function TemplateForm({ kindId, t, onDone }: { kindId: string; t?: AssignmentTem
   const body: AssignmentTemplateIn = { name: name.trim(), title: text(title), description: text(description), max_points: total, criteria: criteria.length ? criteria : null, answer_key: text(answerKey),
     check_prompt: text(checkPrompt), language: language || null, topic_name: text(topic), materials: files.filter((f) => f.url.trim()).map((f) => ({ ...f, url: f.url.trim() })) }
   return (
-    <Card className="flex flex-col gap-3.5 p-4">
+    <div className="flex flex-col gap-3.5">
       <input aria-label="Tên bài tập mẫu" placeholder="Tên bài tập mẫu (để chọn lại sau này)" value={name} onChange={(e) => setName(e.target.value)} className={`${field} font-semibold`} />
       <input aria-label="Tiêu đề" placeholder="Tiêu đề bài tập" value={title} onChange={(e) => setTitle(e.target.value)} className={field} />
       <textarea aria-label="Đề bài" placeholder="Đề bài cho học sinh" rows={5} value={description} onChange={(e) => setDescription(e.target.value)} className={area} />
@@ -51,9 +51,9 @@ function TemplateForm({ kindId, t, onDone }: { kindId: string; t?: AssignmentTem
       </div>
       {save.isError && <Notice tone="bad">{explain(save.error)}</Notice>}
       {!rubricOk && <p className="px-4 text-footnote text-bad">Thang điểm cộng lại phải bằng tổng điểm.</p>}
-      <div className="glass sticky bottom-3 z-10 flex gap-2 rounded-full p-1.5"><Button variant="primary" className="flex-1" busy={save.isPending} disabled={name.trim().length < 2 || !rubricOk}
-        onClick={() => save.mutate({ kindId, id: t?.id, body }, { onSuccess: onDone })}>{t ? 'Lưu thay đổi' : 'Lưu bài tập mẫu'}</Button><Button onClick={onDone}>Huỷ</Button></div>
-    </Card>
+      <EqualRow className="glass sticky bottom-3 z-10 rounded-full p-1.5"><Button variant="primary" busy={save.isPending} disabled={name.trim().length < 2 || !rubricOk}
+        onClick={() => save.mutate({ kindId, id: t?.id, body }, { onSuccess: onDone })}>{t ? 'Lưu thay đổi' : 'Lưu bài tập mẫu'}</Button><Button onClick={onDone}>Huỷ</Button></EqualRow>
+    </div>
   )
 }
 
@@ -69,14 +69,14 @@ function KindTemplates({ kindId, manage }: { kindId: string; manage: boolean }) 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="min-w-0 text-headline">Bài tập mẫu của «{list.data.kind.name}»</h2>
-        {!editing && manage && <Button variant="primary" onClick={() => setEditing('new')}><Plus aria-hidden />Thêm bài tập mẫu</Button>}</div>
+        {!editing && manage && <Button variant="glass" onClick={() => setEditing('new')}><Plus aria-hidden />Thêm bài tập mẫu</Button>}</div>
       {open}
-      {!editing && list.data.items.length === 0 && <Card><Empty>Loại lớp này chưa có bài tập mẫu.</Empty></Card>}
-      {!editing && list.data.items.length > 0 && <List label="Bài tập mẫu">{list.data.items.map((t) => (
-        <ListRow key={t.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+      {!editing && list.data.items.length === 0 && <Empty>Loại lớp này chưa có bài tập mẫu.</Empty>}
+      {!editing && list.data.items.length > 0 && <List plain label="Bài tập mẫu">{list.data.items.map((t) => (
+        <ListRow key={t.id} className="row-sep flex flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="flex min-w-0 flex-1 basis-40 flex-col gap-0.5"><b className="text-body font-semibold">{t.name}</b>
             <p className="truncate text-footnote text-ink-2">{[t.title, t.max_points !== null && `${t.max_points} điểm`, t.criteria.length > 0 && `${t.criteria.length} tiêu chí`, t.materials.length > 0 && `${t.materials.length} tệp`].filter(Boolean).join(' · ')}</p></div>
-          {manage && <div className="flex shrink-0 gap-2"><Button size="sm" onClick={() => setEditing(t.id)}>Sửa</Button>
+          {manage && <div className="grid w-40 shrink-0 grid-cols-2 gap-2 [&>*]:w-full"><Button size="sm" onClick={() => setEditing(t.id)}>Sửa</Button>
             <Button size="sm" variant="danger" aria-label={`Xoá ${t.name}`} busy={del.isPending && del.variables === t.id} onClick={() => { if (window.confirm(`Xoá bài tập mẫu «${t.name}»? Các bài đã đăng không bị ảnh hưởng.`)) del.mutate(t.id) }}>Xoá</Button></div>}
         </ListRow>))}</List>}
       {del.isError && <Notice tone="bad">{explain(del.error)}</Notice>}
@@ -99,26 +99,25 @@ export function Templates() {
   if (kinds.isError) return <div className="p-4 sm:p-8"><ErrorBox onRetry={() => kinds.refetch()} /></div>
   const add = () => create.mutate(name.trim(), { onSuccess: (k) => { setName(''); setPicked(k.id) } })
   return (
-    <div className="animate-page-in flex h-full flex-col gap-5 overflow-y-auto p-4 sm:p-6 lg:px-10 lg:py-7 [&>*]:shrink-0">
-      <PageHeader title="Bài tập mẫu" subtitle="Mỗi loại lớp có những bài tập riêng. Khi đăng bài, chọn một bài tập mẫu để điền sẵn các ô." />
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[18rem_minmax(0,1fr)]">
-        <Card className="flex flex-col gap-3 p-3">
-          <h2 className="px-1.5 pt-1 text-headline">Loại lớp</h2>
+    <Page className="animate-page-in" title="Bài tập mẫu" subtitle="Mỗi loại lớp có những bài tập riêng. Khi đăng bài, chọn một bài tập mẫu để điền sẵn các ô.">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
+        <div className="flex flex-col gap-3 lg:border-r-[0.5px] lg:border-line lg:pr-6">
+          <h2 className="px-1.5 text-headline">Loại lớp</h2>
           {items.length === 0 && <p className="px-1.5 text-subhead text-ink-2">{manage ? 'Chưa có loại lớp nào. Thêm loại đầu tiên, ví dụ «IELTS» hay «Thiếu nhi».' : 'Chưa có loại lớp nào.'}</p>}
           <ul className="flex flex-col gap-0.5">{items.map((k) => (
             <li key={k.id}><button aria-pressed={current?.id === k.id} onClick={() => setPicked(k.id)}
               className={`press-soft flex min-h-11 w-full items-center justify-between gap-2 rounded-full px-4 py-2 text-left text-subhead ${current?.id === k.id ? 'bg-accent-soft font-semibold text-accent' : 'hover:bg-fill'}`}>
               <span className="truncate">{k.name}</span><span className="flex shrink-0 gap-1"><Badge>{k.templates} mẫu</Badge></span></button></li>))}</ul>
-          {manage && <div className="flex gap-2 px-1.5"><input aria-label="Tên loại lớp mới" placeholder="Tên loại lớp mới" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && name.trim().length >= 2 && add()} className={`${field} min-w-0 flex-1`} />
-            <Button variant="primary" busy={create.isPending} disabled={name.trim().length < 2} onClick={add}>Thêm</Button></div>}
+          {manage && <div className="grid grid-cols-[minmax(0,1fr)_5rem] gap-2"><input aria-label="Tên loại lớp mới" placeholder="Tên loại lớp mới" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && name.trim().length >= 2 && add()} className={`${field} min-w-0`} />
+            <Button variant="glass" busy={create.isPending} disabled={name.trim().length < 2} onClick={add}>Thêm</Button></div>}
           {create.isError && <Notice tone="bad">{explain(create.error)}</Notice>}
-          {current && manage && <div className="flex flex-wrap gap-2 border-t-[0.5px] border-line-strong px-1.5 pt-3 pb-1">
+          {current && manage && <EqualRow className="border-t-[0.5px] border-line pt-3">
             <Button onClick={() => { const n = window.prompt('Tên mới của loại lớp', current.name); if (n && n.trim().length >= 2) rename.mutate({ id: current.id, name: n.trim() }) }}>Đổi tên</Button>
-            <Button variant="danger" busy={remove.isPending} onClick={() => { if (window.confirm(`Xoá loại lớp «${current.name}» cùng ${current.templates} bài tập mẫu? Các bài đã đăng không bị ảnh hưởng.`)) remove.mutate(current.id, { onSuccess: () => setPicked('') }) }}>Xoá loại lớp</Button></div>}
+            <Button variant="danger" busy={remove.isPending} onClick={() => { if (window.confirm(`Xoá loại lớp «${current.name}» cùng ${current.templates} bài tập mẫu? Các bài đã đăng không bị ảnh hưởng.`)) remove.mutate(current.id, { onSuccess: () => setPicked('') }) }}>Xoá loại lớp</Button></EqualRow>}
           {rename.isError && <Notice tone="bad">{explain(rename.error)}</Notice>}
-        </Card>
-        {current ? <KindTemplates kindId={current.id} manage={manage} /> : <Card><Empty>{manage ? 'Thêm một loại lớp để bắt đầu.' : 'Chưa có loại lớp nào.'}</Empty></Card>}
+        </div>
+        {current ? <KindTemplates kindId={current.id} manage={manage} /> : <Empty>{manage ? 'Thêm một loại lớp để bắt đầu.' : 'Chưa có loại lớp nào.'}</Empty>}
       </div>
-    </div>
+    </Page>
   )
 }
