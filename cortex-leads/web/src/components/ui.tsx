@@ -8,17 +8,48 @@ import { initials } from './format'
  * .claude/skills/ios26-liquid-glass). Two layers: the content layer (Card, List, fields, tables) is solid; the function layer (toolbar,
  * menus, the sidebar, floating bars) is glass. Sizes come from three control sizes only — 28 · 34 · 50 — and the Dynamic Type table. */
 
-/** Touch glow for Liquid Glass: wherever a glass surface is pressed, it lights up from that point (iOS 26 `.interactive()`).
- *  Call once at start-up. The light itself is drawn by the glass utilities from --gx/--gy/--glow. */
+/** Liquid Glass touch (iOS 26 `.interactive()`), installed once at start-up:
+ *  - every glass surface lights up from the point it is pressed (--gx/--gy/--glow, drawn by the glass utilities);
+ *  - every `.liquid` control behaves like a drop of glass: it swells when pressed, stretches toward the finger while held and dragged,
+ *    and springs back with a bounce when let go. Reduced motion: only the light, no movement. */
 export function installGlassTouch() {
   if (typeof document === 'undefined') return
+  const css = getComputedStyle(document.documentElement)
+  const bouncy = css.getPropertyValue('--ease-bouncy').trim() || 'cubic-bezier(0.3, 1.5, 0.5, 1)'
+  const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   document.addEventListener('pointerdown', (e) => {
-    const el = (e.target as Element | null)?.closest?.<HTMLElement>('.glass, .glass-strong, .glass-tint')
-    if (!el) return
-    const r = el.getBoundingClientRect()
-    el.style.setProperty('--gx', `${e.clientX - r.left}px`); el.style.setProperty('--gy', `${e.clientY - r.top}px`); el.style.setProperty('--glow', '1')
-    const off = () => { el.style.setProperty('--glow', '0'); window.removeEventListener('pointerup', off); window.removeEventListener('pointercancel', off) }
-    window.addEventListener('pointerup', off); window.addEventListener('pointercancel', off)
+    const target = e.target as Element | null
+    const lit = target?.closest?.<HTMLElement>('.glass, .glass-strong, .glass-tint, .liquid')
+    if (lit) {
+      const r = lit.getBoundingClientRect()
+      lit.style.setProperty('--gx', `${e.clientX - r.left}px`); lit.style.setProperty('--gy', `${e.clientY - r.top}px`); lit.style.setProperty('--glow', '1')
+    }
+    const drop = target?.closest?.<HTMLElement>('.liquid')
+    const usable = drop && !(drop as HTMLButtonElement).disabled && drop.getAttribute('aria-disabled') !== 'true'
+    if (usable && !calm()) {
+      const r = drop.getBoundingClientRect()
+      const swell = r.width > 240 ? 1.04 : r.width > 120 ? 1.08 : 1.14   // a wide button swells less, as a big drop does
+      drop.style.transition = `scale 0.3s ${bouncy}, translate 0.3s ${bouncy}`
+      drop.style.scale = String(swell)
+      const move = (ev: PointerEvent) => {
+        const dx = Math.max(-0.7, Math.min(0.7, (ev.clientX - (r.left + r.width / 2)) / r.width))
+        const dy = Math.max(-0.7, Math.min(0.7, (ev.clientY - (r.top + r.height / 2)) / r.height))
+        drop.style.transition = 'scale 0.12s ease-out, translate 0.12s ease-out'
+        drop.style.scale = `${swell + Math.abs(dx) * 0.12} ${swell - Math.abs(dx) * 0.06 + Math.abs(dy) * 0.08}`
+        drop.style.translate = `${dx * 6}px ${dy * 4}px`
+        drop.style.setProperty('--gx', `${ev.clientX - r.left}px`); drop.style.setProperty('--gy', `${ev.clientY - r.top}px`)
+      }
+      const release = () => {
+        drop.style.transition = `scale 0.6s ${bouncy}, translate 0.6s ${bouncy}`
+        drop.style.scale = ''; drop.style.translate = ''
+        window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', release); window.removeEventListener('pointercancel', release)
+      }
+      window.addEventListener('pointermove', move); window.addEventListener('pointerup', release); window.addEventListener('pointercancel', release)
+    }
+    if (lit) {
+      const off = () => { lit.style.setProperty('--glow', '0'); window.removeEventListener('pointerup', off); window.removeEventListener('pointercancel', off) }
+      window.addEventListener('pointerup', off); window.addEventListener('pointercancel', off)
+    }
   }, { passive: true })
 }
 
@@ -42,21 +73,22 @@ type Variant = 'primary' | 'secondary' | 'tinted' | 'glass' | 'danger' | 'danger
 type Size = 'sm' | 'md' | 'lg' | 'field' | 'icon' | 'bar'
 /* Styles (HIG): one prominent button per region; the others differ by style, never by size. */
 const VARIANTS: Record<Variant, string> = {
-  primary: 'glass-tint press-glass hover:brightness-[1.06]',                 // .glassProminent — THE action of a region
-  secondary: 'bg-fill text-ink press hover:bg-fill-2',                       // gray (.bordered), neutral label
-  tinted: 'bg-accent-soft text-accent press hover:bg-accent/20',             // secondary that still wants attention
-  glass: 'glass text-ink press-glass',                                       // .glass — on a floating bar, over content
-  danger: 'bg-bad-soft text-bad press hover:bg-bad/20',
-  dangerSolid: 'bg-system-red text-white press-glass hover:brightness-[1.06]',
+  primary: 'glass-tint liquid hover:brightness-[1.06]',                      // .glassProminent — THE action of a region
+  secondary: 'bg-fill text-ink liquid hover:bg-fill-2',                      // gray (.bordered), neutral label
+  tinted: 'bg-accent-soft text-accent liquid hover:bg-accent/20',            // secondary that still wants attention
+  glass: 'glass text-ink liquid',                                            // .glass — on a floating bar, over content
+  danger: 'bg-bad-soft text-bad liquid hover:bg-bad/20',
+  dangerSolid: 'bg-system-red text-white liquid hover:brightness-[1.06]',
   ghost: 'bg-transparent text-accent press hover:bg-fill',                   // .borderless — accent text
   segOn: 'bg-surface text-ink shadow-[0_3px_8px_rgb(0_0_0/0.12),0_3px_1px_rgb(0_0_0/0.04)]', // the chosen half of a hand-made segmented control (prefer <Tabs>)
 }
 /* Three control sizes; every other number follows the height. A finger gets a 44pt target through a transparent margin (pointer: coarse). */
 const SIZES: Record<Size, string> = {
-  sm: 'h-7 gap-1 px-2.5 text-footnote [&_svg]:size-[15px] pointer-coarse:before:-inset-y-2',        // 28 · 13/600 · icon 15
-  md: 'h-[34px] gap-1.5 px-3.5 text-subhead [&_svg]:size-[17px] pointer-coarse:before:-inset-y-1.5', // 34 · 15/600 · icon 17
-  lg: 'h-[50px] gap-2 px-5 text-headline [&_svg]:size-5',                                              // 50 · 17/600 · icon 20
-  field: 'h-11 gap-1.5 px-4 text-subhead [&_svg]:size-[17px]',                                          // 44 · 15/600: only beside a 44 field, so the row lines up
+  // padding ≈ ½ the height and a minimum width ≈ 2× the height, so a short word still makes a capsule, not a pill-shaped dot
+  sm: 'h-7 min-w-14 gap-1 px-3 text-footnote [&_svg]:size-[15px] pointer-coarse:before:-inset-y-2',         // 28 · 13/600 · icon 15
+  md: 'h-[34px] min-w-[72px] gap-1.5 px-4 text-subhead [&_svg]:size-[17px] pointer-coarse:before:-inset-y-1.5', // 34 · 15/600 · icon 17
+  lg: 'h-[50px] min-w-[120px] gap-2 px-6 text-headline [&_svg]:size-5',                                       // 50 · 17/600 · icon 20
+  field: 'h-11 min-w-[88px] gap-1.5 px-5 text-subhead [&_svg]:size-[17px]',                                   // 44 · 15/600: beside a 44 field, and any stretched button
   icon: 'size-[34px] text-subhead [&_svg]:size-[17px] pointer-coarse:before:-inset-1.5',              // round, icon only: give it an aria-label
   bar: 'size-11 text-headline [&_svg]:size-5',                                                         // 44, round: a button on a glass bar
 }
@@ -354,16 +386,17 @@ export function Segmented<T extends string>({ options, value, onChange, label, r
 }
 
 /** A row whose cells share one width (iOS never lets each cell size itself to its words): button groups, stat tiles, filters.
+ *  A button stretched across a cell is 44 high (a 34 one would be a long flat bar).
  *  `cols` fixes how many per row on a phone (default: all in one row, or 2 per row with `wrap`). On wider screens the cells stay in one row.
  *  `<EqualRow>{OUTCOMES.map(o => <Button size="sm" key={o}>{o}</Button>)}</EqualRow>` */
 export function EqualRow({ children, wrap, className }: { children: ReactNode; wrap?: boolean; className?: string }) {
-  return <div className={clsx('grid gap-2 [&>*]:w-full [&>*]:min-w-0', wrap ? 'grid-cols-2 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none' : 'auto-cols-fr grid-flow-col', className)}>{children}</div>
+  return <div className={clsx('grid gap-2 [&>*]:w-full [&>*]:min-w-0 [&>button]:h-11 [&>a]:h-11', wrap ? 'grid-cols-2 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none' : 'auto-cols-fr grid-flow-col', className)}>{children}</div>
 }
 
 /** The buttons at the foot of a dialog, as an iOS alert has them: side by side and equally wide (cancel first, the action last);
  *  stacked full-width on a phone with the action at the bottom, near the thumb. One size for all (md). */
 export const DialogActions = ({ children, className }: { children: ReactNode; className?: string }) =>
-  <div className={clsx('grid auto-cols-fr grid-flow-col gap-2 pt-1 max-sm:grid-flow-row max-sm:auto-rows-auto [&>*]:w-full', className)}>{children}</div>
+  <div className={clsx('grid auto-cols-fr grid-flow-col gap-2 pt-1 max-sm:grid-flow-row max-sm:auto-rows-auto [&>*]:w-full [&>button]:h-11 [&>a]:h-11', className)}>{children}</div>
 
 export function Meter({ label, value, total, tone = 'accent' }: { label: string; value: number; total: number | null; tone?: 'accent' | 'ai' }) {
   const pct = total ? Math.min(100, Math.round((value / total) * 100)) : 0

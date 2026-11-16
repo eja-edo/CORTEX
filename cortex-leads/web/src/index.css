@@ -215,6 +215,15 @@ button:disabled { cursor: default; }
   -webkit-tap-highlight-color: transparent;
   &:active:not(:disabled):not([aria-disabled="true"]) { scale: 1.06; transition: scale 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.2), --glow 0.1s; }
 }
+/* A drop of Liquid Glass (all filled buttons): the press itself — swell, stretch toward the finger, bounce back — is driven by
+   installGlassTouch(); here: the light from the touch point, and on a pointer a slight rise on hover. */
+@utility liquid {
+  background-image: radial-gradient(120px circle at var(--gx, 50%) var(--gy, 50%), rgb(255 255 255 / calc(var(--glow) * 0.38)), transparent 70%);
+  transition: scale var(--dur-snappy) var(--ease-snappy), --glow 0.45s ease, filter var(--dur-hover) ease, background-color var(--dur-hover) ease;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  @media (hover: hover) { &:hover:not(:disabled) { scale: 1.03; } }
+  &:active:not(:disabled) { scale: 1.08; }   /* without JS, a press still swells */
+}
 /* Press, gray / tinted / plain controls: they dim at once, as the system's do. */
 @utility press {
   transition: opacity var(--dur-hover) ease, background-color var(--dur-hover) ease, color var(--dur-hover) ease;
