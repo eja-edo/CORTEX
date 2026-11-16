@@ -70,7 +70,7 @@ section > header { margin-bottom: 20px; }
 section > header p { margin: 6px 0 0; max-width: 72ch; }
 .grid { display: grid; gap: 16px; } .g2 { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); } .g3 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.group { background: var(--bg-2); border-radius: 26px; }
+.group { background: var(--bg-2); border-radius: 18px; }
 .pad { padding: 16px; }
 .cap { margin: 24px 16px 8px; }
 .topbar { position: fixed; z-index: 60; top: 12px; left: 50%; translate: -50% 0; width: min(1120px, calc(100% - 24px)); height: 52px; display: flex; align-items: center; gap: 4px; padding: 0 4px 0 20px; border-radius: 999px; }
@@ -121,7 +121,7 @@ table.spec th { text-align: left; font-weight: 400; padding: 10px 16px; border-b
 table.spec td { padding: 12px 16px; border-bottom: .5px solid var(--sep); vertical-align: middle; }
 table.spec tr:last-child td { border-bottom: 0; }
 
-.wall { position: relative; overflow: hidden; border-radius: 26px; min-height: 340px; padding: 16px; background:
+.wall { position: relative; overflow: hidden; border-radius: 18px; min-height: 340px; padding: 16px; background:
   radial-gradient(40% 60% at 15% 20%, #ff9f0a 0%, transparent 70%), radial-gradient(45% 55% at 85% 30%, #0a84ff 0%, transparent 70%),
   radial-gradient(50% 60% at 50% 100%, #bf5af2 0%, transparent 70%), radial-gradient(30% 40% at 70% 70%, #30d158 0%, transparent 70%), #1c1c1e; }
 .wall .stripes { position: absolute; inset: 0; background: repeating-linear-gradient(115deg, rgb(255 255 255 / .18) 0 2px, transparent 2px 28px); pointer-events: none; }
@@ -149,12 +149,12 @@ table.spec tr:last-child td { border-bottom: 0; }
 .stepper button { width: 48px; height: 32px; border: 0; background: none; color: var(--label); font-size: 20px; cursor: pointer; border-radius: 999px; }
 .stepper button:active { background: var(--fill); }
 .stepper i { width: .5px; height: 18px; background: var(--sep); }
-.field { display: block; width: 100%; height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--fill-3); color: var(--label); font-family: inherit; font-size: 17px; line-height: 22px; letter-spacing: -0.0128em; outline: none; }
+.field { display: block; width: 100%; height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--fill-3); color: var(--label); font-family: inherit; font-size: 17px; line-height: 22px; letter-spacing: -0.0128em; outline: none; }
 .field::placeholder { color: var(--label-3); }
 .field:focus { box-shadow: 0 0 0 2px var(--accent); }
 .search { position: relative; } .search .field { padding-left: 40px; } .search svg { position: absolute; left: 14px; top: 13px; width: 18px; height: 18px; color: var(--label-2); z-index: 1; }
 
-.list { list-style: none; margin: 0; padding: 0; background: var(--bg-2); border-radius: 26px; overflow: hidden; }
+.list { list-style: none; margin: 0; padding: 0; background: var(--bg-2); border-radius: 18px; overflow: hidden; }
 .list li { position: relative; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; }
 .list li.tap:active { background: var(--gray5); }
 .list li:not(:last-child)::after { content: ""; position: absolute; left: var(--in, 58px); right: 0; bottom: 0; height: .5px; background: var(--sep); }
@@ -167,18 +167,18 @@ table.spec tr:last-child td { border-bottom: 0; }
 .tag { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; font-family: inherit; font-size: 13px; line-height: 18px; font-weight: 600; }
 .avatar { width: 44px; height: 44px; border-radius: 99px; background: linear-gradient(var(--gray2), var(--gray)); display: grid; place-items: center; color: #fff; flex: none; }
 
-.menu { position: fixed; z-index: 90; width: 250px; padding: 6px; border-radius: 22px; }
-.menu button { display: flex; align-items: center; width: 100%; height: 44px; padding: 0 12px 0 14px; border: 0; background: none; border-radius: 16px; color: inherit; font-family: inherit; font-size: 17px; line-height: 22px; letter-spacing: -0.0128em; cursor: pointer; text-align: left; }
+.menu { position: fixed; z-index: 90; width: 250px; padding: 6px; border-radius: 16px; }
+.menu button { display: flex; align-items: center; width: 100%; height: 44px; padding: 0 12px 0 14px; border: 0; background: none; border-radius: 10px; color: inherit; font-family: inherit; font-size: 17px; line-height: 22px; letter-spacing: -0.0128em; cursor: pointer; text-align: left; }
 .menu button:hover { background: var(--fill-4); }
 .menu button.red { color: var(--red); }
 .menu button svg { margin-left: auto; width: 20px; height: 20px; }
 .menu hr { border: 0; height: 8px; margin: 2px -6px; background: var(--fill-4); }
 .scrim { position: fixed; inset: 0; z-index: 80; background: rgb(0 0 0 / .2); opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
 .scrim.on { opacity: 1; visibility: visible; transition: opacity .3s; }
-.sheet { position: fixed; z-index: 85; left: 50%; bottom: 8px; width: min(520px, calc(100% - 16px)); translate: -50% calc(100% + 30px); visibility: hidden; border-radius: 38px; padding: 8px 20px 20px; transition: translate .6s var(--e-smooth), visibility 0s .6s; touch-action: none; }
+.sheet { position: fixed; z-index: 85; left: 50%; bottom: 8px; width: min(520px, calc(100% - 16px)); translate: -50% calc(100% + 30px); visibility: hidden; border-radius: 30px; padding: 8px 20px 20px; transition: translate .6s var(--e-smooth), visibility 0s .6s; touch-action: none; }
 .sheet.on { translate: -50% 0; visibility: visible; transition: translate .6s var(--e-smooth); }
 .grab { width: 36px; height: 5px; border-radius: 99px; background: var(--label-3); margin: 0 auto 14px; cursor: grab; }
-.alert { position: fixed; z-index: 85; left: 50%; top: 50%; width: min(300px, calc(100% - 40px)); translate: -50% -50%; scale: 1.15; opacity: 0; visibility: hidden; border-radius: 34px; padding: 22px 16px 16px; transition: scale .45s var(--e-bouncy), opacity .2s, visibility 0s .45s; }
+.alert { position: fixed; z-index: 85; left: 50%; top: 50%; width: min(300px, calc(100% - 40px)); translate: -50% -50%; scale: 1.15; opacity: 0; visibility: hidden; border-radius: 26px; padding: 22px 16px 16px; transition: scale .45s var(--e-bouncy), opacity .2s, visibility 0s .45s; }
 .alert.on { scale: 1; opacity: 1; visibility: visible; transition: scale .45s var(--e-bouncy), opacity .2s; }
 .toast { position: fixed; z-index: 95; left: 50%; top: 12px; translate: -50% -150%; opacity: 0; visibility: hidden; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 20px 0 12px; border-radius: 999px; transition: translate .7s var(--e-bouncy), opacity .2s, visibility 0s .7s; }
 .toast.on { translate: -50% 64px; opacity: 1; visibility: visible; transition: translate .7s var(--e-bouncy), opacity .2s; }
@@ -192,7 +192,7 @@ table.spec tr:last-child td { border-bottom: 0; }
 .measure [data-m] { outline: 1px dashed rgb(255 59 48 / .85); }
 .measure [data-m]:not(.glass, .btn, .seg, .switch, .slider, .stepper, .search, .tabbar) { position: relative; }
 .mtag { position: absolute; z-index: 30; font: 600 10px/1 ui-monospace, monospace; color: #fff; background: rgb(255 59 48); padding: 3px 5px; border-radius: 4px; pointer-events: none; white-space: nowrap; translate: -50% 0; }
-.do, .dont { border-radius: 26px; padding: 16px; }
+.do, .dont { border-radius: 18px; padding: 16px; }
 .do { background: color-mix(in srgb, var(--green) 10%, var(--bg-2)); } .dont { background: color-mix(in srgb, var(--red) 9%, var(--bg-2)); }
 .swatch { display: flex; align-items: center; gap: 10px; } .swatch i { width: 30px; height: 30px; border-radius: 999px; flex: none; box-shadow: inset 0 0 0 .5px rgb(0 0 0 / .1); }
 @media (prefers-reduced-motion: reduce) { * { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
@@ -371,7 +371,7 @@ table.spec tr:last-child td { border-bottom: 0; }
 <div class="sheet glass strong" id="sheet" role="dialog" aria-label="Đặt lịch học thử">
   <div class="grab" id="grab"></div>
   <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="title3">Đặt lịch học thử</span><button class="btn gray icon mono-label" data-close aria-label="Đóng">✕</button></div>
-  <ul class="list" style="margin:16px 0;--in:16px;border-radius:22px">
+  <ul class="list" style="margin:16px 0;--in:16px;border-radius:18px">
     <li><span class="grow body">18/11 · 19:00</span><span class="subhead c2">còn 6 chỗ</span></li>
     <li><span class="grow body">20/11 · 19:00</span><span class="subhead c2">còn 6 chỗ</span></li>
     <li><span class="grow body">21/11 · 09:00</span><span class="subhead c2">còn 2 chỗ</span></li>

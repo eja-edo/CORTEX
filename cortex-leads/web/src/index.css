@@ -38,12 +38,12 @@
   --color-seg-pill: #ffffff;                /* the chosen segment */
 
   /* ---- Radius ---- controls are capsules (rounded-full). Containers: */
-  --radius-field: 12px;   /* multi-line text area */
+  --radius-field: 12px;   /* text field, select, text area (a capsule only for search) */
   --radius-tile: 8px;     /* icon square, tile inside a card (26 − 16 ≈ concentric) */
-  --radius-menu: 22px;    /* menu, popover, picker list (rows inside: 16 = 22 − 6) */
-  --radius-card: 26px;    /* grouped list, content card */
-  --radius-pane: 26px;    /* floating sidebar / side panel */
-  --radius-sheet: 34px;   /* dialog, alert, sheet */
+  --radius-menu: 16px;    /* menu, popover, picker list (rows inside: 10 = 16 − 6) */
+  --radius-card: 18px;    /* grouped list, content card, table (desktop scale: 26 read as overdone on wide cards) */
+  --radius-pane: 22px;    /* floating sidebar / side panel / inbox columns */
+  --radius-sheet: 26px;   /* dialog, alert, sheet */
 
   /* ---- Type: Apple Dynamic Type (Large). size / leading / weight; tracking from Inter's dynamic metrics (≈ SF Pro's table). ---- */
   --text-large-title: 34px; --text-large-title--line-height: 41px; --text-large-title--letter-spacing: -0.0218em; --text-large-title--font-weight: 700;
@@ -171,6 +171,11 @@ body { margin: 0; background: var(--app-wash); background-color: var(--color-app
 }
 ::selection { background: color-mix(in srgb, var(--color-accent) 25%, transparent); }
 :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+/* Scrollbars: a thin rounded thumb on a clear track, no arrow buttons (macOS overlay style), instead of the thick grey system bar. */
+@layer base {
+  * { scrollbar-width: thin; scrollbar-color: rgb(120 120 128 / 0.35) transparent; }
+  *:hover { scrollbar-color: rgb(120 120 128 / 0.55) transparent; }
+}
 /* A phone zooms the page into any field whose text is under 16px, and does not zoom back. */
 @media (pointer: coarse) { input, select, textarea { font-size: 17px; } }
 
@@ -286,7 +291,7 @@ body { margin: 0; background: var(--app-wash); background-color: var(--color-app
 
 /* Google's file dialog (the Picker) is laid over the page by Google's script; its frame can match the app. */
 .picker-dialog-bg { background: #000 !important; opacity: 0.3 !important; }
-.picker-dialog { border: 0 !important; border-radius: 34px !important; overflow: hidden !important; box-shadow: 0 20px 56px rgba(0, 0, 0, 0.25) !important; }
+.picker-dialog { border: 0 !important; border-radius: 26px !important; overflow: hidden !important; box-shadow: 0 20px 56px rgba(0, 0, 0, 0.25) !important; }
 
 /* Every <select>: the list that drops down is a glass menu (radius 22, rows 16, Body 17). */
 @supports (appearance: base-select) {
@@ -306,7 +311,7 @@ body { margin: 0; background: var(--app-wash); background-color: var(--color-app
     opacity: 1; scale: 1;
   }
   @starting-style { select:open::picker(select) { opacity: 0; scale: 0.92; } }
-  select option { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 16px; font-size: 17px; line-height: 22px; font-weight: 400; cursor: pointer; }
+  select option { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 10px; font-size: 17px; line-height: 22px; font-weight: 400; cursor: pointer; }
   select option:hover, select option:focus-visible { background: var(--color-fill); outline: none; }
   select option:checked { font-weight: 600; }
   select option:disabled { color: var(--color-ink-3); cursor: default; background: transparent; }

@@ -114,7 +114,7 @@ export const Empty = ({ children, icon: Icon = Inbox, action }: { children: Reac
   </div>
 export function ErrorBox({ children, onRetry }: { children?: ReactNode; onRetry?: () => void }) {
   return (
-    <div role="alert" className="m-4 flex flex-wrap items-center gap-x-3 gap-y-2.5 rounded-[18px] bg-bad-soft px-4 py-3 text-subhead text-bad">
+    <div role="alert" className="m-4 flex flex-wrap items-center gap-x-3 gap-y-2.5 rounded-field bg-bad-soft px-4 py-3 text-subhead text-bad">
       <span className="flex min-w-0 flex-1 basis-64 items-start gap-2.5"><CircleAlert className="mt-px size-5 shrink-0" aria-hidden /><span className="min-w-0">{children ?? 'Không tải được dữ liệu.'}</span></span>
       {onRetry && <Button type="button" variant="danger" size="sm" className="ml-auto" onClick={onRetry}>Thử lại</Button>}
     </div>
@@ -127,7 +127,7 @@ const NOTICE_ICON: Record<Tone, LucideIcon> = { ok: CheckCircle2, bad: CircleAle
 export function Notice({ tone = 'warn', icon, action, children }: { tone?: Tone; icon?: ReactNode; action?: ReactNode; children: ReactNode }) {
   const Icon = NOTICE_ICON[tone]
   return (
-    <div role="status" className={clsx('flex flex-wrap gap-x-3 gap-y-2.5 rounded-[18px] px-4 py-3 text-subhead', action ? 'items-center' : 'items-start', TONES[tone])}>
+    <div role="status" className={clsx('flex flex-wrap gap-x-3 gap-y-2.5 rounded-field px-4 py-3 text-subhead', action ? 'items-center' : 'items-start', TONES[tone])}>
       <span className="flex min-w-0 flex-1 basis-64 items-start gap-2.5">{icon ?? <Icon className="mt-px size-5 shrink-0" aria-hidden />}<span className="min-w-0">{children}</span></span>
       {action && <span className="ml-auto flex shrink-0 items-center gap-2">{action}</span>}
     </div>
@@ -218,11 +218,11 @@ const fieldBase = 'w-full bg-fill px-4 text-body font-normal text-ink outline-no
   'transition-[background-color,box-shadow] duration-(--dur-hover) hover:bg-fill-2 ' +
   'focus:bg-surface focus:shadow-[0_0_0_2px_var(--color-accent)] ' +
   'aria-invalid:shadow-[0_0_0_2px_var(--color-bad)] disabled:opacity-50'
-export const fieldCls = `${fieldBase} h-11 rounded-full`
+export const fieldCls = `${fieldBase} h-11 rounded-field`
 /** A compact select (28, Footnote) for a row of small controls — page size beside 28-high pager buttons. */
-export const fieldSmCls = 'h-7 w-auto rounded-full bg-fill pr-7 pl-3 text-footnote text-ink outline-none hover:bg-fill-2 focus:shadow-[0_0_0_2px_var(--color-accent)]'
+export const fieldSmCls = 'h-7 w-auto rounded-tile bg-fill pr-7 pl-3 text-footnote text-ink outline-none hover:bg-fill-2 focus:shadow-[0_0_0_2px_var(--color-accent)]'
 /** For a <textarea>: the same fill and type, radius 22 (half a field's height), room for several lines. */
-export const textareaCls = `${fieldBase} min-h-24 rounded-[22px] py-2.5`
+export const textareaCls = `${fieldBase} min-h-24 rounded-field py-2.5`
 
 /** A label above a control (Footnote 13, inset 16 so it lines up with the text inside the capsule), with an optional hint or error below. */
 export function Field({ label, hint, error, children, className }: { label: string; hint?: ReactNode; error?: ReactNode; children: ReactNode; className?: string }) {
@@ -491,7 +491,7 @@ export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
             <div key={it.label}>
               {it.divider && <div className="-mx-1.5 my-1.5 h-2 bg-fill" />}
               <button type="button" role="menuitem" onClick={() => { setOpen(false); it.onClick() }}
-                className={clsx('flex h-11 w-full items-center gap-3 rounded-[16px] px-3.5 text-left text-body hover:bg-fill', it.danger ? 'text-bad' : 'text-ink')}>
+                className={clsx('flex h-11 w-full items-center gap-3 rounded-[10px] px-3.5 text-left text-body hover:bg-fill', it.danger ? 'text-bad' : 'text-ink')}>
                 <span className="min-w-0 flex-1 truncate">{it.label}</span>{it.icon && <span className="shrink-0 [&>svg]:size-5">{it.icon}</span>}</button>
             </div>))}
         </div>, document.body)}
@@ -532,11 +532,11 @@ export function MultiSelect({ options, value, onChange, addLabel = 'Thêm', sear
       {open && (
         <div role="group" aria-label={`Chọn ${noun}`} className="enter-pop absolute top-full left-0 z-30 mt-2 w-full max-w-sm origin-top-left rounded-menu glass-strong p-1.5">
           <input autoFocus type="search" aria-label={`Tìm ${noun}`} value={q} onChange={(e) => setQ(e.target.value)} placeholder={searchLabel}
-            className={clsx(fieldBase, 'h-9 rounded-[16px] px-3 text-subhead')} />
+            className={clsx(fieldBase, 'h-9 rounded-[10px] px-3 text-subhead')} />
           <div className="mt-1 max-h-60 overflow-y-auto">
             {shown.length === 0 ? <p className="p-3 text-center text-footnote text-ink-2">{options.length === 0 ? `Chưa có ${noun} nào để chọn.` : 'Không có kết quả.'}</p>
               : shown.map((o) => (
-                <label key={o.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[16px] px-3 text-body hover:bg-fill">
+                <label key={o.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] px-3 text-body hover:bg-fill">
                   <input type="checkbox" checked={value.includes(o.id)} onChange={() => toggle(o.id)} className="size-5 accent-(--color-accent)" />
                   <span className="min-w-0 flex-1 truncate">{o.label}</span>{o.note && <span className="text-footnote text-ink-2">{o.note}</span>}
                 </label>))}

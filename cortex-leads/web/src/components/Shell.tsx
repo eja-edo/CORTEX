@@ -116,7 +116,7 @@ export function Shell({ me }: { me: Me }) {
             </div>))}
         </nav>
         <div className="flex shrink-0 flex-col gap-3">
-          <NavLink to="/account" className="press flex flex-col rounded-[18px] px-3 py-2 hover:bg-fill"><b className="truncate text-subhead font-semibold">{me.name}</b><span className="truncate text-footnote text-ink-2">Tài khoản và mật khẩu</span></NavLink>
+          <NavLink to="/account" className="press flex flex-col rounded-field px-3 py-2 hover:bg-fill"><b className="truncate text-subhead font-semibold">{me.name}</b><span className="truncate text-footnote text-ink-2">Tài khoản và mật khẩu</span></NavLink>
           <button onClick={() => logout.mutate()} className="press flex h-9 items-center gap-3 rounded-full px-3 text-footnote text-ink-2 hover:bg-fill hover:text-ink max-lg:h-11">
             <LogOut className="size-[17px]" aria-hidden />Đăng xuất · {me.staff_ref ?? me.email}
           </button>

@@ -46,7 +46,7 @@ function Row({ it, active, onOpen }: { it: ConvItem; active: boolean; onOpen: (i
     // iPadOS Messages: the chosen conversation is an inset rounded row filled with the accent, its text turned white; the others are plain rows
     // with a hairline that starts after the avatar.
     <div style={{ '--inset': '68px' } as CSSProperties} className={clsx('row-sep', active && 'after:hidden')}>
-      <button onClick={() => onOpen(it.id)} aria-current={active} className={clsx('flex w-full gap-3 rounded-[14px] px-3 py-2.5 text-left transition-colors duration-150', active ? 'bg-accent text-white' : 'press-soft hover:bg-fill')}>
+      <button onClick={() => onOpen(it.id)} aria-current={active} className={clsx('flex w-full gap-3 rounded-field px-3 py-2.5 text-left transition-colors duration-150', active ? 'bg-accent text-white' : 'press-soft hover:bg-fill')}>
         <Avatar name={it.name} size={44} />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="flex items-baseline justify-between gap-2"><b className="truncate text-headline">{it.name}</b><Time iso={it.at} as="when" className={clsx('shrink-0 text-footnote', active ? 'text-white/80' : 'text-ink-2')} /></span>
@@ -224,7 +224,7 @@ function Detail({ id }: { id: string }) {
 
 function Welcome({ counts, name, paused, settings }: { counts?: Record<ConvFilter, number>; name: string; paused: boolean; settings: boolean }) {
   const stat = (n: number | undefined, label: string, tone: string) => (
-    <div className="flex min-w-0 flex-col gap-1 rounded-[18px] bg-surface-2 px-5 py-4">
+    <div className="flex min-w-0 flex-col gap-1 rounded-field bg-surface-2 px-5 py-4">
       <b className={clsx('text-title tabular-nums', tone)}>{n ?? '–'}</b><span className="text-footnote text-ink-2">{label}</span>
     </div>
   )

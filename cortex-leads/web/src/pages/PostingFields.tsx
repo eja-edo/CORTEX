@@ -74,7 +74,7 @@ export function AudienceFields({ options, value, onChange }: { options?: Classro
       {value.some && <ul aria-label="Chọn học sinh" className="flex max-h-52 flex-col overflow-y-auto rounded-menu bg-fill p-1 text-subhead">
         {list.map((s) => {
           const on = value.students.some((x) => x.id === s.id)
-          return <li key={s.id}><label className="flex min-h-11 items-center gap-2.5 rounded-full px-3 hover:bg-fill-2"><input type="checkbox" className="size-4 accent-accent" checked={on} onChange={() => set({ students: on ? value.students.filter((x) => x.id !== s.id) : [...value.students, s] })} />{s.name || s.id}</label></li>
+          return <li key={s.id}><label className="flex min-h-11 items-center gap-2.5 rounded-[10px] px-3 hover:bg-fill-2"><input type="checkbox" className="size-4 accent-accent" checked={on} onChange={() => set({ students: on ? value.students.filter((x) => x.id !== s.id) : [...value.students, s] })} />{s.name || s.id}</label></li>
         })}</ul>}
       {value.some && value.students.length === 0 && <p className="px-4 text-footnote text-bad">Chọn ít nhất một học sinh, hoặc giao cho cả lớp.</p>}
       {options?.problems.students && <p className="text-footnote text-ink-2">Chưa lấy được danh sách học sinh từ Classroom.</p>}
