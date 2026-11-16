@@ -24,7 +24,7 @@ function ToolsTab() {
   return (
     <div className="flex min-h-0 flex-col gap-4 xl:flex-row xl:items-start">
       <div className="card min-w-0 flex-1 overflow-hidden">
-        <div role="row" className="hidden gap-3 border-b-[0.5px] border-line py-2 pr-12 pl-[62px] text-footnote text-ink-2 md:flex"><span className="flex-1">Công cụ</span><span className="w-28">Mức</span><span className="w-56">Việc được dùng</span><span className="w-24">Kỹ năng dùng</span></div>
+        <div role="row" className="hidden gap-3 border-b-[0.5px] border-line py-2 pr-4 pl-[58px] text-footnote text-ink-2 md:flex"><span className="flex-1">Công cụ</span><span className="w-28">Mức</span><span className="w-56">Việc được dùng</span><span className="w-24">Kỹ năng dùng</span></div>
         {q.data.items.map((t) => { const [Icon, bg] = LEVEL_ICON[t.level] ?? [Wrench, 'bg-system-gray']; return (
           <div key={t.name} role="row" className="row-sep flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 [--inset:58px]  md:flex-nowrap">
             <span className={`grid size-[30px] shrink-0 place-items-center rounded-tile text-white ${bg}`} aria-hidden><Icon className="size-4" /></span>

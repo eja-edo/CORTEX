@@ -105,7 +105,7 @@ export function Skills() {
       <Tabs value={tab} onChange={setTab} tabs={[{ id: 'all', label: 'Tất cả', count: c?.all }, { id: 'live', label: 'Đang bật', count: c?.live }, { id: 'shadow', label: 'Đang chạy thử', count: c?.shadow }, { id: 'draft', label: 'Bản nháp', count: c?.draft }, { id: 'retired', label: 'Đã tắt', count: c?.retired }, { id: 'deleted', label: 'Đã xoá', count: c?.deleted }]} />
       <div className="flex min-h-0 gap-4 xl:flex-1">
         <div className="card min-w-0 flex-1 self-start overflow-hidden xl:max-h-full xl:overflow-y-auto">
-          <div role="row" className="hidden gap-3 border-b-[0.5px] border-line py-2 pr-12 pl-[62px] text-footnote text-ink-2 md:flex">
+          <div role="row" className="hidden gap-3 border-b-[0.5px] border-line py-2 pr-4 pl-[58px] text-footnote text-ink-2 md:flex">
             <span className="min-w-0 flex-1">Kỹ năng</span><span className="hidden w-44 shrink-0 md:block xl:hidden min-[87.5rem]:block">Kích hoạt</span><span className="w-36 shrink-0">Trạng thái</span><span className="w-20 shrink-0">Lượt chạy</span><span className="w-[18px] shrink-0" aria-hidden /></div>
           {q.isPending ? <Loading /> : q.isError ? <ErrorBox onRetry={() => q.refetch()} /> : items.length === 0 ? <Empty>Không có kỹ năng nào ở mục này.</Empty>
             : items.map((s) => <Row key={s.id} s={s} active={s.id === picked} onPick={() => setPicked(s.id)} />)}
