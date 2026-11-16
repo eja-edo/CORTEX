@@ -48,7 +48,7 @@ function Item({ leaf, nested }: { leaf: Leaf; nested?: boolean }) {
   const glyph = <Icon className="size-5 shrink-0" aria-hidden />
   if (!leaf.to) return <span aria-disabled title="Sắp có" className={clsx(row, 'cursor-not-allowed text-ink-3')}>{glyph}{leaf.label}</span>
   return (
-    <NavLink to={leaf.to} className={({ isActive }) => clsx(row, nested && 'pl-4', isActive ? 'glass press-glass font-semibold text-accent' : 'press text-ink hover:bg-fill')}>
+    <NavLink to={leaf.to} className={({ isActive }) => clsx(row, nested && 'pl-4', isActive ? 'glass press-glass font-semibold text-accent [--shadow-float:0_1px_2px_rgb(0_0_0/0.08),0_3px_10px_rgb(0_0_0/0.07)]' : 'press text-ink hover:bg-fill')}>
       {glyph}<span className="min-w-0 flex-1 truncate">{leaf.label}</span>{!!leaf.badge && <Badge tone="solid">{leaf.badge}</Badge>}
     </NavLink>
   )
@@ -104,7 +104,7 @@ export function Shell({ me }: { me: Me }) {
     <div className="flex h-full overflow-hidden">
       {menu && <div aria-hidden className="fixed inset-0 z-30 animate-scrim-in bg-scrim backdrop-blur-[2px] lg:hidden" onClick={shut} />}
       <aside id="main-menu" className={clsx('flex min-h-0 flex-col gap-3 overflow-hidden p-3 transition-[translate,visibility] duration-(--dur-smooth) ease-smooth max-lg:fixed max-lg:inset-y-2 max-lg:left-2 max-lg:z-40 max-lg:w-[min(18rem,85vw)] max-lg:rounded-pane max-lg:glass-strong motion-reduce:transition-none lg:m-2 lg:w-[304px] lg:shrink-0 lg:rounded-pane lg:glass-strong', !menu && 'max-lg:invisible max-lg:-translate-x-[115%]')}>
-        <nav aria-label="Điều hướng chính" className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-4 [mask-image:linear-gradient(to_bottom,black_calc(100%-28px),transparent)]">
+        <nav aria-label="Điều hướng chính" className="-mx-3 flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-4 [scrollbar-width:none] [mask-image:linear-gradient(to_bottom,black_calc(100%-20px),transparent)]">
           <div className="flex items-center gap-2.5 px-2 pb-3">
             <div className="min-w-0 flex-1"><div className="text-title3">Cortex</div><div className="truncate text-footnote text-ink-2">{me.tenant}</div></div>
             <Button ref={closer} type="button" size="icon" aria-label="Đóng menu" onClick={shut} className="lg:hidden"><X strokeWidth={2.5} aria-hidden /></Button>

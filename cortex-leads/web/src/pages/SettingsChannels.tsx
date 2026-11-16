@@ -60,12 +60,12 @@ export function SettingsChannels() {
       </SCard>
       <SCard><form onSubmit={submit}>
         <SHead title="Thêm kênh mới" />
-        <div className="grid items-end gap-4 px-4 py-5 sm:grid-cols-2 sm:px-6">
+        <div className={`grid items-end gap-3 px-4 py-5 sm:px-6 ${q.data.sandboxes.length > 1 ? 'sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]' : 'sm:grid-cols-[minmax(0,1fr)_auto]'}`}>
           <SField label="Loại kênh"><select className={fieldCls} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>{q.data.kinds.map((k) => <option key={k} value={k}>{KIND[k] ?? k}</option>)}</select></SField>
           {q.data.sandboxes.length > 1 && <SField label="Đưa tin vào"><select className={fieldCls} value={sandbox} onChange={(e) => setF({ ...f, sandbox_id: e.target.value })}>{q.data.sandboxes.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}</select></SField>}
-          <Button variant="primary" type="submit" className="sm:col-span-2" busy={add.isPending} disabled={!sandbox}><Plus aria-hidden />Tạo kênh</Button>
-          {q.data.sandboxes.length === 1 && <p className="self-center text-footnote text-ink-2 sm:col-span-2">Tin của khách sẽ đi vào «{q.data.sandboxes[0].title}».</p>}
-          {q.data.sandboxes.length === 0 && <p className="text-footnote text-ink-2">Thiếu việc «Chăm sóc khách» của AI. Nhờ người hỗ trợ kỹ thuật thêm.</p>}
+          <Button variant="primary" size="field" type="submit" busy={add.isPending} disabled={!sandbox}><Plus aria-hidden />Tạo kênh</Button>
+          {q.data.sandboxes.length === 1 && <p className="text-footnote text-ink-2 sm:col-span-full">Tin của khách sẽ đi vào «{q.data.sandboxes[0].title}».</p>}
+          {q.data.sandboxes.length === 0 && <p className="text-footnote text-ink-2 sm:col-span-full">Thiếu việc «Chăm sóc khách» của AI. Nhờ người hỗ trợ kỹ thuật thêm.</p>}
           {add.isError && <p role="alert" className="text-footnote text-bad sm:col-span-2">{explain(add.error)}</p>}
           {!q.data.ingest_url && <p className="text-footnote text-ink-2 sm:col-span-2">Máy chủ chưa có <code>CL_PUBLIC_BASE_URL</code>, nên địa chỉ nhận tin sẽ để trống trong cấu hình bridge.</p>}
         </div>
