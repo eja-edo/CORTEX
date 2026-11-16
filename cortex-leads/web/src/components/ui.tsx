@@ -141,7 +141,7 @@ export const Card = ({ children, className }: { children: ReactNode; className?:
 /** Inset grouped list (Settings style): a Card of rows; hairlines start after the leading content. Rows are <ListRow>.
  *  `plain` drops the card: rows straight on a plain (white) page, as Mail and Files lists are. */
 export const List = ({ children, className, label, plain }: { children: ReactNode; className?: string; label?: string; plain?: boolean }) =>
-  <ul aria-label={label} className={clsx(plain ? '-mx-4 sm:mx-0' : 'card overflow-hidden', className)}>{children}</ul>
+  <ul aria-label={label} data-plain={plain || undefined} className={clsx('card overflow-hidden', className)}>{children}</ul>
 
 /** A row of a <List>: at least 52 high on a phone, 44 on a desktop; title Body 17 (Subhead 15 on a desktop), subtitle Footnote 13.
  *  `onClick` makes it a button with a chevron; `trailing` is the right-hand value or control; `inset` is where the hairline starts
@@ -151,11 +151,11 @@ export function ListRow({ icon, title, subtitle, trailing, onClick, chevron, ins
   const inner = children ?? (
     <>
       {icon && <span className="shrink-0">{icon}</span>}
-      <span className="flex min-w-0 flex-1 flex-col"><span className={clsx('truncate text-body lg:text-subhead', danger ? 'text-bad' : 'text-ink')}>{title}</span>{subtitle && <span className="truncate text-footnote text-ink-2">{subtitle}</span>}</span>
-      {trailing && <span className="shrink-0 text-body text-ink-2 lg:text-subhead">{trailing}</span>}
+      <span className="flex min-w-0 flex-1 flex-col"><span className={clsx('truncate text-body', danger ? 'text-bad' : 'text-ink')}>{title}</span>{subtitle && <span className="truncate text-footnote text-ink-2">{subtitle}</span>}</span>
+      {trailing && <span className="shrink-0 text-body text-ink-2">{trailing}</span>}
     </>)
   const showChevron = chevron ?? !!onClick
-  const body = 'flex min-h-[52px] w-full items-center gap-3 px-4 py-2 text-left lg:min-h-11'
+  const body = 'flex min-h-[52px] w-full items-center gap-3 px-4 py-2 text-left'
   const chev = showChevron && <ChevronRight className="size-[18px] shrink-0 text-ink-3" strokeWidth={2.5} aria-hidden />
   return (
     <li style={inset ? ({ '--inset': `${inset}px` } as CSSProperties) : undefined} className={clsx('row-sep', className)}>
@@ -185,16 +185,15 @@ export function PageHeader({ title, subtitle, action, back }: { title: ReactNode
   )
 }
 
-/** The frame of every page. Two kinds, as iOS has them:
- *  - `plain` (default): lists and tables — white, edge to edge, rows with hairlines and no cards around them (iPadOS Files, Mail).
- *  - `grouped`: settings, forms, the detail of one thing — the grouped grey background with inset white cards (Settings, Contacts).
+/** The frame of every page, as the approved specimen (public/specimen.html) draws it: the grouped grey background, every list, table
+ *  and form in inset white cards (radius 26), Body 17 rows at least 52 high. (`grouped` is accepted and changes nothing: all pages are.)
  *  The header is a Large Title with the page's actions at the right; `fill` makes the page itself not scroll (a master–detail page that
  *  scrolls inside its columns). Content width: `narrow` (720) for forms and settings, otherwise the full width.
  *  `<Page title="Kỹ năng" subtitle="…" actions={<Button><Plus />Tạo kỹ năng</Button>}>…</Page>` */
 export function Page({ title, subtitle, actions, back, grouped, fill, narrow, children, className }:
   { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; back?: ReactNode; grouped?: boolean; fill?: boolean; narrow?: boolean; children: ReactNode; className?: string }) {
   return (
-    <div className={clsx('flex h-full flex-col', grouped ? 'bg-app' : 'bg-surface', fill ? 'overflow-y-auto xl:overflow-hidden' : 'overflow-y-auto')}>
+    <div className={clsx('flex h-full flex-col bg-app', fill ? 'overflow-y-auto xl:overflow-hidden' : 'overflow-y-auto')} data-grouped={grouped || undefined}>
       <div className={clsx('flex w-full min-h-0 flex-1 flex-col gap-6 px-4 pt-5 pb-10 sm:px-6 lg:px-8 lg:pt-7 [&>*]:shrink-0', narrow && 'mx-auto max-w-3xl', fill && 'xl:pb-6', className)}>
         <PageHeader title={title} subtitle={subtitle} action={actions} back={back} />
         {children}
@@ -206,12 +205,13 @@ export function Page({ title, subtitle, actions, back, grouped, fill, narrow, ch
 /** Classes for a round glass back button at the top of a page: `<Link to="/skills" aria-label="Về Kỹ năng" className={backCls}><ChevronLeft /></Link>` */
 export const backCls = buttonCls('glass', 'bar', 'mb-2 self-start')
 
-/** Tables on a plain page (iPadOS Files list view): no card, Footnote column heads in secondary label, 0.5px hairlines, a row lights up on hover.
+/** Tables, as the specimen's grouped lists: a white card (radius 26) on the grey page, Footnote column heads in secondary label,
+ *  Body 17 rows with 0.5px hairlines, a row lights up on hover.
  *  `<table className={TABLE}><thead><tr className={TH_ROW}><th>Tên</th></tr></thead><tbody><tr className={TR}><td className={TD}>…</td></tr></tbody></table>` */
-export const TABLE = 'w-full border-collapse text-left'
-export const TH_ROW = 'border-b-[0.5px] border-line text-footnote text-ink-2 [&>th]:px-3 [&>th]:py-2 [&>th]:font-normal [&>th]:whitespace-nowrap first:[&>th]:pl-0'
-export const TR = 'border-b-[0.5px] border-line text-subhead transition-colors hover:bg-fill/50'
-export const TD = 'px-3 py-2.5 align-middle first:pl-0'
+export const TABLE = 'w-full border-separate border-spacing-0 overflow-hidden rounded-card bg-surface text-left'
+export const TH_ROW = 'text-footnote text-ink-2 [&>th]:border-b-[0.5px] [&>th]:border-line [&>th]:px-4 [&>th]:py-2.5 [&>th]:font-normal [&>th]:whitespace-nowrap'
+export const TR = 'text-body transition-colors hover:bg-fill/50 [&>td]:border-b-[0.5px] [&>td]:border-line last:[&>td]:border-b-0'
+export const TD = 'px-4 py-3 align-middle'
 
 /** Fields (iOS 26): a capsule 44 high on a soft fill, Body 17, no border; an accent ring on focus, red with `aria-invalid`. */
 const fieldBase = 'w-full bg-fill px-4 text-body font-normal text-ink outline-none placeholder:text-ink-3 ' +
@@ -536,7 +536,7 @@ export function MultiSelect({ options, value, onChange, addLabel = 'Thêm', sear
           <div className="mt-1 max-h-60 overflow-y-auto">
             {shown.length === 0 ? <p className="p-3 text-center text-footnote text-ink-2">{options.length === 0 ? `Chưa có ${noun} nào để chọn.` : 'Không có kết quả.'}</p>
               : shown.map((o) => (
-                <label key={o.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[16px] px-3 text-body hover:bg-fill lg:text-subhead">
+                <label key={o.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[16px] px-3 text-body hover:bg-fill">
                   <input type="checkbox" checked={value.includes(o.id)} onChange={() => toggle(o.id)} className="size-5 accent-(--color-accent)" />
                   <span className="min-w-0 flex-1 truncate">{o.label}</span>{o.note && <span className="text-footnote text-ink-2">{o.note}</span>}
                 </label>))}

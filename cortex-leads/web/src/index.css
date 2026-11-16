@@ -146,10 +146,9 @@
 /* ---- Base ---- */
 html { color-scheme: light dark; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; font-optical-sizing: auto; }
 html, body, #root { height: 100%; }
-/* Body: Body 17 on a phone; Subhead 15 on a desktop, where tables and lists are dense (messages and fields stay 17 by their own class). */
+/* Body 17 everywhere, as the approved specimen (public/specimen.html) sets every list, row and field. */
 body { margin: 0; background: var(--app-wash), var(--color-app); background-attachment: fixed; color: var(--color-ink); font-family: var(--font-sans);
   font-size: 17px; line-height: 22px; letter-spacing: -0.0128em; }
-@media (min-width: 1024px) { body { font-size: 15px; line-height: 20px; letter-spacing: -0.0088em; } }
 button { font: inherit; letter-spacing: inherit; cursor: pointer; }
 button:disabled { cursor: default; }
 ::selection { background: color-mix(in srgb, var(--color-accent) 25%, transparent); }

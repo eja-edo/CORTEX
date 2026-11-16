@@ -35,7 +35,7 @@ function Row({ c, owner, teacher }: { c: ClassItem; owner: boolean; teacher: boo
       <div className="flex min-w-0 items-center gap-3">
         <span className={clsx('grid size-10 shrink-0 place-items-center rounded-full', c.active ? 'bg-accent-soft text-accent' : 'bg-fill text-ink-3')}><Folder className="size-[18px]" aria-hidden /></span>
         <div className="min-w-0">
-          <b className={clsx('block truncate text-body font-semibold lg:text-subhead', !c.active && 'text-ink-2')}><Link to={`/classes/${c.id}`} className="after:absolute after:inset-0 after:content-['']">{c.name}</Link></b>
+          <b className={clsx('block truncate text-body font-semibold', !c.active && 'text-ink-2')}><Link to={`/classes/${c.id}`} className="after:absolute after:inset-0 after:content-['']">{c.name}</Link></b>
           <span className="block truncate text-footnote text-ink-2">{c.linked ? c.account : <span className="font-semibold text-bad">Mất kết nối Google</span>}<span className="xl:hidden"> · {c.lessons.done} xong{hook ? ` · ${hook}` : ''}</span></span>
         </div>
       </div>

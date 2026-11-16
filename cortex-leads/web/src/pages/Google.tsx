@@ -97,7 +97,7 @@ function Account({ a }: { a: GoogleAccount }) {
     <div role="row" style={{ '--inset': '16px' } as CSSProperties} className="row-sep flex flex-col gap-4 px-4 py-5 sm:px-5">
       <div className="flex flex-wrap items-center gap-3">
         <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-callout font-semibold text-white" aria-hidden>{a.label.slice(0, 1).toUpperCase()}</span>
-        <span className="min-w-0 flex-1 basis-44"><b className="block truncate text-headline lg:text-subhead">{a.label}</b><span className="block truncate text-caption text-ink-2">{a.email ?? 'Không rõ email'} · nối <Time iso={a.connected_at} as="when" /></span></span>
+        <span className="min-w-0 flex-1 basis-44"><b className="block truncate text-headline">{a.label}</b><span className="block truncate text-caption text-ink-2">{a.email ?? 'Không rõ email'} · nối <Time iso={a.connected_at} as="when" /></span></span>
         <Badge tone={off ? 'bad' : 'ok'}>{off ? 'Đã ngắt' : 'Đang kết nối'}</Badge>
         <Button busy={reconnect.isPending} onClick={() => reconnect.mutate({ id: a.id, kinds: ['classroom', 'classroom_post', 'classroom_create', 'drive', 'drive_read'] }, { onSuccess: (r) => window.location.assign(r.url) })}><RefreshCw aria-hidden />Kết nối lại</Button>
         <Menu label="Thêm thao tác" items={[

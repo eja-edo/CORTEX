@@ -101,7 +101,7 @@ export function Templates() {
   return (
     <Page className="animate-page-in" title="Bài tập mẫu" subtitle="Mỗi loại lớp có những bài tập riêng. Khi đăng bài, chọn một bài tập mẫu để điền sẵn các ô.">
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
-        <div className="flex flex-col gap-3 lg:border-r-[0.5px] lg:border-line lg:pr-6">
+        <div className="card flex flex-col gap-3 self-start p-4">
           <h2 className="px-1.5 text-headline">Loại lớp</h2>
           {items.length === 0 && <p className="px-1.5 text-subhead text-ink-2">{manage ? 'Chưa có loại lớp nào. Thêm loại đầu tiên, ví dụ «IELTS» hay «Thiếu nhi».' : 'Chưa có loại lớp nào.'}</p>}
           <ul className="flex flex-col gap-0.5">{items.map((k) => (

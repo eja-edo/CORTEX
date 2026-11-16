@@ -81,7 +81,7 @@ function DeviceRow({ s }: { s: MySession }) {
     <li style={{ '--inset': '72px' } as CSSProperties} className="row-sep flex flex-wrap items-center gap-3 px-4 py-3.5 sm:px-6">
       <span className={`grid size-10 shrink-0 place-items-center rounded-full ${s.current ? 'bg-ok-soft text-ok' : 'bg-fill text-ink-2'}`}><Icon className="size-5" aria-hidden /></span>
       <div className="min-w-0 flex-1 basis-52">
-        <p className="flex flex-wrap items-center gap-2 text-body font-semibold lg:text-subhead">{d.label}{s.current && <Badge tone="ok">Thiết bị này</Badge>}</p>
+        <p className="flex flex-wrap items-center gap-2 text-body font-semibold">{d.label}{s.current && <Badge tone="ok">Thiết bị này</Badge>}</p>
         <p className="text-footnote text-ink-2">{s.ip ?? 'không rõ địa chỉ'} · hoạt động <Time iso={s.last_seen_at} as="when" /> · đăng nhập <Time iso={s.created_at} as="dateTime" /></p>
         {revoke.isError && <p role="alert" className="mt-1 text-footnote text-bad">{explain(revoke.error)}</p>}
       </div>

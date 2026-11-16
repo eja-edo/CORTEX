@@ -22,19 +22,19 @@ function ToolsTab() {
   if (q.isPending) return <Loading />
   if (q.isError) return <ErrorBox onRetry={() => q.refetch()} />
   return (
-    <div className="-mx-4 flex min-h-0 flex-col sm:-mx-6 lg:-mx-8 xl:flex-row">
-      <div className="min-w-0 flex-1">
-        <div role="row" className="hidden gap-3 border-b-[0.5px] border-line py-2 pr-8 pl-[76px] text-footnote text-ink-2 md:flex"><span className="flex-1">Công cụ</span><span className="w-28">Mức</span><span className="w-56">Việc được dùng</span><span className="w-24">Kỹ năng dùng</span></div>
+    <div className="flex min-h-0 flex-col gap-4 xl:flex-row xl:items-start">
+      <div className="card min-w-0 flex-1 overflow-hidden">
+        <div role="row" className="hidden gap-3 border-b-[0.5px] border-line py-2 pr-12 pl-[62px] text-footnote text-ink-2 md:flex"><span className="flex-1">Công cụ</span><span className="w-28">Mức</span><span className="w-56">Việc được dùng</span><span className="w-24">Kỹ năng dùng</span></div>
         {q.data.items.map((t) => { const [Icon, bg] = LEVEL_ICON[t.level] ?? [Wrench, 'bg-system-gray']; return (
-          <div key={t.name} role="row" className="row-sep flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 [--inset:60px] sm:px-6 sm:[--inset:68px] md:flex-nowrap lg:px-8 lg:[--inset:76px]">
+          <div key={t.name} role="row" className="row-sep flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 [--inset:58px]  md:flex-nowrap">
             <span className={`grid size-[30px] shrink-0 place-items-center rounded-tile text-white ${bg}`} aria-hidden><Icon className="size-4" /></span>
-            <span className="min-w-0 max-md:w-[calc(100%-3rem)] md:flex-1"><b className="block text-headline lg:text-subhead">{t.label}</b><span className="block text-footnote text-ink-2">{t.about}</span></span>
+            <span className="min-w-0 max-md:w-[calc(100%-3rem)] md:flex-1"><b className="block text-headline">{t.label}</b><span className="block text-footnote text-ink-2">{t.about}</span></span>
             <span className="shrink-0 md:w-28"><Badge tone={LEVEL_TONE[t.level]}>{t.level_label}</Badge></span>
             <span className="flex min-w-0 flex-col gap-1 text-footnote max-md:flex-1 md:w-56 md:shrink-0">{t.sandboxes.map((s) => <Link key={s.id} to={`/sandboxes/${s.id}?tab=tools&tool=${t.name}`} className={s.on ? 'text-ink hover:underline' : 'text-ink-3 line-through'}>{s.title}{s.on ? '' : ' (đã tắt)'}</Link>)}</span>
             <span className="shrink-0 text-footnote font-semibold md:w-24"><span className="font-normal text-ink-2 md:hidden">Kỹ năng dùng: </span>{t.skills}</span>
           </div>) })}
       </div>
-      <aside className="flex shrink-0 flex-col gap-3 border-t-[0.5px] border-line px-4 py-5 sm:px-6 lg:px-8 xl:w-80 xl:self-stretch xl:border-t-0 xl:border-l-[0.5px] xl:px-5">
+      <aside className="card flex shrink-0 flex-col gap-3 p-5 xl:w-80">
         <h2 className="text-headline">Ba mức quyền của công cụ</h2>
         {(Object.keys(LEVEL_TEXT) as ToolLevel[]).map((l) => <div key={l} className="flex flex-col gap-1.5"><Badge tone={LEVEL_TONE[l]} className="self-start">{q.data.levels[l]}</Badge><p className="text-footnote leading-snug text-ink-2">{LEVEL_TEXT[l]}</p></div>)}
       </aside>
@@ -91,24 +91,24 @@ function SourcesTab() {
   if (q.isError) return <ErrorBox onRetry={() => q.refetch()} />
   const items = q.data.items.filter((s) => (s.state === 'deleted') === showDeleted)
   return (
-    <div className="-mx-4 flex min-h-0 sm:-mx-6 lg:-mx-8">
+    <div className="flex min-h-0 gap-4 xl:items-start">
       <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4">
           <Segmented label="Nguồn dữ liệu" value={showDeleted ? 'deleted' : 'all'} onChange={(v) => setShowDeleted(v === 'deleted')}
             options={[{ id: 'all', label: `Đang có (${q.data.counts.all})` }, { id: 'deleted', label: `Đã khoá (${q.data.counts.deleted})` }]} />
           <Link to="/tools/sources/new" className={buttonCls()}><Plus aria-hidden />Thêm nguồn dữ liệu</Link></div>
         {items.length === 0 && <Empty>{showDeleted ? 'Không có nguồn nào bị khoá.' : 'Chưa có nguồn dữ liệu nào. Nguồn ngoài chỉ gắn cho việc không nói chuyện với khách.'}</Empty>}
-        <div>
+        <div className={items.length ? 'card overflow-hidden' : ''}>
         {items.map((s) => (
-          <button key={s.id} onClick={() => setPicked(s.id)} aria-pressed={picked === s.id} className={`press-soft row-sep flex w-full flex-col gap-1.5 px-4 py-3 text-left [--inset:16px] sm:px-6 sm:[--inset:24px] lg:px-8 lg:[--inset:32px] ${picked === s.id ? 'bg-accent-soft' : s.state === 'alert' ? 'bg-bad-soft' : 'hover:bg-fill'}`}>
-            <div className="flex flex-wrap items-center gap-2"><Database className="size-4 text-ink-3" aria-hidden /><b className="min-w-0 text-headline lg:text-subhead [overflow-wrap:anywhere]">{s.name}</b><Badge tone={STATE[s.state][1]}>{STATE[s.state][0]}</Badge></div>
+          <button key={s.id} onClick={() => setPicked(s.id)} aria-pressed={picked === s.id} className={`press-soft row-sep flex w-full flex-col gap-1.5 px-4 py-3 text-left [--inset:16px] ${picked === s.id ? 'bg-accent-soft' : s.state === 'alert' ? 'bg-bad-soft' : 'hover:bg-fill'}`}>
+            <div className="flex flex-wrap items-center gap-2"><Database className="size-4 text-ink-3" aria-hidden /><b className="min-w-0 text-headline [overflow-wrap:anywhere]">{s.name}</b><Badge tone={STATE[s.state][1]}>{STATE[s.state][0]}</Badge></div>
             <p className="text-caption text-ink-2">{s.kind_label} · {s.host}{s.pinned_tools.length > 0 && ` · công cụ ghim ${s.pinned_tools.join(', ')}`}</p>
             <p className="text-caption text-ink-2">Gắn cho <b>{s.sandbox?.title}</b> · {s.calls_7d} lượt gọi tuần này{s.last_at && <> · gần nhất <Time iso={s.last_at} as="when" /></>}</p>
             {s.alert && <p className="flex items-center gap-1.5 text-caption font-semibold text-bad"><AlertTriangle className="size-4" aria-hidden />{s.alert}</p>}
           </button>))}
         </div>
       </div>
-      <SidePanel label="Chi tiết nguồn dữ liệu" open={!!picked} onClose={() => setPicked(null)} className="xl:w-96 xl:shrink-0 xl:self-stretch xl:border-l-[0.5px] xl:border-line"><div className="p-5 max-xl:pt-0">{picked ? <SourceDetailPanel key={picked} id={picked} onGone={() => setPicked(null)} /> : <Empty>Chọn một nguồn để xem cấu hình đã ghim.</Empty>}</div></SidePanel>
+      <SidePanel label="Chi tiết nguồn dữ liệu" open={!!picked} onClose={() => setPicked(null)} className="xl:w-96 xl:shrink-0 xl:self-start xl:rounded-card"><div className="p-5 max-xl:pt-0">{picked ? <SourceDetailPanel key={picked} id={picked} onGone={() => setPicked(null)} /> : <Empty>Chọn một nguồn để xem cấu hình đã ghim.</Empty>}</div></SidePanel>
     </div>
   )
 }

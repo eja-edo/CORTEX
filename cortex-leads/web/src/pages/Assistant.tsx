@@ -17,7 +17,7 @@ function Card({ p }: { p: Proposal }) {
   return (
     <article className="flex flex-col gap-2.5 rounded-menu bg-surface-2 p-4">
       <Badge tone={p.kind === 'tune_skill' ? 'ai' : 'bad'} className="self-start">{p.kind === 'tune_skill' ? 'Thẻ chiến lược' : 'Cần chú ý'}</Badge>
-      <b className="text-body lg:text-subhead">{p.signal}{p.skill ? ` · ${skillTitle(p.skill)}` : ''}</b>
+      <b className="text-body">{p.signal}{p.skill ? ` · ${skillTitle(p.skill)}` : ''}</b>
       <p className="text-footnote text-ink-2">{p.evidence.join(' · ')}</p>
       {p.change && <div className="rounded-field bg-fill p-3"><span className="block text-caption font-semibold text-ink-2">Thay đổi đề xuất</span>
         <b className="text-subhead">{p.change.field}: {String(p.change.from)} → {String(p.change.to)}</b></div>}

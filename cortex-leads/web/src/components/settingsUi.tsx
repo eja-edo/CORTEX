@@ -21,7 +21,7 @@ export function SHead({ title, desc, right }: { title: string; desc?: ReactNode;
 export function SRow({ label, desc, htmlFor, children }: { label: string; desc?: ReactNode; htmlFor?: string; children: ReactNode }) {
   return (
     <div className="row-sep grid gap-x-8 gap-y-2.5 px-4 py-3 @xl:grid-cols-[220px_minmax(0,1fr)] @xl:items-center">
-      <div className="flex flex-col gap-0.5"><label htmlFor={htmlFor} className="text-body lg:text-subhead">{label}</label>{desc && <p className="text-footnote text-ink-2">{desc}</p>}</div>
+      <div className="flex flex-col gap-0.5"><label htmlFor={htmlFor} className="text-body">{label}</label>{desc && <p className="text-footnote text-ink-2">{desc}</p>}</div>
       <div className="flex min-w-0 flex-col gap-2">{children}</div>
     </div>
   )

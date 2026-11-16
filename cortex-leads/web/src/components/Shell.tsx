@@ -43,8 +43,8 @@ function menuOf(me: Me): Section[] {
 
 function Item({ leaf, nested }: { leaf: Leaf; nested?: boolean }) {
   const Icon = leaf.icon
-  // iPadOS 26 sidebar (Files, Mail): rows 36 on a desktop (44 on a phone), Subhead 15 (Body 17 on a phone), monochrome icons; the chosen row is a grey capsule with its label and icon in the accent.
-  const row = 'press flex h-9 items-center gap-3 rounded-full px-3 text-subhead max-lg:h-11 max-lg:text-body'
+  // iPadOS 26 sidebar (Files, Mail): rows 44, Body 17, monochrome icons; the chosen row is a grey capsule with its label and icon in the accent.
+  const row = 'press flex h-11 items-center gap-3 rounded-full px-3 text-body'
   const glyph = <Icon className="size-5 shrink-0" aria-hidden />
   if (!leaf.to) return <span aria-disabled title="Sắp có" className={clsx(row, 'cursor-not-allowed text-ink-3')}>{glyph}{leaf.label}</span>
   return (
@@ -74,7 +74,7 @@ function MenuGroup({ g }: { g: Group }) {
   return (
     <div className="flex flex-col gap-0.5">
       <button type="button" aria-expanded={!folded} aria-controls={`menu-${g.id}`} onClick={toggle}
-        className="press flex h-9 w-full items-center gap-3 rounded-full px-3 text-left text-subhead text-ink hover:bg-fill max-lg:h-11 max-lg:text-body">
+        className="press flex h-11 w-full items-center gap-3 rounded-full px-3 text-left text-body text-ink hover:bg-fill">
         <Icon className="size-5 shrink-0" aria-hidden /><span className="min-w-0 flex-1 truncate">{g.label}</span><ChevronRight className={clsx('size-4 shrink-0 text-ink-3 transition-[rotate] duration-(--dur-snappy) ease-snappy', !folded && 'rotate-90')} strokeWidth={2.5} aria-hidden />
       </button>
       {!folded && <div id={`menu-${g.id}`} className="flex flex-col gap-0.5 pl-4">{g.items.map((i) => <Item key={i.label} leaf={i} nested />)}</div>}

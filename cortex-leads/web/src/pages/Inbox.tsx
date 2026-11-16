@@ -49,8 +49,8 @@ function Row({ it, active, onOpen }: { it: ConvItem; active: boolean; onOpen: (i
       <button onClick={() => onOpen(it.id)} aria-current={active} className={clsx('flex w-full gap-3 rounded-[14px] px-3 py-2.5 text-left transition-colors duration-150', active ? 'bg-accent text-white' : 'press-soft hover:bg-fill')}>
         <Avatar name={it.name} size={44} />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="flex items-baseline justify-between gap-2"><b className="truncate text-headline lg:text-subhead lg:font-semibold">{it.name}</b><Time iso={it.at} as="when" className={clsx('shrink-0 text-footnote', active ? 'text-white/80' : 'text-ink-2')} /></span>
-          <span className={clsx('line-clamp-2 text-subhead lg:text-footnote', active ? 'text-white/85' : 'text-ink-2')}>{it.snippet}</span>
+          <span className="flex items-baseline justify-between gap-2"><b className="truncate text-headline">{it.name}</b><Time iso={it.at} as="when" className={clsx('shrink-0 text-footnote', active ? 'text-white/80' : 'text-ink-2')} /></span>
+          <span className={clsx('line-clamp-2 text-subhead', active ? 'text-white/85' : 'text-ink-2')}>{it.snippet}</span>
           {it.badges.length > 0 && <span className="mt-1.5 flex flex-wrap gap-1">{it.badges.map((b) => { const [l, t] = badgeOf(b); return <Badge key={b} tone={t} className={active ? '!bg-white/22 !text-white' : undefined}>{l}</Badge> })}</span>}
         </span>
       </button>

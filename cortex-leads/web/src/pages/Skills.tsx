@@ -80,9 +80,9 @@ function Row({ s, active, onPick }: { s: SkillItem; active: boolean; onPick: () 
   const [Icon, bg] = s.deleted ? [FileText, 'bg-bad'] : STATUS_ICON[s.status]
   return (
     <button role="row" aria-selected={active} onClick={onPick}
-      className={clsx('press-soft row-sep flex min-h-[52px] w-full items-center gap-3 px-4 py-2.5 text-left [--inset:60px] sm:px-6 sm:[--inset:68px] lg:min-h-14 lg:px-8 lg:[--inset:76px]', active ? 'bg-accent-soft' : 'hover:bg-fill')}>
+      className={clsx('press-soft row-sep flex min-h-[52px] w-full items-center gap-3 px-4 py-2.5 text-left [--inset:58px] ', active ? 'bg-accent-soft' : 'hover:bg-fill')}>
       <span className={clsx('grid size-[30px] shrink-0 place-items-center rounded-tile text-white', bg)} aria-hidden>{s.source === 'card' ? <Sparkles className="size-4" /> : <Icon className="size-4" />}</span>
-      <span className="min-w-0 flex-1"><b className="block truncate text-headline lg:text-subhead">{skillTitle(s.name)}</b><span className="block truncate text-footnote text-ink-2">{s.description}</span></span>
+      <span className="min-w-0 flex-1"><b className="block truncate text-headline">{skillTitle(s.name)}</b><span className="block truncate text-footnote text-ink-2">{s.description}</span></span>
       <span className="hidden w-44 shrink-0 text-footnote text-ink-2 md:block xl:hidden min-[87.5rem]:block">{s.trigger}</span>
       <span className="shrink-0 md:w-36"><Badge tone={tone}>{text}</Badge></span>
       <span className="hidden w-20 shrink-0 text-footnote tabular-nums sm:block">{s.runs.toLocaleString('vi-VN')}</span>
@@ -103,14 +103,14 @@ export function Skills() {
     <Page fill title="Kỹ năng" subtitle="Mỗi kỹ năng là một cách AI xử lý một tình huống. Kỹ năng mới phải chạy thử trước khi bật."
       actions={<Link to="/skills/new" className={buttonCls()}><Plus aria-hidden />Tạo kỹ năng</Link>}>
       <Tabs value={tab} onChange={setTab} tabs={[{ id: 'all', label: 'Tất cả', count: c?.all }, { id: 'live', label: 'Đang bật', count: c?.live }, { id: 'shadow', label: 'Đang chạy thử', count: c?.shadow }, { id: 'draft', label: 'Bản nháp', count: c?.draft }, { id: 'retired', label: 'Đã tắt', count: c?.retired }, { id: 'deleted', label: 'Đã xoá', count: c?.deleted }]} />
-      <div className="-mx-4 flex min-h-0 sm:-mx-6 lg:-mx-8 xl:flex-1 xl:-mb-6">
-        <div className="min-w-0 flex-1 xl:overflow-y-auto">
-          <div role="row" className="hidden gap-3 border-b-[0.5px] border-line py-2 pr-8 pl-[76px] text-footnote text-ink-2 md:flex">
+      <div className="flex min-h-0 gap-4 xl:flex-1">
+        <div className="card min-w-0 flex-1 self-start overflow-hidden xl:max-h-full xl:overflow-y-auto">
+          <div role="row" className="hidden gap-3 border-b-[0.5px] border-line py-2 pr-12 pl-[62px] text-footnote text-ink-2 md:flex">
             <span className="min-w-0 flex-1">Kỹ năng</span><span className="hidden w-44 shrink-0 md:block xl:hidden min-[87.5rem]:block">Kích hoạt</span><span className="w-36 shrink-0">Trạng thái</span><span className="w-20 shrink-0">Lượt chạy</span><span className="w-[18px] shrink-0" aria-hidden /></div>
           {q.isPending ? <Loading /> : q.isError ? <ErrorBox onRetry={() => q.refetch()} /> : items.length === 0 ? <Empty>Không có kỹ năng nào ở mục này.</Empty>
             : items.map((s) => <Row key={s.id} s={s} active={s.id === picked} onPick={() => setPicked(s.id)} />)}
         </div>
-        <SidePanel label="Chi tiết kỹ năng" open={!!picked} onClose={() => setPicked(undefined)} className="xl:w-90 xl:shrink-0 xl:overflow-y-auto xl:border-l-[0.5px] xl:border-line">
+        <SidePanel label="Chi tiết kỹ năng" open={!!picked} onClose={() => setPicked(undefined)} className="xl:w-90 xl:shrink-0 xl:self-start xl:overflow-y-auto xl:rounded-card">
           <div className="p-5 max-xl:pt-0">{picked ? <Detail key={picked} id={picked} owner={!!owner} /> : <Empty>Chọn một kỹ năng để xem chi tiết.</Empty>}</div>
         </SidePanel>
       </div>

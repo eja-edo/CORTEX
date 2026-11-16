@@ -90,7 +90,7 @@ export function Data() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Tổng quan">
           {([[String(stats.active), 'Mục đang dùng', 'text-ink'], [String(stats.soon), 'Sắp hết hạn trong 14 ngày', stats.soon ? 'text-warn' : 'text-ink'],
             [String(stats.expired), 'Đã quá hạn', stats.expired ? 'text-bad' : 'text-ink'], [stats.last_import_at ? dayMonth(stats.last_import_at) : 'Chưa có', 'Lần nhập gần nhất qua màn này', 'text-ink']] as const).map(([v, l, tone]) => (
-            <div key={l} className="flex flex-col gap-0.5 rounded-[18px] bg-surface-2 px-[18px] py-3.5"><b className={clsx('tabular-nums', /^[0-9]/.test(v) ? 'text-title2' : 'text-headline leading-[28px] text-ink-2', tone !== 'text-ink' && tone)}>{v}</b><span className="text-caption text-ink-2">{l}</span></div>))}
+            <div key={l} className="flex flex-col gap-0.5 card px-[18px] py-3.5"><b className={clsx('tabular-nums', /^[0-9]/.test(v) ? 'text-title2' : 'text-headline leading-[28px] text-ink-2', tone !== 'text-ink' && tone)}>{v}</b><span className="text-caption text-ink-2">{l}</span></div>))}
         </div>
       )}
       {items.length === 0 ? (
