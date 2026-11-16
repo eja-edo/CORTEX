@@ -193,7 +193,7 @@ export function PageHeader({ title, subtitle, action, back }: { title: ReactNode
 export function Page({ title, subtitle, actions, back, grouped, fill, narrow, children, className }:
   { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; back?: ReactNode; grouped?: boolean; fill?: boolean; narrow?: boolean; children: ReactNode; className?: string }) {
   return (
-    <div className={clsx('flex h-full flex-col bg-app', fill ? 'overflow-y-auto xl:overflow-hidden' : 'overflow-y-auto')} data-grouped={grouped || undefined}>
+    <div className={clsx('flex h-full flex-col', fill ? 'overflow-y-auto xl:overflow-hidden' : 'overflow-y-auto')} data-grouped={grouped || undefined}>
       <div className={clsx('flex w-full min-h-0 flex-1 flex-col gap-6 px-4 pt-5 pb-10 sm:px-6 lg:px-8 lg:pt-7 [&>*]:shrink-0', narrow && 'mx-auto max-w-3xl', fill && 'xl:pb-6', className)}>
         <PageHeader title={title} subtitle={subtitle} action={actions} back={back} />
         {children}
