@@ -491,7 +491,7 @@ export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
             <div key={it.label}>
               {it.divider && <div className="-mx-1.5 my-1.5 h-2 bg-fill" />}
               <button type="button" role="menuitem" onClick={() => { setOpen(false); it.onClick() }}
-                className={clsx('flex h-field w-full items-center gap-3 rounded-[10px] px-3.5 text-left text-body hover:bg-fill', it.danger ? 'text-bad' : 'text-ink')}>
+                className={clsx('flex h-field w-full items-center gap-3 rounded-[8px] px-3.5 text-left text-body hover:bg-fill', it.danger ? 'text-bad' : 'text-ink')}>
                 <span className="min-w-0 flex-1 truncate">{it.label}</span>{it.icon && <span className="shrink-0 [&>svg]:size-5">{it.icon}</span>}</button>
             </div>))}
         </div>, document.body)}
@@ -532,11 +532,11 @@ export function MultiSelect({ options, value, onChange, addLabel = 'Thêm', sear
       {open && (
         <div role="group" aria-label={`Chọn ${noun}`} className="enter-pop absolute top-full left-0 z-30 mt-2 w-full max-w-sm origin-top-left rounded-menu glass-strong p-1.5">
           <input autoFocus type="search" aria-label={`Tìm ${noun}`} value={q} onChange={(e) => setQ(e.target.value)} placeholder={searchLabel}
-            className={clsx(fieldBase, 'h-btn rounded-[10px] px-3 text-subhead')} />
+            className={clsx(fieldBase, 'h-btn rounded-[8px] px-3 text-subhead')} />
           <div className="mt-1 max-h-60 overflow-y-auto">
             {shown.length === 0 ? <p className="p-3 text-center text-footnote text-ink-2">{options.length === 0 ? `Chưa có ${noun} nào để chọn.` : 'Không có kết quả.'}</p>
               : shown.map((o) => (
-                <label key={o.id} className="flex min-h-field cursor-pointer items-center gap-3 rounded-[10px] px-3 text-body hover:bg-fill">
+                <label key={o.id} className="flex min-h-field cursor-pointer items-center gap-3 rounded-[8px] px-3 text-body hover:bg-fill">
                   <input type="checkbox" checked={value.includes(o.id)} onChange={() => toggle(o.id)} className="size-5 accent-(--color-accent)" />
                   <span className="min-w-0 flex-1 truncate">{o.label}</span>{o.note && <span className="text-footnote text-ink-2">{o.note}</span>}
                 </label>))}

@@ -38,12 +38,12 @@
   --color-seg-pill: #ffffff;                /* the chosen segment */
 
   /* ---- Radius ---- controls are capsules (rounded-full). Containers: */
-  --radius-field: 12px;   /* text field, select, text area (a capsule only for search) */
-  --radius-tile: 8px;     /* icon square, tile inside a card (26 − 16 ≈ concentric) */
-  --radius-menu: 16px;    /* menu, popover, picker list (rows inside: 10 = 16 − 6) */
-  --radius-card: 18px;    /* grouped list, content card, table (desktop scale: 26 read as overdone on wide cards) */
-  --radius-pane: 22px;    /* floating sidebar / side panel / inbox columns */
-  --radius-sheet: 26px;   /* dialog, alert, sheet */
+  --radius-field: 10px;   /* text field, select, text area (a capsule only for search) */
+  --radius-tile: 6px;     /* icon square, tile inside a card (26 − 16 ≈ concentric) */
+  --radius-menu: 14px;    /* menu, popover, picker list (rows inside: 8 = 14 − 6) */
+  --radius-card: 12px;    /* grouped list, content card, table — iOS Settings measures ≈10pt (user's screenshot, 2026-11-16) */
+  --radius-pane: 16px;    /* floating sidebar / side panel / inbox columns */
+  --radius-sheet: 20px;   /* dialog, alert, sheet */
 
   /* ---- Type: Apple Dynamic Type (Large). size / leading / weight; tracking from Inter's dynamic metrics (≈ SF Pro's table). ---- */
   --text-large-title: 34px; --text-large-title--line-height: 41px; --text-large-title--letter-spacing: -0.0218em; --text-large-title--font-weight: 700;
@@ -169,15 +169,15 @@
    Step every style down about two sizes, as iPadOS does with a pointer and macOS does throughout; touch keeps iOS sizes. */
 @media (min-width: 1024px) and (not (pointer: coarse)) {
   :root {
-    --text-large-title: 28px; --text-large-title--line-height: 34px;
-    --text-title: 24px;  --text-title--line-height: 30px;
-    --text-title-sm: 24px; --text-title-sm--line-height: 30px;
-    --text-title2: 20px; --text-title2--line-height: 25px;
-    --text-title3: 17px; --text-title3--line-height: 22px;
-    --text-headline: 15px; --text-headline--line-height: 20px;
-    --text-body: 15px;   --text-body--line-height: 20px;
-    --text-callout: 14px; --text-callout--line-height: 19px;
-    --text-subhead: 13px; --text-subhead--line-height: 18px;
+    --text-large-title: 26px; --text-large-title--line-height: 32px;
+    --text-title: 22px;  --text-title--line-height: 28px;
+    --text-title-sm: 22px; --text-title-sm--line-height: 28px;
+    --text-title2: 19px; --text-title2--line-height: 24px;
+    --text-title3: 16px; --text-title3--line-height: 21px;
+    --text-headline: 14px; --text-headline--line-height: 19px;
+    --text-body: 14px;   --text-body--line-height: 19px;
+    --text-callout: 13px; --text-callout--line-height: 18px;
+    --text-subhead: 13px; --text-subhead--line-height: 17px;
     --text-footnote: 12px; --text-footnote--line-height: 16px;
     --text-caption: 11px; --text-caption--line-height: 14px;
     --text-caption2: 10px; --text-caption2--line-height: 12px;
@@ -318,7 +318,7 @@ body { margin: 0; background: var(--app-wash); background-color: var(--color-app
 
 /* Google's file dialog (the Picker) is laid over the page by Google's script; its frame can match the app. */
 .picker-dialog-bg { background: #000 !important; opacity: 0.3 !important; }
-.picker-dialog { border: 0 !important; border-radius: 26px !important; overflow: hidden !important; box-shadow: 0 20px 56px rgba(0, 0, 0, 0.25) !important; }
+.picker-dialog { border: 0 !important; border-radius: 20px !important; overflow: hidden !important; box-shadow: 0 20px 56px rgba(0, 0, 0, 0.25) !important; }
 
 /* Every <select>: the list that drops down is a glass menu (radius 22, rows 16, Body 17). */
 @supports (appearance: base-select) {
@@ -338,7 +338,7 @@ body { margin: 0; background: var(--app-wash); background-color: var(--color-app
     opacity: 1; scale: 1;
   }
   @starting-style { select:open::picker(select) { opacity: 0; scale: 0.92; } }
-  select option { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 10px; font-size: 17px; line-height: 22px; font-weight: 400; cursor: pointer; }
+  select option { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 8px; font-size: 17px; line-height: 22px; font-weight: 400; cursor: pointer; }
   select option:hover, select option:focus-visible { background: var(--color-fill); outline: none; }
   select option:checked { font-weight: 600; }
   select option:disabled { color: var(--color-ink-3); cursor: default; background: transparent; }
