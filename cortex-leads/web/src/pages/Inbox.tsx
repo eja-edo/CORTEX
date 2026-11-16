@@ -25,7 +25,7 @@ function ConversationList({ filter, setFilter, activeId, onOpen }: { filter: Con
   const q = useConversations(filter)
   const c = q.data?.counts
   return (
-    <section aria-label="Danh sách hội thoại" className={clsx('flex w-full shrink-0 flex-col border-line bg-surface md:w-80 md:border-r-[0.5px] xl:w-90', activeId && 'max-md:hidden')}>
+    <section aria-label="Danh sách hội thoại" className={clsx('flex w-full shrink-0 flex-col bg-surface md:w-[340px] md:overflow-hidden md:rounded-pane xl:w-90', activeId && 'max-md:hidden')}>
       <div className="flex flex-col gap-3 px-4 pt-5 pb-2">
         <div className="flex items-center justify-between"><h1 className="text-large-title max-sm:text-title">Hộp thư</h1><Search className="size-[18px] text-ink-2" aria-hidden /></div>
         <Tabs tight full value={filter} onChange={setFilter} tabs={[
@@ -120,7 +120,7 @@ function Center({ conv, onProfile }: { conv: Conversation; onProfile: () => void
   const last = [...conv.messages].reverse().find((m) => m.role === 'customer')
   const waiting = conv.messages.at(-1)?.role === 'customer'
   return (
-    <section aria-label="Hội thoại" className="flex min-w-0 flex-1 flex-col bg-surface">
+    <section aria-label="Hội thoại" className="flex min-w-0 flex-1 flex-col bg-surface md:overflow-hidden md:rounded-pane">
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 sm:px-6">
         {/* iOS 26 Messages: no bar across the top — the person sits in a small glass capsule in the middle, round glass buttons at the sides */}
         <header className="sticky top-0 z-10 -mx-3 mb-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2 bg-linear-to-b from-surface from-55% to-transparent px-3 pt-3 pb-4 sm:-mx-6 sm:px-6">
@@ -168,7 +168,7 @@ function Profile({ conv, open, onClose }: { conv: Conversation; open: boolean; o
   const err = book.error ?? cancel.error ?? outcome.error ?? fact.error
   const { data: me } = useSession()
   return (
-    <SidePanel label="Hồ sơ khách" open={open} onClose={onClose} className="!bg-app xl:w-80 xl:shrink-0 xl:overflow-y-auto xl:border-l-[0.5px] xl:border-line">
+    <SidePanel label="Hồ sơ khách" open={open} onClose={onClose} className="!bg-app xl:w-80 xl:shrink-0 xl:overflow-y-auto xl:rounded-pane">
       <div className="flex flex-col gap-6 p-4 max-xl:pt-0">
       <div className="flex flex-col items-center gap-2 pt-2 text-center"><Avatar name={conv.name} size={72} /><b className="text-title3">{conv.name}</b></div>
       <div className="flex flex-col gap-2"><Label>Khách</Label>
@@ -229,7 +229,7 @@ function Welcome({ counts, name, paused, settings }: { counts?: Record<ConvFilte
     </div>
   )
   return (
-    <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-6 overflow-y-auto p-8 max-md:hidden">
+    <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-6 overflow-y-auto rounded-pane bg-surface p-8 max-md:hidden">
       <div className="text-center"><h2 className="text-title">Chào {name}</h2>
         <p className="mt-1 max-w-md text-subhead text-ink-2">{counts && counts.need_human + counts.waiting + counts.silent === 0
           ? 'Hiện không có khách nào đang chờ. Khi có khách nhắn hoặc AI cần bạn quyết, hội thoại sẽ hiện ở bên trái.'
@@ -259,7 +259,8 @@ export function Inbox() {
   }, [list.data, nav])
   const changeTab = (f: ConvFilter) => { pick.current = true; setFilter(f) }
   return (
-    <div className="flex h-full">
+    // iPadOS 26: each column is its own rounded pane floating on the wallpaper, 8 apart, like the sidebar beside them
+    <div className="flex h-full md:gap-2 md:p-2 lg:pl-0">
       <ConversationList filter={filter} setFilter={changeTab} activeId={id} onOpen={(i) => nav(`/inbox/${i}`)} />
       {id ? <Detail key={id} id={id} /> : (
         <Welcome counts={list.data?.counts} name={me?.name.split(' ').slice(-1)[0] ?? 'bạn'} paused={me?.ai === 'paused'} settings={can(me, Perm.SETTINGS_MANAGE)} />)}
