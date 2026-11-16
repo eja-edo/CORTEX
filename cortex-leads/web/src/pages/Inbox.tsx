@@ -125,7 +125,7 @@ function Center({ conv, onProfile }: { conv: Conversation; onProfile: () => void
         {/* iOS 26 Messages: no bar across the top — the person sits in a small glass capsule in the middle, round glass buttons at the sides */}
         <header className="sticky top-0 z-10 -mx-3 mb-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2 bg-linear-to-b from-surface from-55% to-transparent px-3 pt-3 pb-4 sm:-mx-6 sm:px-6">
           <span className="flex">{<Link to="/inbox" aria-label="Về danh sách hội thoại" className={clsx(buttonCls('glass', 'bar'), 'md:hidden')}><ChevronLeft strokeWidth={2.5} aria-hidden /></Link>}</span>
-          <div className="glass flex h-11 min-w-0 items-center gap-2 rounded-full pr-4 pl-1.5">
+          <div className="glass flex h-field min-w-0 items-center gap-2 rounded-full pr-4 pl-1.5">
             <Avatar name={conv.name} size={32} />
             <h2 className="truncate text-headline">{conv.name}</h2>
             {waiting && last && <Badge tone="warn" className="max-sm:hidden">Chờ {ago(last.at)}</Badge>}

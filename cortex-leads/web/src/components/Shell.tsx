@@ -44,7 +44,7 @@ function menuOf(me: Me): Section[] {
 function Item({ leaf, nested }: { leaf: Leaf; nested?: boolean }) {
   const Icon = leaf.icon
   // iPadOS 26 sidebar (Files, Mail): rows 44, Body 17, monochrome icons; the chosen row is a pill of Liquid Glass (specimen .glass: clear, lit rim, soft shadow) with its label and icon in the accent.
-  const row = 'flex h-11 items-center gap-3 rounded-full px-3 text-body'
+  const row = 'flex h-field items-center gap-3 rounded-full px-3 text-body'
   const glyph = <Icon className="size-5 shrink-0" aria-hidden />
   if (!leaf.to) return <span aria-disabled title="Sắp có" className={clsx(row, 'cursor-not-allowed text-ink-3')}>{glyph}{leaf.label}</span>
   return (
@@ -74,7 +74,7 @@ function MenuGroup({ g }: { g: Group }) {
   return (
     <div className="flex flex-col gap-0.5">
       <button type="button" aria-expanded={!folded} aria-controls={`menu-${g.id}`} onClick={toggle}
-        className="press flex h-11 w-full items-center gap-3 rounded-full px-3 text-left text-body text-ink hover:bg-fill">
+        className="press flex h-field w-full items-center gap-3 rounded-full px-3 text-left text-body text-ink hover:bg-fill">
         <Icon className="size-5 shrink-0" aria-hidden /><span className="min-w-0 flex-1 truncate">{g.label}</span><ChevronRight className={clsx('size-4 shrink-0 text-ink-3 transition-[rotate] duration-(--dur-snappy) ease-snappy', !folded && 'rotate-90')} strokeWidth={2.5} aria-hidden />
       </button>
       {!folded && <div id={`menu-${g.id}`} className="flex flex-col gap-0.5 pl-4">{g.items.map((i) => <Item key={i.label} leaf={i} nested />)}</div>}
@@ -103,7 +103,7 @@ export function Shell({ me }: { me: Me }) {
   return (
     <div className="flex h-full overflow-hidden">
       {menu && <div aria-hidden className="fixed inset-0 z-30 animate-scrim-in bg-scrim backdrop-blur-[2px] lg:hidden" onClick={shut} />}
-      <aside id="main-menu" className={clsx('flex min-h-0 flex-col gap-3 overflow-hidden p-3 transition-[translate,visibility] duration-(--dur-smooth) ease-smooth max-lg:fixed max-lg:inset-y-2 max-lg:left-2 max-lg:z-40 max-lg:w-[min(18rem,85vw)] max-lg:rounded-pane max-lg:glass-strong motion-reduce:transition-none lg:m-2 lg:w-[304px] lg:shrink-0 lg:rounded-pane lg:glass-strong', !menu && 'max-lg:invisible max-lg:-translate-x-[115%]')}>
+      <aside id="main-menu" className={clsx('flex min-h-0 flex-col gap-3 overflow-hidden p-3 transition-[translate,visibility] duration-(--dur-smooth) ease-smooth max-lg:fixed max-lg:inset-y-2 max-lg:left-2 max-lg:z-40 max-lg:w-[min(18rem,85vw)] max-lg:rounded-pane max-lg:glass-strong motion-reduce:transition-none lg:m-2 lg:w-[272px] lg:shrink-0 lg:rounded-pane lg:glass-strong', !menu && 'max-lg:invisible max-lg:-translate-x-[115%]')}>
         <nav aria-label="Điều hướng chính" className="-mx-3 flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-4 [scrollbar-width:none] [mask-image:linear-gradient(to_bottom,black_calc(100%-20px),transparent)]">
           <div className="flex items-center gap-2.5 px-2 pb-3">
             <div className="min-w-0 flex-1"><div className="text-title3">Cortex</div><div className="truncate text-footnote text-ink-2">{me.tenant}</div></div>

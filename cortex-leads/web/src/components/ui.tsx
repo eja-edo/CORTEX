@@ -56,12 +56,12 @@ const VARIANTS: Record<Variant, string> = {
 /* Three control sizes; every other number follows the height. A finger gets a 44pt target through a transparent margin (pointer: coarse). */
 const SIZES: Record<Size, string> = {
   // padding ≈ ½ the height and a minimum width ≈ 2× the height, so a short word still makes a capsule, not a pill-shaped dot
-  sm: 'h-7 min-w-14 gap-1 px-3 text-footnote [&_svg]:size-[15px] pointer-coarse:before:-inset-y-2',         // 28 · 13/600 · icon 15
-  md: 'h-[34px] min-w-[72px] gap-1.5 px-4 text-subhead [&_svg]:size-[17px] pointer-coarse:before:-inset-y-1.5', // 34 · 15/600 · icon 17
+  sm: 'h-btn-sm min-w-14 gap-1 px-3 text-footnote [&_svg]:size-[15px] pointer-coarse:before:-inset-y-2',         // 28 · 13/600 · icon 15
+  md: 'h-btn min-w-[72px] gap-1.5 px-4 text-subhead [&_svg]:size-[17px] pointer-coarse:before:-inset-y-1.5', // 34 · 15/600 · icon 17
   lg: 'h-[50px] min-w-[120px] gap-2 px-6 text-headline [&_svg]:size-5',                                       // 50 · 17/600 · icon 20
-  field: 'h-11 min-w-[88px] gap-1.5 px-5 text-subhead [&_svg]:size-[17px]',                                   // 44 · 15/600: beside a 44 field, and any stretched button
-  icon: 'size-[34px] text-subhead [&_svg]:size-[17px] pointer-coarse:before:-inset-1.5',              // round, icon only: give it an aria-label
-  bar: 'size-11 text-headline [&_svg]:size-5',                                                         // 44, round: a button on a glass bar
+  field: 'h-field min-w-[88px] gap-1.5 px-5 text-subhead [&_svg]:size-[17px]',                                   // 44 · 15/600: beside a 44 field, and any stretched button
+  icon: 'size-btn text-subhead [&_svg]:size-[17px] pointer-coarse:before:-inset-1.5',              // round, icon only: give it an aria-label
+  bar: 'size-field text-headline [&_svg]:size-5',                                                         // 44, round: a button on a glass bar
 }
 
 /** The classes of a button, for something that is not a <button> but must look exactly like one (a <Link>, an <a download>).
@@ -167,7 +167,7 @@ export function ListRow({ icon, title, subtitle, trailing, onClick, chevron, ins
 /** A glass toolbar group (iOS 26): one capsule, 44 high, holding `size="bar"` or small ghost buttons.
  *  `<Toolbar label="Thao tác"><Button size="bar" variant="ghost" aria-label="Chia sẻ"><Share /></Button></Toolbar>` */
 export const Toolbar = ({ children, className, label }: { children: ReactNode; className?: string; label?: string }) =>
-  <div role="group" aria-label={label} className={clsx('glass inline-flex h-11 max-w-full items-center rounded-full px-1', className)}>{children}</div>
+  <div role="group" aria-label={label} className={clsx('glass inline-flex h-field max-w-full items-center rounded-full px-1', className)}>{children}</div>
 
 /** The title row of a page (iPadOS 26): a Large Title (34) on the left with a Subhead line under it; the page's actions on the right as a row
  *  of gray buttons (the default `secondary`; at most one `primary`). Glass is only for things that float over content or imagery
@@ -218,9 +218,9 @@ const fieldBase = 'w-full bg-fill px-4 text-body font-normal text-ink outline-no
   'transition-[background-color,box-shadow] duration-(--dur-hover) hover:bg-fill-2 ' +
   'focus:bg-surface focus:shadow-[0_0_0_2px_var(--color-accent)] ' +
   'aria-invalid:shadow-[0_0_0_2px_var(--color-bad)] disabled:opacity-50'
-export const fieldCls = `${fieldBase} h-11 rounded-field`
+export const fieldCls = `${fieldBase} h-field rounded-field`
 /** A compact select (28, Footnote) for a row of small controls — page size beside 28-high pager buttons. */
-export const fieldSmCls = 'h-7 w-auto rounded-tile bg-fill pr-7 pl-3 text-footnote text-ink outline-none hover:bg-fill-2 focus:shadow-[0_0_0_2px_var(--color-accent)]'
+export const fieldSmCls = 'h-btn-sm w-auto rounded-tile bg-fill pr-7 pl-3 text-footnote text-ink outline-none hover:bg-fill-2 focus:shadow-[0_0_0_2px_var(--color-accent)]'
 /** For a <textarea>: the same fill and type, radius 22 (half a field's height), room for several lines. */
 export const textareaCls = `${fieldBase} min-h-24 rounded-field py-2.5`
 
@@ -240,7 +240,7 @@ export function SearchField({ value, onChange, label = 'Tìm kiếm', placeholde
     <div className={clsx('relative', className)}>
       <Search className="pointer-events-none absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-ink-2" strokeWidth={2.25} aria-hidden />
       <input type="search" aria-label={label} value={value} placeholder={placeholder ?? label} onChange={(e) => onChange(e.target.value)}
-        className={clsx(fieldBase, 'h-11 rounded-full pr-10 pl-10 [&::-webkit-search-cancel-button]:hidden')} />
+        className={clsx(fieldBase, 'h-field rounded-full pr-10 pl-10 [&::-webkit-search-cancel-button]:hidden')} />
       {value && <button type="button" aria-label="Xoá tìm kiếm" onClick={() => onChange('')} className="press absolute top-1/2 right-3 grid size-5 -translate-y-1/2 place-items-center rounded-full bg-ink-3 text-surface"><X className="size-3" strokeWidth={3} aria-hidden /></button>}
     </div>
   )
@@ -301,12 +301,12 @@ export function Tabs<T extends string>({ tabs, value, onChange, tight, full, siz
       { duration: 600, easing: getComputedStyle(el).getPropertyValue('--ease-bouncy') || 'ease-out' })
   }, [pill])
   return (
-    <div ref={row} role="tablist" className={clsx('group/seg relative grid max-w-full min-w-0 auto-cols-[minmax(max-content,1fr)] grid-flow-col overflow-x-auto rounded-full bg-fill p-0.5 [scrollbar-width:none]', size === 'field' ? 'h-11' : 'h-9', full ? 'w-full' : 'w-fit')}>
+    <div ref={row} role="tablist" className={clsx('group/seg relative grid max-w-full min-w-0 auto-cols-[minmax(max-content,1fr)] grid-flow-col overflow-x-auto rounded-full bg-fill p-0.5 [scrollbar-width:none]', size === 'field' ? 'h-field' : 'h-seg', full ? 'w-full' : 'w-fit')}>
       {pill && <span ref={pillEl} aria-hidden style={{ translate: `${pill.x}px 0`, width: pill.w }}
         className="absolute top-0.5 bottom-0.5 left-0 rounded-full bg-seg-pill shadow-[0_3px_8px_rgb(0_0_0/0.12),0_3px_1px_rgb(0_0_0/0.04)] transition-[scale] duration-(--dur-snappy) ease-snappy group-active/seg:scale-x-[1.04] group-active/seg:scale-y-[1.1]" />}
       {tabs.map((t) => (
         <button key={t.id} role="tab" aria-selected={t.id === value} onClick={() => onChange(t.id)}
-          className={clsx('relative z-[1] flex items-center justify-center rounded-full font-semibold whitespace-nowrap text-ink', size === 'field' ? 'h-10 text-subhead' : 'h-8 text-footnote', tight ? 'gap-1 px-2' : 'gap-1.5 px-3.5',
+          className={clsx('relative z-[1] flex items-center justify-center rounded-full font-semibold whitespace-nowrap text-ink', size === 'field' ? 'h-[calc(var(--spacing-field)-4px)] text-subhead' : 'h-[calc(var(--spacing-seg)-4px)] text-footnote', tight ? 'gap-1 px-2' : 'gap-1.5 px-3.5',
             !pill && t.id === value && 'bg-seg-pill shadow-[0_3px_8px_rgb(0_0_0/0.12)]')}>
           {t.label}{!!t.count && <span className="font-normal text-ink-2 tabular-nums">{t.count}</span>}
         </button>
@@ -344,7 +344,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, r
       { duration: 600, easing: getComputedStyle(el).getPropertyValue('--ease-bouncy') || 'ease-out' })
   }, [pill])
   return (
-    <div ref={row} role={radio ? 'radiogroup' : 'group'} aria-label={label} className={clsx('group/seg relative grid max-w-full min-w-0 auto-cols-[minmax(max-content,1fr)] grid-flow-col overflow-x-auto rounded-full bg-fill p-0.5 [scrollbar-width:none]', size === 'field' ? 'h-11' : 'h-9', full ? 'w-full' : 'w-fit')}>
+    <div ref={row} role={radio ? 'radiogroup' : 'group'} aria-label={label} className={clsx('group/seg relative grid max-w-full min-w-0 auto-cols-[minmax(max-content,1fr)] grid-flow-col overflow-x-auto rounded-full bg-fill p-0.5 [scrollbar-width:none]', size === 'field' ? 'h-field' : 'h-seg', full ? 'w-full' : 'w-fit')}>
       {pill && <span ref={pillEl} aria-hidden style={{ translate: `${pill.x}px 0`, width: pill.w }}
         className="absolute top-0.5 bottom-0.5 left-0 rounded-full bg-seg-pill shadow-[0_3px_8px_rgb(0_0_0/0.12),0_3px_1px_rgb(0_0_0/0.04)] transition-[scale] duration-(--dur-snappy) ease-snappy group-active/seg:scale-x-[1.04] group-active/seg:scale-y-[1.1]" />}
       {options.map((o) => {
@@ -352,7 +352,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, r
         return (
           <button key={o.id} type="button" disabled={disabled} title={o.title} data-on={on} onClick={() => onChange(o.id)}
             {...(radio ? { role: 'radio', 'aria-checked': on } : { 'aria-pressed': on })}
-            className={clsx('relative z-[1] flex items-center justify-center gap-1.5 rounded-full px-3.5 font-semibold whitespace-nowrap text-ink disabled:opacity-35', size === 'field' ? 'h-10 text-subhead' : 'h-8 text-footnote',
+            className={clsx('relative z-[1] flex items-center justify-center gap-1.5 rounded-full px-3.5 font-semibold whitespace-nowrap text-ink disabled:opacity-35', size === 'field' ? 'h-[calc(var(--spacing-field)-4px)] text-subhead' : 'h-[calc(var(--spacing-seg)-4px)] text-footnote',
               !pill && on && 'bg-seg-pill shadow-[0_3px_8px_rgb(0_0_0/0.12)]')}>{o.label}</button>)
       })}
     </div>
@@ -364,13 +364,13 @@ export function Segmented<T extends string>({ options, value, onChange, label, r
  *  `cols` fixes how many per row on a phone (default: all in one row, or 2 per row with `wrap`). On wider screens the cells stay in one row.
  *  `<EqualRow>{OUTCOMES.map(o => <Button size="sm" key={o}>{o}</Button>)}</EqualRow>` */
 export function EqualRow({ children, wrap, className }: { children: ReactNode; wrap?: boolean; className?: string }) {
-  return <div className={clsx('grid gap-2 [&>*]:w-full [&>*]:min-w-0 [&>button]:h-11 [&>a]:h-11', wrap ? 'grid-cols-2 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none' : 'auto-cols-fr grid-flow-col', className)}>{children}</div>
+  return <div className={clsx('grid gap-2 [&>*]:w-full [&>*]:min-w-0 [&>button]:h-field [&>a]:h-field', wrap ? 'grid-cols-2 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none' : 'auto-cols-fr grid-flow-col', className)}>{children}</div>
 }
 
 /** The buttons at the foot of a dialog, as an iOS alert has them: side by side and equally wide (cancel first, the action last);
  *  stacked full-width on a phone with the action at the bottom, near the thumb. One size for all (md). */
 export const DialogActions = ({ children, className }: { children: ReactNode; className?: string }) =>
-  <div className={clsx('grid auto-cols-fr grid-flow-col gap-2 pt-1 max-sm:grid-flow-row max-sm:auto-rows-auto [&>*]:w-full [&>button]:h-11 [&>a]:h-11', className)}>{children}</div>
+  <div className={clsx('grid auto-cols-fr grid-flow-col gap-2 pt-1 max-sm:grid-flow-row max-sm:auto-rows-auto [&>*]:w-full [&>button]:h-field [&>a]:h-field', className)}>{children}</div>
 
 export function Meter({ label, value, total, tone = 'accent' }: { label: string; value: number; total: number | null; tone?: 'accent' | 'ai' }) {
   const pct = total ? Math.min(100, Math.round((value / total) * 100)) : 0
@@ -483,7 +483,7 @@ export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
   return (
     <div ref={box} className="relative">
       <button type="button" aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={toggle}
-        className={clsx("press relative grid size-[34px] place-items-center rounded-full text-ink-2 before:absolute before:inset-0 before:content-[''] hover:bg-fill pointer-coarse:before:-inset-1.5", open && 'bg-fill')}><Ellipsis className="size-5" aria-hidden /></button>
+        className={clsx("press relative grid size-btn place-items-center rounded-full text-ink-2 before:absolute before:inset-0 before:content-[''] hover:bg-fill pointer-coarse:before:-inset-1.5", open && 'bg-fill')}><Ellipsis className="size-5" aria-hidden /></button>
       {open && createPortal(
         <div ref={list} role="menu" aria-label={label} style={at ? { top: at.top, bottom: at.bottom, right: at.right } : undefined}
           className="fixed z-[70] w-[250px] rounded-menu glass-strong p-1.5">
@@ -491,7 +491,7 @@ export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
             <div key={it.label}>
               {it.divider && <div className="-mx-1.5 my-1.5 h-2 bg-fill" />}
               <button type="button" role="menuitem" onClick={() => { setOpen(false); it.onClick() }}
-                className={clsx('flex h-11 w-full items-center gap-3 rounded-[10px] px-3.5 text-left text-body hover:bg-fill', it.danger ? 'text-bad' : 'text-ink')}>
+                className={clsx('flex h-field w-full items-center gap-3 rounded-[10px] px-3.5 text-left text-body hover:bg-fill', it.danger ? 'text-bad' : 'text-ink')}>
                 <span className="min-w-0 flex-1 truncate">{it.label}</span>{it.icon && <span className="shrink-0 [&>svg]:size-5">{it.icon}</span>}</button>
             </div>))}
         </div>, document.body)}
@@ -523,7 +523,7 @@ export function MultiSelect({ options, value, onChange, addLabel = 'Thêm', sear
     <div ref={box} className="relative flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
         {chosen.map((o) => (
-          <span key={o.id} className="inline-flex h-7 items-center gap-1 rounded-full bg-accent-soft pr-1 pl-3 text-footnote font-semibold text-accent">
+          <span key={o.id} className="inline-flex h-btn-sm items-center gap-1 rounded-full bg-accent-soft pr-1 pl-3 text-footnote font-semibold text-accent">
             {o.label}{o.note && <span className="font-normal text-ink-2">({o.note})</span>}
             <button type="button" aria-label={`Bỏ ${o.label}`} onClick={() => toggle(o.id)} className="press grid size-5 place-items-center rounded-full hover:bg-accent/15"><X className="size-3" strokeWidth={3} aria-hidden /></button>
           </span>))}
@@ -532,11 +532,11 @@ export function MultiSelect({ options, value, onChange, addLabel = 'Thêm', sear
       {open && (
         <div role="group" aria-label={`Chọn ${noun}`} className="enter-pop absolute top-full left-0 z-30 mt-2 w-full max-w-sm origin-top-left rounded-menu glass-strong p-1.5">
           <input autoFocus type="search" aria-label={`Tìm ${noun}`} value={q} onChange={(e) => setQ(e.target.value)} placeholder={searchLabel}
-            className={clsx(fieldBase, 'h-9 rounded-[10px] px-3 text-subhead')} />
+            className={clsx(fieldBase, 'h-btn rounded-[10px] px-3 text-subhead')} />
           <div className="mt-1 max-h-60 overflow-y-auto">
             {shown.length === 0 ? <p className="p-3 text-center text-footnote text-ink-2">{options.length === 0 ? `Chưa có ${noun} nào để chọn.` : 'Không có kết quả.'}</p>
               : shown.map((o) => (
-                <label key={o.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] px-3 text-body hover:bg-fill">
+                <label key={o.id} className="flex min-h-field cursor-pointer items-center gap-3 rounded-[10px] px-3 text-body hover:bg-fill">
                   <input type="checkbox" checked={value.includes(o.id)} onChange={() => toggle(o.id)} className="size-5 accent-(--color-accent)" />
                   <span className="min-w-0 flex-1 truncate">{o.label}</span>{o.note && <span className="text-footnote text-ink-2">{o.note}</span>}
                 </label>))}
