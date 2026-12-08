@@ -1,15 +1,18 @@
-import { ChevronLeft, ChevronRight, KeyRound, LogOut, Monitor, Plus, ShieldOff, UserCheck, UserX } from 'lucide-react'
+import { KeyRound, LogOut, Monitor, Plus, ShieldOff, UserCheck, UserX } from 'lucide-react'
 import { useMemo, useState, type FormEvent } from 'react'
 import { explain } from '../api/client'
-import { useAddMember, useClasses, useEndMemberSessions, useSendMemberLink, useSetTeacherClasses, useTeam, useUpdateMember, useTeamMfaOff } from '../api/hooks'
+import { useAddStudent, useStudentAccounts, useAddMember, useClasses, useEndMemberSessions, useSendMemberLink, useSetTeacherClasses, useTeam, useUpdateMember, useTeamMfaOff } from '../api/hooks'
 import { Role } from '../api/enums'
-import type { Member } from '../api/types'
+import type { Member, StudentMail } from '../api/types'
 import { ROLE_LABEL, ROLE_OPTIONS } from '../components/can'
 import { Time } from '../components/Time'
 import { SField } from '../components/settingsUi'
-import { Avatar, Badge, Button, DialogActions, EqualRow, ErrorBox, Loading, Modal, MultiSelect, Notice, Page, SearchField, STACK_CELL, STACK_ROW, TABLE, TD, TH_ROW, TR, fieldCls, fieldSmCls } from '../components/ui'
+import { Avatar, Badge, Button, DialogActions, EqualRow, ErrorBox, Loading, Modal, MultiSelect, Notice, Page, SearchField, STACK_CELL, STACK_ROW, TABLE, TD, TH_ROW, TR, Tabs, fieldCls } from '../components/ui'
+import { MailNotice, StudentClasses, TeamStudents } from './TeamStudents'
+import { Pager } from '../components/Pager'
 
 const input = fieldCls
+const STUDENT = 'student'  // not a console role: see TeamStudents
 /** A select that sits in a row of filters: one grid cell, the same height as the search box beside it. */
 const filter = `${fieldCls} pr-8`
 type Sent = { email: string; mail_sent: boolean; kind: 'invite' | 'reset' }
@@ -21,37 +24,44 @@ function SentBox({ s, onClose }: { s: Sent; onClose: () => void }) {
       {s.mail_sent
         ? <><b>Đã gửi thư {s.kind === 'invite' ? 'mời' : 'đặt lại mật khẩu'} tới {s.email}.</b>
           <span>{s.kind === 'invite' ? 'Họ mở liên kết trong thư để tự chọn mật khẩu rồi đăng nhập. ' : 'Mật khẩu hiện tại vẫn dùng được cho tới khi họ dùng liên kết. '}Nếu chưa thấy, nhờ họ kiểm tra thư mục spam.</span></>
-        : <><b>Chưa gửi được thư tới {s.email}.</b><span>Tài khoản đã được tạo nhưng chưa ai vào được. Bấm «Gửi lại lời mời» ở dòng của họ sau khi kiểm tra cấu hình gửi thư.</span></>}
+        : <><b>Chưa gửi được thư tới {s.email}.</b><span>Tài khoản đã được tạo nhưng chưa ai vào được. Bấm Gửi lại lời mời ở dòng của họ sau khi kiểm tra cấu hình gửi thư.</span></>}
       <span><Button onClick={onClose}>Đóng</Button></span></span></Notice>
   )
 }
 
 /** Invites a person. The account is made without a password and a mail with a link goes to them: nobody reads or passes on a password. */
-function CreateDialog({ onClose, onDone }: { onClose: () => void; onDone: (s: Sent) => void }) {
+function CreateDialog({ onClose, onDone, onStudent, startStudent }: { onClose: () => void; onDone: (s: Sent) => void; onStudent: (s: { mail: StudentMail; email: string }) => void; startStudent: boolean }) {
   const add = useAddMember()
   const give = useSetTeacherClasses()
-  const [f, setF] = useState({ email: '', name: '', role: Role.STAFF as Role })
+  const addStudent = useAddStudent()
+  const [f, setF] = useState({ email: '', name: '', role: Role.TEACHER as Role })
+  const [student, setStudent] = useState(startStudent)  // a student is not a console account: they sign in to the student page with Google (WP60)
   const [picked, setPicked] = useState<string[]>([])
   const submit = (e: FormEvent) => {
     e.preventDefault()
+    if (student) { addStudent.mutate({ name: f.name.trim(), email: f.email.trim(), class_ids: picked }, { onSuccess: (r) => { onStudent({ mail: r.mail, email: r.email ?? f.email.trim() }); onClose() } }); return }
     add.mutate(f, { onSuccess: async (r) => {
-      if (f.role === Role.TEACHER && picked.length > 0) await give.mutateAsync({ id: r.id, class_ids: picked }).catch(() => undefined)  // the account exists; a failure here is shown and the list can be given from «Sửa»
+      if (f.role === Role.TEACHER && picked.length > 0) await give.mutateAsync({ id: r.id, class_ids: picked }).catch(() => undefined)  // the account exists; a failure here is shown and the list can be given from Sửa
       onDone({ email: r.email, mail_sent: r.mail_sent, kind: r.kind }); onClose()
     } })
   }
   return (
     <Modal title="Tạo tài khoản" onClose={onClose} wide>
       <form onSubmit={submit} className="flex flex-col gap-3">
-        <p className="text-footnote text-ink-2">Hệ thống gửi thư mời tới email này; họ tự chọn mật khẩu, bạn không phải biết hay chuyển mật khẩu cho ai.</p>
+        <p className="text-footnote text-ink-2">{student ? 'Học sinh đăng nhập cổng học sinh bằng Google, đúng Gmail này. Không có mật khẩu và không vào được trang quản trị. Hệ thống gửi thư kèm địa chỉ cổng tới Gmail này. Cần có sự đồng ý của phụ huynh trước.'
+          : 'Hệ thống gửi thư mời tới email này; họ tự chọn mật khẩu, bạn không phải biết hay chuyển mật khẩu cho ai.'}</p>
         <SField label="Họ tên"><input className={input} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Trần Minh" /></SField>
-        <SField label="Email"><input type="email" className={input} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder="minh@trungtam.vn" /></SField>
-        <SField label="Vai trò"><select className={input} aria-describedby="new-role-can" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as Role })}>
-          {ROLE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.text}</option>)}</select></SField>
-        <RoleHint role={f.role} id="new-role-can" />
-        {f.role === Role.TEACHER && <ClassPicker picked={picked} onChange={setPicked} name={f.name.trim()} />}
+        <SField label={student ? 'Gmail' : 'Email'}><input type="email" className={input} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder={student ? 'hocsinh@gmail.com' : 'minh@trungtam.vn'} /></SField>
+        <SField label="Vai trò"><select className={input} aria-describedby="new-role-can" value={student ? STUDENT : f.role}
+          onChange={(e) => { const v = e.target.value; setPicked([]); setStudent(v === STUDENT); if (v !== STUDENT) setF({ ...f, role: v as Role }) }}>
+          {ROLE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.text}</option>)}<option value={STUDENT}>Học sinh</option></select></SField>
+        {student ? <><p id="new-role-can" className="-mt-1 text-footnote leading-snug text-ink-2">Chỉ xem cổng học sinh: bài, điểm và nhận xét của chính mình.</p><StudentClasses picked={picked} onChange={setPicked} /></>
+          : <RoleHint role={f.role} id="new-role-can" />}
+        {addStudent.isError && <p role="alert" className="text-footnote text-bad">{explain(addStudent.error)}</p>}
+        {!student && f.role === Role.TEACHER && <ClassPicker picked={picked} onChange={setPicked} name={f.name.trim()} />}
         {add.isError && <p role="alert" className="text-footnote text-bad">{explain(add.error)}</p>}
         <DialogActions><Button type="button" onClick={onClose}>Huỷ</Button>
-          <Button variant="primary" type="submit" busy={add.isPending || give.isPending} disabled={f.name.trim().length < 2 || !f.email.includes('@')}><Plus aria-hidden />Gửi lời mời</Button></DialogActions>
+          <Button variant="primary" type="submit" busy={add.isPending || give.isPending || addStudent.isPending} disabled={f.name.trim().length < 2 || !f.email.includes('@')}><Plus aria-hidden />{student ? 'Thêm học sinh' : 'Gửi lời mời'}</Button></DialogActions>
       </form>
     </Modal>
   )
@@ -73,7 +83,7 @@ function ClassPicker({ picked, onChange, name }: { picked: string[]; onChange: (
 
 const sameIds = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x))
 
-/** One account: its details as a form, and the things that act on it (send a link, sign out, lock). Opened from the row's «Sửa».
+/** One account: its details as a form, and the things that act on it (send a link, sign out, lock). Opened from the row's Sửa.
  *  On your own account the role and standing are fixed and nothing signs you out. */
 /** Two-step sign-in of someone else: the owner sees whether it is on and, for staff and teachers who lost their phone, turns it off. Nothing
  * secret appears here: the person signs in with their password and sets it up again on their own screen. Inside the edit form, so Enter in
@@ -208,14 +218,16 @@ const ROLE_CAN: Record<Role, string> = {
   [Role.TEACHER]: 'Chỉ thấy các lớp được giao: bài giảng, tổng kết, bài tập, chấm bài. Không có hộp thư khách, không đổi được kết nối Google, không bật tự ghi điểm.',
   [Role.OWNER]: 'Mọi việc: mọi lớp, kỹ năng, công cụ, cài đặt, dừng khẩn cấp, toàn bộ nhật ký và tài khoản.',
 }
-/** Outside the label, tied to the select by `aria-describedby`: the select's name stays «Vai trò». */
+/** Outside the label, tied to the select by `aria-describedby`: the select's name stays Vai trò. */
 const RoleHint = ({ role, id }: { role: Role; id: string }) => <p id={id} className="-mt-1 text-footnote leading-snug text-ink-2">{ROLE_CAN[role]}</p>
 
-const SIZES = [10, 20, 50]
 
 export function Team() {
   const q = useTeam()
+  const students = useStudentAccounts()
+  const [tab, setTab] = useState<'staff' | 'students'>('staff')
   const [sent, setSent] = useState<Sent | null>(null)
+  const [studentMail, setStudentMail] = useState<{ mail: StudentMail; email: string } | null>(null)
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState<string | null>(null)
   const [search, setSearch] = useState('')
@@ -237,6 +249,8 @@ export function Team() {
     <Page title="Nhân viên & quyền" subtitle={q.data ? `${q.data.items.length} tài khoản.` : undefined}
       actions={<Button onClick={() => setCreating(true)}><Plus aria-hidden />Tạo tài khoản</Button>}>
       {sent && <SentBox s={sent} onClose={() => setSent(null)} />}
+      <div className="w-full sm:max-w-sm"><Tabs full value={tab} onChange={setTab} tabs={[{ id: 'staff', label: 'Nhân viên', count: q.data?.items.length }, { id: 'students', label: 'Học sinh', count: students.data?.items.length }]} /></div>
+      {tab === 'students' ? <>{studentMail && <MailNotice {...studentMail} />}<TeamStudents /></> : <>
       <div className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr]">
         <SearchField label="Tìm tài khoản" placeholder="Tìm theo tên hoặc email" value={search} onChange={(v) => reset(() => setSearch(v))} />
         <select aria-label="Lọc theo vai trò" className={filter} value={role} onChange={(e) => reset(() => setRole(e.target.value as '' | Role))}>
@@ -252,16 +266,9 @@ export function Team() {
               {shown.length === 0 && <tr><td colSpan={8} className="p-6 text-center text-ink-2">Không có tài khoản nào khớp.</td></tr>}</tbody>
           </table>)}
       </div>
-      {q.data && <div className="grid items-center gap-3 text-footnote text-ink-2 sm:grid-cols-[1fr_auto_auto]">
-        <span>{rows.length === 0 ? 'Không có kết quả' : <>Hiển thị <b>{(at - 1) * size + 1}–{Math.min(at * size, rows.length)}</b> trong tổng <b>{rows.length}</b> kết quả</>}</span>
-        <label className="flex items-center gap-2">Số dòng/trang<select aria-label="Số dòng mỗi trang" className={fieldSmCls} value={size} onChange={(e) => { setSize(Number(e.target.value)); setPage(1) }}>{SIZES.map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
-        <nav aria-label="Trang" className="flex flex-wrap items-center gap-1">
-          <Button size="sm" aria-label="Trang trước" disabled={at <= 1} onClick={() => setPage(at - 1)}><ChevronLeft aria-hidden /></Button>
-          {Array.from({ length: pages }, (_, i) => i + 1).map((n) => <Button key={n} size="sm" variant={n === at ? 'primary' : 'ghost'} aria-current={n === at ? 'page' : undefined} onClick={() => setPage(n)}>{n}</Button>)}
-          <Button size="sm" aria-label="Trang sau" disabled={at >= pages} onClick={() => setPage(at + 1)}><ChevronRight aria-hidden /></Button>
-        </nav>
-      </div>}
-      {creating && <CreateDialog onClose={() => setCreating(false)} onDone={setSent} />}
+      {q.data && <Pager page={at} pages={pages} total={rows.length} size={size} onPage={setPage} onSize={(n) => { setSize(n); setPage(1) }} />}
+      </>}
+      {creating && <CreateDialog onClose={() => setCreating(false)} onDone={setSent} startStudent={tab === 'students'} onStudent={(s) => { setTab('students'); setStudentMail(s) }} />}
       {editUser && <EditDialog key={editUser.id} u={editUser} onClose={() => setEditing(null)} onSent={setSent} />}
     </Page>
   )

@@ -15,7 +15,7 @@ from cortex_leads.auth import mfa, passwords, sessions, throttle, tokens
 from cortex_leads.auth.perms import Perm
 from cortex_leads.auth.users import AccountError, lookup_for_login, set_password
 from cortex_leads.config import get_settings
-from cortex_leads.console import auth
+from cortex_leads.console import auth, terms
 from cortex_leads.console.auth import ANY, Session, need
 from cortex_leads.console.inbox import need_human_ids
 from cortex_leads.console.killswitch import set_paused
@@ -37,11 +37,12 @@ async def _state(sess: Session) -> dict[str, Any]:
     async with tenant_session(sess.caller.tenant_id) as s:
         sbs = (await s.execute(select(m.Sandbox).where(m.Sandbox.purpose == "customer_care"))).scalars().all()
         need_ = len(await need_human_ids(s))  # same list as the Inbox's "Cần người", paused sandboxes included
+        agreement = terms.state(await s.get(m.Tenant, sess.caller.tenant_id), sess)
     paused = bool(sbs) and all(x.status == "paused" for x in sbs)
     modes = {x.send_mode for x in sbs}
     return {"ai": "paused" if paused else "running" if sbs else "none",
             "mode": "auto" if modes == {"auto"} else "manual" if modes <= {"manual"} else "mixed",
-            "needs_person": need_ if sess.can(Perm.INBOX_USE) else 0}
+            "needs_person": need_ if sess.can(Perm.INBOX_USE) else 0, "terms": agreement}
 
 
 async def _me(sess: Session) -> dict[str, Any]:

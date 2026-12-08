@@ -522,6 +522,7 @@ async def test_the_database_itself_refuses_to_show_one_business_the_accounts_of_
 
 # --- permissions: the whole API against one table ----------------------------------------------------
 OWNER_ONLY = {
+    ("POST", "/api/v1/terms/accept"),
     ("GET", "/api/v1/google/accounts"), ("POST", "/api/v1/google/accounts/connect"), ("POST", "/api/v1/google/accounts/{account_id}/revoke"), ("POST", "/api/v1/google/accounts/{account_id}/reconnect"),
     ("DELETE", "/api/v1/google/accounts/{account_id}"), ("POST", "/api/v1/classes/{class_id}/relink"),
     ("GET", "/api/v1/google/accounts/{account_id}/courses"), ("POST", "/api/v1/google/classroom-sources"), ("POST", "/api/v1/classes"), ("PATCH", "/api/v1/classes/{class_id}"), ("DELETE", "/api/v1/classes/{class_id}"),
@@ -535,14 +536,21 @@ OWNER_ONLY = {
     ("GET", "/api/v1/audit/export"), ("GET", "/api/v1/audit/verify"),
     ("GET", "/api/v1/team"), ("POST", "/api/v1/team"), ("PATCH", "/api/v1/team/{user_id}"), ("POST", "/api/v1/team/{user_id}/send-link"),
     ("POST", "/api/v1/team/{user_id}/end-sessions"), ("PUT", "/api/v1/team/{user_id}/classes"),
+    ("GET", "/api/v1/students"), ("POST", "/api/v1/students"), ("PUT", "/api/v1/students/{login_id}/classes"), ("PATCH", "/api/v1/students/{login_id}"), ("POST", "/api/v1/students/{login_id}/send-mail"),
     ("POST", "/api/v1/team/{user_id}/mfa/disable"),  # staff and teachers only; the owner confirms with their own password
     ("GET", "/api/v1/settings/business"), ("PUT", "/api/v1/settings/business"), ("GET", "/api/v1/settings/ai"), ("GET", "/api/v1/settings/notify-targets"),
     ("POST", "/api/v1/settings/notify-targets"), ("DELETE", "/api/v1/settings/notify-targets/{target_id}"), ("POST", "/api/v1/settings/notify-targets/{target_id}/test"),
     ("GET", "/api/v1/settings/channels"), ("POST", "/api/v1/settings/channels"), ("DELETE", "/api/v1/settings/channels/{connector_id}"),
     ("GET", "/api/v1/customers/{conversation_id}/export"), ("POST", "/api/v1/customers/{conversation_id}/erase"),
     ("POST", "/api/v1/catalog/import"),
+    # Cài đặt AI of a page: a skill's own instructions and numbers change the AI for every class at once, so the owner's alone
+    ("GET", "/api/v1/ai-settings/{page}"), ("PUT", "/api/v1/ai-settings/{page}/{name}"), ("DELETE", "/api/v1/ai-settings/{page}/{name}"),
 }
 FOR_ANYONE_SIGNED_IN = {
+    ("GET", "/api/v1/question-sets"), ("POST", "/api/v1/question-sets"), ("GET", "/api/v1/question-sets/{set_id}"), ("PATCH", "/api/v1/question-sets/{set_id}"),
+    ("POST", "/api/v1/question-sets/{set_id}/copy"), ("POST", "/api/v1/question-sets/{set_id}/questions"), ("PUT", "/api/v1/practice-questions/{pq_id}"),
+    ("DELETE", "/api/v1/practice-questions/{pq_id}"), ("GET", "/api/v1/sessions/{session_id}/practice"), ("POST", "/api/v1/sessions/{session_id}/practice/sets"),
+    ("DELETE", "/api/v1/sessions/{session_id}/practice/sets/{set_id}"), ("POST", "/api/v1/lesson-questions/{question_id}/to-set"),
     ("GET", "/api/v1/catalog"), ("GET", "/api/v1/catalog/template"),
     ("GET", "/api/v1/session"), ("POST", "/api/v1/session/logout"), ("POST", "/api/v1/session/password"), ("GET", "/api/v1/session/sessions"),
     ("GET", "/api/v1/account/mfa"), ("POST", "/api/v1/account/mfa/setup"), ("POST", "/api/v1/account/mfa/enable"), ("POST", "/api/v1/account/mfa/disable"),
@@ -554,7 +562,7 @@ FOR_ANYONE_SIGNED_IN = {
     ("GET", "/api/v1/skills"), ("GET", "/api/v1/skills/form-options"), ("GET", "/api/v1/skills/{skill_id}"), ("POST", "/api/v1/skills/preview"),
     ("POST", "/api/v1/skills"), ("PUT", "/api/v1/skills/{skill_id}"), ("POST", "/api/v1/skills/{skill_id}/revert"), ("GET", "/api/v1/sandboxes"),
     ("GET", "/api/v1/audit"), ("GET", "/api/v1/audit/{event_id}"),
-    ("GET", "/api/v1/lessons"), ("GET", "/api/v1/classes"), ("GET", "/api/v1/lessons/{lesson_id}"), ("POST", "/api/v1/lessons/upload/session"),
+    ("GET", "/api/v1/lessons"), ("GET", "/api/v1/classes"), ("GET", "/api/v1/lessons/{lesson_id}"), ("POST", "/api/v1/lessons/upload/session"), ("POST", "/api/v1/lessons/upload/done"), ("POST", "/api/v1/sessions/{session_id}/materials/upload"), ("POST", "/api/v1/sessions/{session_id}/materials"), ("GET", "/api/v1/sessions/{session_id}/materials/{material_id}/file"), ("DELETE", "/api/v1/sessions/{session_id}/materials/{material_id}"), ("GET", "/api/v1/sessions/{session_id}/attendance"), ("PUT", "/api/v1/sessions/{session_id}/attendance"),
     ("GET", "/api/v1/lessons/{lesson_id}/media"), ("DELETE", "/api/v1/lessons/{lesson_id}"), ("POST", "/api/v1/lessons/{lesson_id}/release"),
     ("GET", "/api/v1/grading"), ("GET", "/api/v1/grading/{item_id}"), ("POST", "/api/v1/grading/{item_id}/decision"), ("POST", "/api/v1/grading/{item_id}/grade"),
     ("GET", "/api/v1/classes/{class_id}/assignments"), ("POST", "/api/v1/assignments/{assignment_id}/grade"),
@@ -565,6 +573,25 @@ FOR_ANYONE_SIGNED_IN = {
     ("DELETE", "/api/v1/assignment-templates/{template_id}"),
     ("GET", "/api/v1/google/picker"), ("POST", "/api/v1/google/picker/token"),
     ("GET", "/api/v1/classes/{class_id}/classroom-options"),
+    ("GET", "/api/v1/classes/{class_id}/students"), ("GET", "/api/v1/classes/{class_id}/students/{student_id}"), ("POST", "/api/v1/classes/{class_id}/students/sync"),
+    ("PUT", "/api/v1/classes/{class_id}/students/{student_id}/aliases"), ("PUT", "/api/v1/classes/{class_id}/students/{student_id}/portal"), ("GET", "/api/v1/lessons/{lesson_id}/student-notes"),
+    ("POST", "/api/v1/lessons/{lesson_id}/student-notes/redo"), ("POST", "/api/v1/lesson-notes/{note_id}/decision"), ("PATCH", "/api/v1/lesson-notes/{note_id}"), ("DELETE", "/api/v1/lesson-notes/{note_id}"), ("POST", "/api/v1/sessions/{session_id}/student-notes"),
+    ("GET", "/api/v1/lessons/{lesson_id}/quiz"), ("POST", "/api/v1/lessons/{lesson_id}/quiz"), ("POST", "/api/v1/lessons/{lesson_id}/quiz/questions"),
+    ("POST", "/api/v1/lessons/{lesson_id}/quiz/publish"), ("GET", "/api/v1/lessons/{lesson_id}/quiz/results"),
+    ("GET", "/api/v1/lessons/{lesson_id}/quiz/voices/{voice_id}/audio"), ("DELETE", "/api/v1/lessons/{lesson_id}/quiz/voices/{voice_id}/audio"),
+    ("PUT", "/api/v1/lesson-questions/{question_id}"), ("POST", "/api/v1/lesson-questions/{question_id}/decision"),
+    ("GET", "/api/v1/classes/{class_id}/sessions"), ("POST", "/api/v1/classes/{class_id}/sessions"), ("GET", "/api/v1/sessions/{session_id}"),
+    ("PATCH", "/api/v1/sessions/{session_id}"), ("DELETE", "/api/v1/sessions/{session_id}"), ("PUT", "/api/v1/lessons/{lesson_id}/session"),
+    ("PUT", "/api/v1/assignments/{assignment_id}/session"),
+    # Lịch học: lessons.read to look, classes.edit to change; a teacher only their own classes. Customer-care staff hold neither
+    ("GET", "/api/v1/schedule"), ("GET", "/api/v1/schedule-slots"), ("GET", "/api/v1/classes/{class_id}/schedule"), ("POST", "/api/v1/classes/{class_id}/schedule"),
+    ("PATCH", "/api/v1/classes/{class_id}/schedule/{slot_id}"), ("DELETE", "/api/v1/classes/{class_id}/schedule/{slot_id}"),
+    ("PUT", "/api/v1/classes/{class_id}/schedule-changes"), ("DELETE", "/api/v1/classes/{class_id}/schedule-changes/{change_id}"),
+    ("POST", "/api/v1/classes/{class_id}/schedule-makeups"), ("POST", "/api/v1/classes/{class_id}/schedule-open"), ("PUT", "/api/v1/classes/{class_id}/schedule-place"),
+    # the bell: a person's own notices and browsers, whatever their role
+    ("GET", "/api/v1/notices"), ("POST", "/api/v1/notices/read"), ("PUT", "/api/v1/push-subscription"), ("POST", "/api/v1/push-subscription/remove"),
+    ("POST", "/api/v1/grading/{item_id}/read"), ("GET", "/api/v1/grading/{item_id}/files/{file_id}"), ("POST", "/api/v1/grading/{item_id}/manual"),
+    ("GET", "/api/v1/students/overview"), ("GET", "/api/v1/students/people/{student_id}"),  # Hồ sơ học sinh: grading.use, narrowed to the teacher's classes
 }
 # The callback trusts only its signed state. The recovery calls are for someone who cannot sign in: they answer the same whoever asks
 # (forgot), or need the secret link (reset), and both are rate limited.
@@ -572,7 +599,7 @@ PUBLIC = {("POST", "/api/v1/session/login"), ("POST", "/api/v1/session/mfa"), ("
           ("POST", "/api/v1/auth/reset")}
 
 
-CLASS_PATHS = tuple("/api/v1/" + x for x in ("lessons", "grading", "classes", "assignments", "assignment-templates", "class-kinds", "google/picker"))
+CLASS_PATHS = tuple("/api/v1/" + x for x in ("lessons", "schedule", "lesson-notes", "lesson-questions", "sessions/", "grading", "classes", "assignments", "assignment-templates", "class-kinds", "google/picker", "students/overview", "students/people/", "question-sets", "practice-questions"))
 
 
 def _api_routes():
@@ -591,7 +618,7 @@ def test_every_endpoint_has_been_given_a_decision():
 async def test_staff_are_refused_every_owner_endpoint_and_nobody_unsigned_gets_anything(app_client, world, api_key_factory):
     zero = "00000000-0000-0000-0000-000000000000"
     fill = lambda p: (p.replace("{verb}", "lock").replace("{state}", "off").replace("{tool}", "send_message").replace("{proposal_id}", zero)
-                      .replace("{sandbox_id}", zero).replace("{skill_id}", zero).replace("{source_id}", zero).replace("{user_id}", zero).replace("{account_id}", zero).replace("{class_id}", zero).replace("{kind_id}", zero).replace("{template_id}", zero)
+                      .replace("{sandbox_id}", zero).replace("{skill_id}", zero).replace("{source_id}", zero).replace("{user_id}", zero).replace("{login_id}", zero).replace("{account_id}", zero).replace("{class_id}", zero).replace("{student_id}", zero).replace("{note_id}", zero).replace("{file_id}", "f1").replace("{kind_id}", zero).replace("{template_id}", zero).replace("{set_id}", zero).replace("{pq_id}", zero).replace("{question_id}", zero)
                       .replace("{target_id}", zero).replace("{connector_id}", "conn_x").replace("{conversation_id}", zero))
     for method, path in sorted(OWNER_ONLY | FOR_ANYONE_SIGNED_IN):
         r = await app_client.request(method, fill(path).replace("{event_id}", zero).replace("{session_id}", zero).replace("{conversation_id}", zero)

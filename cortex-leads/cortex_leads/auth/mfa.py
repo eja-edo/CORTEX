@@ -67,7 +67,7 @@ def match(secret: str, code: str, now: datetime, last_step: int | None) -> int |
 
 
 def otpauth_uri(secret: str, account: str) -> str:
-    """What the QR code holds. The app shows «Cortex (email)»."""
+    """What the QR code holds. The app shows Cortex (email)."""
     label = quote(f"{ISSUER}:{account}")
     return f"otpauth://totp/{label}?secret={secret}&issuer={quote(ISSUER)}&algorithm=SHA1&digits={DIGITS}&period={STEP}"
 

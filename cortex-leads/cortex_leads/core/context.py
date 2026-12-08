@@ -38,6 +38,7 @@ class RunContext:
     principal: Principal
     scope: Scope
     trigger_event_id: str | None = None
+    model: str | None = None  # the model the run's skill is set to (Cài đặt AI); None = the gateway's default
 
     @property
     def actor(self) -> str:

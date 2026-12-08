@@ -55,7 +55,7 @@ def _clean(text: str) -> str:
     if len(text.encode("utf-8")) > MAX_BYTES:
         raise ImportRefused("TOO_BIG", "Tệp lớn quá (tối đa 1 MB). Hãy tách thành nhiều tệp.")
     if "�" in text:
-        raise ImportRefused("NOT_UTF8", "Tệp không phải UTF-8. Mở bằng Excel rồi lưu lại dạng «CSV UTF-8».")
+        raise ImportRefused("NOT_UTF8", "Tệp không phải UTF-8. Mở bằng Excel rồi lưu lại dạng CSV UTF-8.")
     return text.lstrip("﻿")
 
 
@@ -64,7 +64,7 @@ def _price(raw: str) -> Decimal | None:
     if not raw:
         return None
     if not PRICE.match(raw):
-        raise ValueError(f"giá «{raw}» không phải số. Ghi 6500000 (không dấu chấm, phẩy hay chữ).")
+        raise ValueError(f"giá {raw} không phải số. Ghi 6500000 (không dấu chấm, phẩy hay chữ).")
     return Decimal(raw)
 
 
@@ -76,7 +76,7 @@ def _when(raw: str) -> datetime | None:
         dt = datetime.fromisoformat(raw)
         return dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt.astimezone(UTC)
     except (ValueError, OverflowError):  # OverflowError: a date near year 0001 with a zone offset leaves the range of dates
-        raise ValueError(f"hạn «{raw}» không đúng dạng ngày. Ghi 2026-12-31 hoặc để trống.") from None
+        raise ValueError(f"hạn {raw} không đúng dạng ngày. Ghi 2026-12-31 hoặc để trống.") from None
 
 
 def _row(r: dict[str, str | None]) -> dict[str, Any]:
@@ -86,12 +86,12 @@ def _row(r: dict[str, str | None]) -> dict[str, Any]:
     v = {k: (r.get(k) or "").strip() for k in ("code", "name", "category", "price", "unit", "valid_until")}
     for k in REQUIRED:
         if not v[k]:
-            raise ValueError(f"thiếu cột «{k}».")
+            raise ValueError(f"thiếu cột {k}.")
     for k, n in LIMITS.items():
         if len(v[k]) > n:
-            raise ValueError(f"«{k}» dài quá {n} ký tự.")
+            raise ValueError(f"{k} dài quá {n} ký tự.")
         if CONTROL.search(v[k]):
-            raise ValueError(f"«{k}» có ký tự điều khiển.")
+            raise ValueError(f"{k} có ký tự điều khiển.")
     return {"code": v["code"], "name": v["name"], "category": v["category"] or None, "price": _price(v["price"]), "unit": v["unit"] or None,
             "valid_until": _when(v["valid_until"])}
 
@@ -117,7 +117,7 @@ async def import_catalog(session: AsyncSession, tenant_id: UUID, text: str, *, d
                 raise ImportRefused("TOO_MANY_ROWS", f"Tệp có quá {MAX_ROWS} dòng. Hãy tách thành nhiều tệp.")
             rows.append((reader.line_num, r))
     except csv.Error as e:  # a cell over 131072 characters, or a lone carriage return (Excel's "CSV (Macintosh)")
-        raise ImportRefused("BAD_CSV", f"Tệp CSV không đọc được ở gần dòng {reader.line_num + 1}: {e}. Mở bằng Excel rồi lưu lại dạng «CSV UTF-8».") from None
+        raise ImportRefused("BAD_CSV", f"Tệp CSV không đọc được ở gần dòng {reader.line_num + 1}: {e}. Mở bằng Excel rồi lưu lại dạng CSV UTF-8.") from None
     if not dry_run:  # two imports at the same moment would both pick version+1 and hit the unique key: take turns per tenant
         await session.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(f"catalog_import:{tenant_id}", 0))))
     active = {c.code: c for c in (await session.execute(select(m.CatalogItem).where(m.CatalogItem.active.is_(True)))).scalars()}
@@ -132,7 +132,7 @@ async def import_catalog(session: AsyncSession, tenant_id: UUID, text: str, *, d
             out.errors.append({"line": line, "message": f"Dòng {line}: {e}"})
             continue
         if n["code"] in seen:
-            out.errors.append({"line": line, "message": f"Dòng {line}: mã «{n['code']}» đã có ở dòng trên trong tệp này."})
+            out.errors.append({"line": line, "message": f"Dòng {line}: mã {n['code']} đã có ở dòng trên trong tệp này."})
             continue
         seen.add(n["code"])
         cur = active.get(n["code"])

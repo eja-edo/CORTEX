@@ -51,7 +51,11 @@ class FakeGoogle:
 async def owner(app_client, world, api_key_factory):
     _, key = await api_key_factory(world.t, "owner", None)
     app_client.cookies.clear()
-    return await sign_in(app_client, key)
+    csrf = await sign_in(app_client, key)
+    from cortex_leads.public.pages import POLICY_VERSION
+    r = await app_client.post("/api/v1/terms/accept", json={"version": POLICY_VERSION, "consent_confirmed": True}, headers=h(csrf))  # WP67: before any Google
+    assert r.status_code == 200, r.text
+    return csrf
 
 
 async def connect(app_client, csrf, monkeypatch, label="Google của cô Lan", kinds=("classroom",), scope=CLASSROOM, refresh="rt-1"):
@@ -301,7 +305,7 @@ async def test_deleting_an_account_keeps_what_used_it_and_leaves_it_waiting_for_
         assert (await s.get(m.Class, course.id)).classroom_account_id is None
         assert (await s.get(m.Class, made.id)).drive_account_id is None and await s.get(m.Lesson, lesson.id) is not None
     (row,) = [c for c in (await app_client.get("/api/v1/classes")).json()["items"] if c["id"] == str(made.id)]  # still listed, saying it is cut off
-    assert row["account"] is None and row["linked"] is False and row["can_upload"] is False
+    assert row["account"] is None and row["linked"] is False and row["can_upload"] is True  # WP64: a recording still goes into Cortex's store
     refused = await app_client.post(f"/api/v1/classes/{made.id}/relink", json={"account_id": str(new.id), "folder": "new"}, headers=h(csrf))
     assert refused.status_code == 409 and refused.json()["detail"]["code"] == "MISSING_SCOPE"  # a new folder needs the Drive permission, which the stand-in account lacks
     linked = await app_client.post(f"/api/v1/classes/{made.id}/relink", json={"account_id": str(new.id), "folder": "folder2"}, headers=h(csrf))

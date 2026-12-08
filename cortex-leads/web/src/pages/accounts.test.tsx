@@ -13,7 +13,7 @@ const SESSIONS: { items: MySession[] } = { items: [
 
 const MFA_OFF = { enabled: false, enabled_at: null, recovery_left: 0 }
 
-/** Opens the «Sửa» dialog of the person with this name and returns the queries inside it. */
+/** Opens the Sửa dialog of the person with this name and returns the queries inside it. */
 async function openEdit(name: string) {
   const row = (await screen.findAllByRole('row')).find((r) => within(r).queryByText(name))!
   await userEvent.click(within(row).getByRole('button', { name: 'Sửa' }))
@@ -37,7 +37,7 @@ describe('Nhân viên & quyền', () => {
     await userEvent.type(screen.getByLabelText('Email'), 'moi@trungtam.vn')
     await userEvent.click(screen.getByRole('button', { name: /Gửi lời mời/ }))
     expect(await screen.findByText(/Đã gửi thư mời tới moi@trungtam.vn/)).toBeInTheDocument()
-    expect(s.posted('/team')[0].body).toEqual({ email: 'moi@trungtam.vn', name: 'Phạm Mới', role: 'staff' })
+    expect(s.posted('/team')[0].body).toEqual({ email: 'moi@trungtam.vn', name: 'Phạm Mới', role: 'teacher' })
     expect(screen.queryByText(/Mật khẩu tạm/)).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Đóng' }))
     expect(screen.queryByText(/Đã gửi thư mời/)).toBeNull()
@@ -221,7 +221,7 @@ describe('Tài khoản', () => {
     expect(within(dialog).getAllByRole('listitem')).toHaveLength(1)
   })
 
-  it('offers no «Xem tất cả» when every device already fits', async () => {
+  it('offers no Xem tất cả when every device already fits', async () => {
     server({ 'GET /session': STAFF, 'GET /session/sessions': SESSIONS, 'GET /account/mfa': MFA_OFF })
     renderApp('/account')
     await screen.findByText('Thiết bị này')

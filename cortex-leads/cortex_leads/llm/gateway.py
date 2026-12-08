@@ -65,7 +65,7 @@ class LLMGateway:
             async with tenant_sem, self._global:
                 try:
                     result = await asyncio.wait_for(
-                        self._provider.complete(messages, tools=tools, model=model), timeout_s
+                        self._provider.complete(messages, tools=tools, model=model or ctx.model), timeout_s
                     )
                 except TimeoutError:
                     last = LLMTimeoutError(f"LLM call exceeded {timeout_s}s")

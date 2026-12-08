@@ -96,7 +96,7 @@ async def test_a_class_needs_the_right_permission_on_the_account(app_client, wor
     r = await app_client.post("/api/v1/classes", json={"sandbox_id": str(recapper.id), "account_id": str(read_only.id), "name": "Lớp Meet", "folder": "F" * 12}, headers=h(csrf))
     assert r.status_code == 201
     (item,) = (await app_client.get("/api/v1/classes")).json()["items"]
-    assert item["can_upload"] is False and item["folder"].startswith("Thư mục có sẵn")  # an existing folder can be watched, not written to
+    assert item["can_upload"] is True and item["folder"].startswith("Thư mục có sẵn")  # the folder is only watched; an upload goes to Cortex's store (WP64)
 
 
 async def test_the_owner_renames_a_class_and_changes_or_removes_its_webhook(app_client, world, api_key_factory, recapper, seed, drive):

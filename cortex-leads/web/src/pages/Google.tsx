@@ -24,7 +24,7 @@ function Outcome() {
   const closer = <Button onClick={close}>Đóng</Button>
   return error
     ? <Notice tone="bad" action={closer}>{BACK_ERRORS[error] ?? 'Không kết nối được.'}</Notice>
-    : <Notice tone={partial ? 'warn' : 'ok'} action={closer}>Đã kết nối «{done}».{partial && <> Google chưa cấp quyền {partial.split(',').map((k) => KIND[k as keyof typeof KIND] ?? k).join(', ')}: hãy kết nối lại và tick đủ các ô.</>}</Notice>
+    : <Notice tone={partial ? 'warn' : 'ok'} action={closer}>Đã kết nối {done}.{partial && <> Google chưa cấp quyền {partial.split(',').map((k) => KIND[k as keyof typeof KIND] ?? k).join(', ')}: hãy kết nối lại và tick đủ các ô.</>}</Notice>
 }
 
 function ConnectForm({ configured }: { configured: boolean }) {
@@ -45,7 +45,7 @@ function ConnectForm({ configured }: { configured: boolean }) {
             {(['classroom', 'classroom_post', 'classroom_create', 'drive', 'drive_read'] as const).map((k) => (
               <label key={k} className="flex items-center gap-2.5"><input type="checkbox" className="size-[18px] accent-accent" checked={kinds[k]} onChange={(e) => setKinds({ ...kinds, [k]: e.target.checked })} />
                 {k === 'classroom' ? 'Classroom: chấm bài, giao bài' : k === 'classroom_post' ? 'Đăng tổng kết buổi học lên Classroom' : k === 'classroom_create' ? 'Tạo lớp mới trên Classroom (khi thêm lớp)' : k === 'drive' ? 'Drive: thư mục của lớp, tải bản ghi lên' : 'Đọc thư mục Drive có sẵn (bản ghi Google Meet)'}</label>))}</fieldset>
-          <p className="rounded-field bg-fill px-3.5 py-2.5 text-caption leading-relaxed text-ink-2">«Drive» chỉ cho Cortex thấy những tệp do chính Cortex tạo. «Đọc thư mục Drive có sẵn» cho Cortex đọc (không sửa) mọi tệp trong Drive của tài khoản này: chỉ chọn khi cần theo dõi thư mục bản ghi đã có.</p>
+          <p className="rounded-field bg-fill px-3.5 py-2.5 text-caption leading-relaxed text-ink-2">Drive chỉ cho Cortex thấy những tệp do chính Cortex tạo. Đọc thư mục Drive có sẵn cho Cortex đọc (không sửa) mọi tệp trong Drive của tài khoản này: chỉ chọn khi cần theo dõi thư mục bản ghi đã có.</p>
           </div>
         </details>
         {connect.isError && <p role="alert" className="text-footnote text-bad">{explain(connect.error)}</p>}
@@ -67,7 +67,7 @@ const PERMS = [
 function DeleteAccountDialog({ a, onClose }: { a: GoogleAccount; onClose: () => void }) {
   const del = useDeleteGoogle()
   return (
-    <Modal title={`Xóa tài khoản «${a.label}»?`} onClose={onClose}>
+    <Modal title={`Xóa tài khoản ${a.label}?`} onClose={onClose}>
       <p className="text-footnote leading-relaxed text-ink-2">Tài khoản bị xóa hẳn khỏi Cortex và quyền truy cập của nó bị thu hồi ở Google. Dữ liệu trong Google (thư mục, lớp Classroom) không bị đụng tới.</p>
       {a.refs.length > 0 && <Notice tone="warn">{a.refs.length} nguồn đang dùng tài khoản này ({a.refs.map((r) => r.name).join(', ')}) vẫn giữ nguyên dữ liệu nhưng sẽ báo mất kết nối Google. Bạn nối lại với tài khoản khác ngay trong trang của từng nguồn.</Notice>}
       {del.isError && <p role="alert" className="text-caption text-bad">{explain(del.error)}</p>}
@@ -79,7 +79,7 @@ function DeleteAccountDialog({ a, onClose }: { a: GoogleAccount; onClose: () => 
 function RevokeAccountDialog({ a, onClose }: { a: GoogleAccount; onClose: () => void }) {
   const revoke = useRevokeGoogle()
   return (
-    <Modal title={`Ngắt kết nối «${a.label}»?`} onClose={onClose}>
+    <Modal title={`Ngắt kết nối ${a.label}?`} onClose={onClose}>
       <p className="text-footnote leading-relaxed text-ink-2">Quyền truy cập bị thu hồi ở Google. {a.refs.length > 0 ? `${a.refs.length} nguồn đang dùng tài khoản này sẽ dừng (${a.refs.map((r) => r.name).join(', ')}) cho tới khi bạn kết nối lại.` : 'Chưa có nguồn nào đang dùng tài khoản này.'} Tài khoản vẫn còn trong danh sách để kết nối lại bất cứ lúc nào.</p>
       {revoke.isError && <p role="alert" className="text-caption text-bad">{explain(revoke.error)}</p>}
       <DialogActions><Button onClick={onClose}>Hủy</Button><Button variant="dangerSolid" busy={revoke.isPending} onClick={() => revoke.mutate(a.id, { onSuccess: onClose })}>Ngắt kết nối</Button></DialogActions>
@@ -96,7 +96,7 @@ function Account({ a }: { a: GoogleAccount }) {
   return (
     <div role="row" style={{ '--inset': '16px' } as CSSProperties} className="row-sep flex flex-col gap-4 px-4 py-5 sm:px-5">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-callout font-semibold text-white" aria-hidden>{a.label.slice(0, 1).toUpperCase()}</span>
+        <span className="grid size-8 shrink-0 place-items-center rounded-field bg-accent text-callout font-semibold text-white" aria-hidden>{a.label.slice(0, 1).toUpperCase()}</span>
         <span className="min-w-0 flex-1 basis-44"><b className="block truncate text-headline">{a.label}</b><span className="block truncate text-caption text-ink-2">{a.email ?? 'Không rõ email'} · nối <Time iso={a.connected_at} as="when" /></span></span>
         <Badge tone={off ? 'bad' : 'ok'}>{off ? 'Đã ngắt' : 'Đang kết nối'}</Badge>
         <Button busy={reconnect.isPending} onClick={() => reconnect.mutate({ id: a.id, kinds: ['classroom', 'classroom_post', 'classroom_create', 'drive', 'drive_read'] }, { onSuccess: (r) => window.location.assign(r.url) })}><RefreshCw aria-hidden />Kết nối lại</Button>
@@ -104,7 +104,7 @@ function Account({ a }: { a: GoogleAccount }) {
           ...(off ? [] : [{ label: 'Ngắt kết nối', icon: <Power className="size-4" aria-hidden />, onClick: () => setDialog('revoke') }]),
           { label: 'Xóa tài khoản', icon: <Trash2 className="size-4" aria-hidden />, danger: true, divider: !off, onClick: () => setDialog('delete') }]} />
       </div>
-      {off ? <p className="text-footnote text-ink-2">Tài khoản đã bị ngắt, chưa có quyền nào. Bấm «Kết nối lại» và cho phép để dùng tiếp.</p> : (
+      {off ? <p className="text-footnote text-ink-2">Tài khoản đã bị ngắt, chưa có quyền nào. Bấm Kết nối lại và cho phép để dùng tiếp.</p> : (
         <ul aria-label="Quyền đã cấp" className="grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
           {PERMS.map((p) => {
             const on = a.can[p.key]
@@ -115,7 +115,7 @@ function Account({ a }: { a: GoogleAccount }) {
               </li>)
           })}
         </ul>)}
-      {!off && missing.length > 0 && <p className="text-caption text-ink-2">Muốn cấp thêm quyền, bấm «Kết nối lại» và tick đủ các mục ở màn hình Google.</p>}
+      {!off && missing.length > 0 && <p className="text-caption text-ink-2">Muốn cấp thêm quyền, bấm Kết nối lại và tick đủ các mục ở màn hình Google.</p>}
       {reconnect.isError && <p role="alert" className="text-caption text-bad">{explain(reconnect.error)}</p>}
       {dialog === 'revoke' && <RevokeAccountDialog a={a} onClose={() => setDialog(null)} />}
       {dialog === 'delete' && <DeleteAccountDialog a={a} onClose={() => setDialog(null)} />}

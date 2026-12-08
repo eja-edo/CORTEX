@@ -8,8 +8,9 @@ import type { ChatTurn, Proposal } from '../api/types'
 import { Badge, Button, Empty, EqualRow, ErrorBox, Loading, Notice, SidePanel, fieldCls, buttonCls } from '../components/ui'
 import { skillTitle } from '../components/skillName'
 import { Role } from '../api/enums'
+import { CARE_PAUSED, homeOf } from '../components/can'
 
-const SUGGESTIONS = ['Kỹ năng nào bị chặn nhiều nhất?', 'Có bao nhiêu khách đang bị bỏ rơi?', 'Nhân viên bỏ bao nhiêu nháp?', 'Kỹ năng nào nên tắt?']
+const SUGGESTIONS = CARE_PAUSED ? ['Kỹ năng nào bị chặn nhiều nhất?', 'Kỹ năng nào nên tắt?', 'Kỹ năng nào chạy nhiều nhất?'] : ['Kỹ năng nào bị chặn nhiều nhất?', 'Có bao nhiêu khách đang bị bỏ rơi?', 'Nhân viên bỏ bao nhiêu nháp?', 'Kỹ năng nào nên tắt?']
 type Line = ChatTurn & { refused?: boolean; verified?: boolean }
 
 function Card({ p }: { p: Proposal }) {
@@ -41,7 +42,7 @@ export function Assistant() {
   const [text, setText] = useState('')
   const end = useRef<HTMLDivElement>(null)
   useEffect(() => { end.current?.scrollIntoView?.({ block: 'end' }) }, [lines.length, chat.isPending])
-  if (me && !owner) return <Navigate to="/inbox" replace />
+  if (me && !owner) return <Navigate to={homeOf(me)} replace />
 
   const ask = (q: string) => {
     const question = q.trim()
@@ -59,7 +60,7 @@ export function Assistant() {
       <section aria-label="Trò chuyện với AI tổng" className="flex min-w-0 flex-1 flex-col">
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pt-3 pb-3 sm:px-7">
         <header className="glass sticky top-3 z-10 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card p-2 pr-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-ai-soft text-ai" aria-hidden><Bot className="size-5" /></span>
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-field bg-ai-soft text-ai" aria-hidden><Bot className="size-5" /></span>
           <div className="min-w-0 flex-1 basis-40"><h1 className="text-headline">AI tổng</h1><p className="text-caption text-ink-2">Giám sát mọi việc của AI · chỉ đề xuất, người quyết định</p></div>
           <Badge tone="ai" className="h-auto min-h-6 py-1 max-sm:whitespace-normal"><Lock className="mr-1 size-3.5 shrink-0" aria-hidden />Chỉ đọc số liệu · không đọc nội dung tin nhắn</Badge>
           <Button type="button" className="xl:hidden" onClick={() => setPanel(true)}>Đề xuất{!!proposals.data?.items.length && <Badge tone="solid">{proposals.data.items.length}</Badge>}</Button>
@@ -67,11 +68,11 @@ export function Assistant() {
           {lines.length === 0 && <Empty icon={Bot}>Hỏi AI tổng về số liệu, kỹ năng hoặc việc của AI. Ví dụ: “Kỹ năng nào bị chặn nhiều nhất?”</Empty>}
           {lines.map((l, i) => l.role === 'user'
             /* chat bubbles: iMessage shape, radius 20 with a small 6 corner at the tail (not a control or a frame) */
-            ? <div key={i} className="flex justify-end"><p className="max-w-[85%] rounded-[20px] rounded-br-[6px] bg-accent px-3.5 py-2 text-body text-white [overflow-wrap:anywhere] sm:max-w-[60%]">{l.content}</p></div>
+            ? <div key={i} className="flex justify-end"><p className="max-w-[85%] rounded-[13px] rounded-br-[4px] bg-accent px-3.5 py-2 text-body text-white [overflow-wrap:anywhere] sm:max-w-[60%]">{l.content}</p></div>
             : (
               <div key={i} className="flex items-end gap-2">
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-ai-soft text-ai" aria-hidden><Bot className="size-3.5" /></span>
-                <div className={clsx('flex max-w-[85%] min-w-0 flex-col gap-2 rounded-[20px] rounded-bl-[6px] px-3.5 py-2.5 text-body leading-relaxed sm:max-w-[70%]', l.refused ? 'bg-warn-soft text-warn' : 'bg-surface shadow-(--shadow-card)')}>
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-field bg-ai-soft text-ai" aria-hidden><Bot className="size-3.5" /></span>
+                <div className={clsx('flex max-w-[85%] min-w-0 flex-col gap-2 rounded-[13px] rounded-bl-[4px] px-3.5 py-2.5 text-body leading-relaxed sm:max-w-[70%]', l.refused ? 'bg-warn-soft text-warn' : 'bg-surface shadow-(--shadow-card)')}>
                   <p>{l.refused && <Lock className="mr-1.5 inline size-3.5" aria-hidden />}{l.content}</p>
                   {l.refused && <Link to="/inbox" className={buttonCls('secondary', 'sm')}>Mở trong Hộp thư</Link>}
                   {l.verified === false && <p className="text-caption text-ink-2">Câu này chưa có số liệu để kiểm chứng.</p>}

@@ -85,43 +85,47 @@ export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 const GIVE_UP = new ApiError(0, { code: 'UPLOAD_INTERRUPTED', message: 'Tải lên bị gián đoạn. Kiểm tra mạng rồi thử lại.' })
 const EXPIRED = new ApiError(410, { code: 'UPLOAD_EXPIRED', message: 'Phiên tải lên đã hết hạn. Hãy tải lại từ đầu.' })
 
-/** One request of the resumable protocol, to the session URL Cortex was given. No cookie and no CSRF token go to Google: the URL itself is the permission. */
-function sendChunk(url: string, body: Blob | null, range: string, onBytes?: (loaded: number) => void): Promise<{ status: number; range: string | null }> {
+/** An upload into Cortex's store (WP64): one signed URL per part, each good for that one part for a few hours. */
+export interface UploadTicket { upload_id: string; name: string; part_bytes: number; parts: { n: number; url: string }[] }
+
+/** One part, PUT to its signed URL. No cookie and no CSRF token go to the bucket: the URL itself is the permission. */
+function sendPart(url: string, body: Blob, onBytes?: (loaded: number) => void): Promise<number> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest()
     xhr.open('PUT', url)
-    xhr.setRequestHeader('Content-Range', range)
     xhr.upload.onprogress = (e) => { if (e.lengthComputable) onBytes?.(e.loaded) }
-    xhr.onload = () => resolve({ status: xhr.status, range: xhr.getResponseHeader('Range') })
+    xhr.onload = () => resolve(xhr.status)
     xhr.onerror = () => reject(new Error('network'))
     xhr.send(body)
   })
 }
 
-/** Sends a recording straight to Google Drive in chunks (Google: 308 = got it, send the next; 200/201 = finished). A dropped chunk is asked about
- *  and re-sent a few times; a recording can be hundreds of megabytes, so it is never held in memory whole. */
-export async function uploadToDrive(file: File, url: string, chunk: number, onProgress?: (percent: number) => void): Promise<void> {
-  const total = file.size
-  let sent = 0
-  let failures = 0
-  while (sent < total) {
-    const end = Math.min(sent + chunk, total)
-    try {
-      const r = await sendChunk(url, file.slice(sent, end), `bytes ${sent}-${end - 1}/${total}`, (n) => onProgress?.(Math.round(((sent + n) / total) * 100)))
-      if (r.status === 200 || r.status === 201) { onProgress?.(100); return }
-      if (r.status === 308) { sent = end; failures = 0; onProgress?.(Math.round((sent / total) * 100)); continue }
-      if (r.status === 404 || r.status === 410) throw EXPIRED
-      throw new Error(`status ${r.status}`)
-    } catch (e) {
-      if (e === EXPIRED || ++failures > 3) throw e === EXPIRED ? e : GIVE_UP
-      try {  // ask Google how much it has, then go on from there
-        const q = await sendChunk(url, null, `bytes */${total}`)
-        if (q.status === 200 || q.status === 201) { onProgress?.(100); return }
-        const have = /bytes=0-(\d+)/.exec(q.range ?? '')
-        if (q.status === 308 && have) sent = Number(have[1]) + 1  // no readable Range: try this chunk again
-      } catch { /* the next loop tries the same chunk again */ }
+const AT_ONCE = 3
+
+/** Sends a file straight to Cortex's store in parts, a few at a time; a part that fails is sent again a few times. A recording can be hundreds
+ *  of megabytes, so it is never held in memory whole: each part is a slice of the file. Cortex puts the parts together when told it is done. */
+export async function uploadParts(file: File, ticket: UploadTicket, onProgress?: (percent: number) => void): Promise<void> {
+  const total = file.size || 1
+  const sent = new Map<number, number>()
+  const report = () => onProgress?.(Math.min(100, Math.round(([...sent.values()].reduce((a, b) => a + b, 0) / total) * 100)))
+  const queue = [...ticket.parts]
+  const one = async (p: { n: number; url: string }) => {
+    const slice = file.slice((p.n - 1) * ticket.part_bytes, Math.min(p.n * ticket.part_bytes, file.size))
+    for (let failures = 0; ; failures++) {
+      try {
+        const status = await sendPart(p.url, slice, (n) => { sent.set(p.n, n); report() })
+        if (status >= 200 && status < 300) { sent.set(p.n, slice.size); report(); return }
+        if (status === 403) throw EXPIRED  // the signature ran out
+        throw new Error(`status ${status}`)
+      } catch (e) {
+        sent.set(p.n, 0)
+        if (e === EXPIRED || failures >= 3) throw e === EXPIRED ? e : GIVE_UP
+      }
     }
   }
+  const worker = async () => { for (let p = queue.shift(); p; p = queue.shift()) await one(p) }
+  await Promise.all(Array.from({ length: Math.min(AT_ONCE, queue.length) }, worker))
+  onProgress?.(100)
 }
 
 export const get = <T>(path: string) => api<T>('GET', path)

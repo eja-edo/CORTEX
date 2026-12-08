@@ -23,23 +23,33 @@ ClientFactory = Callable[[m.Class], ClassroomClient]
 
 
 class DecisionRefused(CortexError):
-    """`.code`: NOT_FOUND | ALREADY_DECIDED | BAD_SCORES | NOT_OURS | NO_GUIDE | or a Classroom code (PERMISSION_DENIED, …)"""
+    """`.code`: NOT_FOUND | ALREADY_DECIDED | BUSY | BAD_SCORES | NOT_OURS | NO_GUIDE | or a Classroom code (PERMISSION_DENIED, …)"""
 
     def __init__(self, code: str, detail: str = "") -> None:
         super().__init__(code)
         self.code, self.detail = code, detail
 
 
+BY_HAND = ("pending", "queued", "proposed", "skipped", "failed")  # what a teacher may grade themselves (WP57): not while the AI holds it, not once decided
+
+
 async def decide(tenant_id: UUID, item_id: UUID, *, action: Literal["approve", "reject"], by: str, scores: dict[str, float] | None = None,
                  feedback: str | None = None, write: Write = "none", client_factory: ClientFactory = open_source,
-                 now: datetime | None = None) -> dict[str, Any]:
+                 now: datetime | None = None, manual: bool = False) -> dict[str, Any]:
+    """`manual`: the teacher grades it themselves (WP57), with no suggestion needed: the marks are theirs and must be given; an item waiting
+    for the AI, or one the AI could not read, may be graded this way too. If Google refuses, the item goes back to where it was."""
     now = now or datetime.now(UTC)
     async with tenant_session(tenant_id) as s:
         item = await s.get(m.GradeItem, item_id, with_for_update=True)
         if item is None:
             raise DecisionRefused("NOT_FOUND")
-        if item.status != "proposed":
+        if manual and item.status == "working":
+            raise DecisionRefused("BUSY")  # the AI is reading it right now: a few seconds, then the teacher's grade wins over its suggestion
+        if item.status not in (BY_HAND if manual else ("proposed",)):
             raise DecisionRefused("ALREADY_DECIDED")
+        if manual and scores is None:
+            raise DecisionRefused("BAD_SCORES", "Hãy nhập điểm từng tiêu chí")
+        before = (item.status, item.error)
         if action == "reject":
             item.status, item.decided_by, item.decided_at = "rejected", by, now
             return {"status": "rejected"}
@@ -55,14 +65,15 @@ async def decide(tenant_id: UUID, item_id: UUID, *, action: Literal["approve", "
         if write != "none" and assignment.origin != "app":
             raise DecisionRefused("NOT_OURS", "Bài tập này không do ứng dụng tạo nên Google không cho ghi điểm; hãy nhập tay trên Classroom.")
         total = round(sum(marks.values()), 2)
-        item.final = {"scores": marks, "total": total, "max_points": float(guide.max_points), "write": write,
-                      "feedback": (feedback if feedback is not None else item.proposal["feedback"]).strip()}
+        said = feedback if feedback is not None else ("" if manual else item.proposal["feedback"])
+        item.final = {"scores": marks, "total": total, "max_points": float(guide.max_points), "write": write, "feedback": (said or "").strip(),
+                      **({"manual": True} if manual else {})}
         item.status, item.decided_by, item.decided_at, item.write_mode = "approved", by, now, write  # decided before Google is called: a second click is refused
         cls = await s.get(m.Class, assignment.class_id)
         work = CourseWork(assignment.coursework_id, cls.course_id, assignment.title, "", float(guide.max_points), "PUBLISHED", None, True)
         if by == "auto":
             await record(s, tenant_id, actor="system:grader-auto", role="system", category="grading", action="grade.auto_written",
-                         summary=f"Tự ghi điểm bài «{assignment.title}» (lớp «{cls.name}»)", obj=("grade_item", str(item.id), assignment.title),
+                         summary=f"Tự ghi điểm bài {assignment.title} (lớp {cls.name})", obj=("grade_item", str(item.id), assignment.title),
                          metadata={"total": total, "write": write})
         sub_id = item.submission_id
         client = client_factory(cls) if write != "none" else None
@@ -79,7 +90,7 @@ async def decide(tenant_id: UUID, item_id: UUID, *, action: Literal["approve", "
     except ClassroomError as e:
         async with tenant_session(tenant_id) as s:  # Google said no: the item is a suggestion again, as if nothing had been clicked
             item = await s.get(m.GradeItem, item_id, with_for_update=True)
-            item.status, item.final, item.decided_by, item.decided_at, item.write_mode, item.error = "proposed", None, None, None, None, e.code
+            item.status, item.final, item.decided_by, item.decided_at, item.write_mode, item.error = before[0], None, None, None, None, e.code
         raise DecisionRefused(e.code) from None
     async with tenant_session(tenant_id) as s:
         item = await s.get(m.GradeItem, item_id, with_for_update=True)

@@ -18,7 +18,7 @@ function InviteOwner({ tenantId, onClose }: { tenantId: string; onClose: () => v
     <Modal title="Mời thêm chủ" onClose={onClose}>
       {invite.data ? (
         <div className="flex flex-col gap-3">
-          <Notice tone={invite.data.mail_sent ? 'ok' : 'warn'}>{invite.data.mail_sent ? `Đã gửi thư mời tới ${invite.data.email}.` : `Đã tạo tài khoản nhưng thư tới ${invite.data.email} chưa gửi được; bấm «Gửi lại liên kết» ở dòng của người đó.`}</Notice>
+          <Notice tone={invite.data.mail_sent ? 'ok' : 'warn'}>{invite.data.mail_sent ? `Đã gửi thư mời tới ${invite.data.email}.` : `Đã tạo tài khoản nhưng thư tới ${invite.data.email} chưa gửi được; bấm Gửi lại liên kết ở dòng của người đó.`}</Notice>
           <DialogActions><Button onClick={onClose}>Đóng</Button></DialogActions>
         </div>
       ) : (
@@ -76,7 +76,7 @@ function EditAccount({ tenantId, who, onClose }: { tenantId: string; who: AdminA
         <div className="flex flex-col gap-3">
           <Notice tone={done.mail_sent === false ? 'warn' : 'ok'}>
             {!done.email_moved ? 'Đã lưu.'
-              : who.invited ? (done.mail_sent ? `Đã đổi email và gửi lại thư mời tới ${done.email}. Liên kết gửi tới địa chỉ cũ không còn dùng được.` : `Đã đổi email sang ${done.email}, nhưng thư mời chưa gửi được; bấm «Gửi lại thư mời».`)
+              : who.invited ? (done.mail_sent ? `Đã đổi email và gửi lại thư mời tới ${done.email}. Liên kết gửi tới địa chỉ cũ không còn dùng được.` : `Đã đổi email sang ${done.email}, nhưng thư mời chưa gửi được; bấm Gửi lại thư mời.`)
               : `Đã đổi email sang ${done.email}; ${done.sessions_ended} thiết bị bị đăng xuất.${done.mail_sent ? ` Địa chỉ cũ (${who.email}) đã nhận thư báo.` : ' Thư báo tới địa chỉ cũ chưa gửi được.'}`}</Notice>
           <DialogActions><Button onClick={onClose}>Đóng</Button></DialogActions>
         </div>

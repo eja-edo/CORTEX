@@ -10,6 +10,7 @@ from cortex_leads.db import models as m
 from cortex_leads.db.session import system_session, tenant_session
 from cortex_leads.sandbox.kinds import kind_of
 from cortex_leads.supervisor.narrative import narrate
+from cortex_leads.timetable.days import make_due
 
 log = logging.getLogger(__name__)
 
@@ -20,6 +21,10 @@ async def cron_once(now: datetime, gateway: Any = None) -> int:
         tenants = (await s.execute(select(m.Tenant.id, m.Tenant.timezone).where(m.Tenant.status == "active"))).all()
     made = 0
     for tid, tz in tenants:
+        try:
+            made += await make_due(tid, tz, now)  # lịch học: the days of the lessons that have started, in a transaction of their own
+        except Exception:
+            log.exception("cron job failed: timetable")
         async with tenant_session(tid) as session:
             for sb in (await session.execute(select(m.Sandbox).where(m.Sandbox.status == "active"))).scalars().all():
                 for slot_of, job in (kind_of(sb.purpose).jobs() if kind_of(sb.purpose) else []):

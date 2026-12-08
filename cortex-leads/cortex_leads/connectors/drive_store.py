@@ -75,15 +75,15 @@ class DriveUploader:
         except httpx.HTTPError:
             raise DriveError("UPSTREAM") from None
 
-    async def ensure_folder(self, folder_id: str | None, name: str = FOLDER_NAME) -> str:
-        """The id of Cortex's folder in this Drive: the one we made before if it is still there, else a new one called `name`."""
+    async def ensure_folder(self, folder_id: str | None, name: str = FOLDER_NAME, parent: str | None = None) -> str:
+        """The id of Cortex's folder in this Drive: the one we made before if it is still there, else a new one called `name` (in `parent`)."""
         if folder_id:
             r = await self._send("GET", f"{self._base}/files/{folder_id}", params={"fields": "id,trashed"})
             if r.status_code == 200 and not r.json().get("trashed"):
                 return folder_id
             if r.status_code not in (200, 404):
                 raise _refused(r)
-        r = await self._send("POST", f"{self._base}/files", params={"fields": "id"}, json={"name": name, "mimeType": FOLDER_MIME})
+        r = await self._send("POST", f"{self._base}/files", params={"fields": "id"}, json={"name": name, "mimeType": FOLDER_MIME, **({"parents": [parent]} if parent else {})})
         if r.status_code >= 300:
             raise _refused(r)
         return r.json()["id"]
@@ -94,7 +94,7 @@ class DriveUploader:
         if meta.status_code >= 300:
             raise _refused(meta)
         try:
-            headers = {**await self._auth.headers(), **({"Range": range_header} if range_header and RANGE.match(range_header) else {})}
+            headers = {**await self._auth.headers(), "Accept-Encoding": "identity", **({"Range": range_header} if range_header and RANGE.match(range_header) else {})}
         except httpx.HTTPError:
             raise DriveError("UNAUTHENTICATED") from None
         request = self._http.build_request("GET", f"{self._base}/files/{file_id}", params={"alt": "media"}, headers=headers)
@@ -109,6 +109,36 @@ class DriveUploader:
             raise _refused(r)
         kept = {k: r.headers[k] for k in ("content-length", "content-range", "accept-ranges") if k in r.headers}
         return DriveStream(r.status_code, {"accept-ranges": "bytes", **kept}, meta.json().get("mimeType", "application/octet-stream"), r)
+
+    async def open_export(self, file_id: str, mime: str) -> DriveStream:
+        """A Google Docs / Slides / Sheets file as `mime` (a PDF, for a teacher to read in the page), streamed through without being kept."""
+        try:
+            headers = {**await self._auth.headers(), "Accept-Encoding": "identity"}  # passed on as it comes
+        except httpx.HTTPError:
+            raise DriveError("UNAUTHENTICATED") from None
+        request = self._http.build_request("GET", f"{self._base}/files/{file_id}/export", params={"mimeType": mime}, headers=headers)
+        try:
+            r = await self._http.send(request, stream=True)
+        except httpx.HTTPError:
+            raise DriveError("UPSTREAM") from None
+        if r.status_code >= 300:
+            await r.aclose()
+            raise _refused(r)
+        return DriveStream(r.status_code, {k: r.headers[k] for k in ("content-length",) if k in r.headers}, mime, r)
+
+    async def file_info(self, file_id: str) -> dict[str, Any]:
+        """{id, name, parents, properties, mimeType, trashed} of one file, or DriveError (NOT_FOUND for one this sign-in cannot see)."""
+        r = await self._send("GET", f"{self._base}/files/{file_id}", params={"fields": "id,name,size,parents,properties,mimeType,trashed,createdTime"})
+        if r.status_code >= 300:
+            raise _refused(r)
+        return r.json()
+
+    async def copy_as(self, file_id: str, name: str, mime: str, folder_id: str) -> str:
+        """A copy of an Office file that Google has turned into `mime` (a Google document), for `open_export` to read as a PDF. Its id."""
+        r = await self._send("POST", f"{self._base}/files/{file_id}/copy", params={"fields": "id"}, json={"name": name, "mimeType": mime, "parents": [folder_id]})
+        if r.status_code >= 300:
+            raise _refused(r)
+        return r.json()["id"]
 
     async def trash_file(self, file_id: str) -> None:
         """Moves the file to the Drive's bin (the teacher can still restore it there). A file that is already gone counts as done."""

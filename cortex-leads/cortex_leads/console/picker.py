@@ -86,7 +86,7 @@ async def picker_token(body: PickerTokenIn, sess: Session = need("grading.use"))
     except ga.GoogleSetupError:
         raise HTTPException(409, {"code": "UNAUTHENTICATED", "message": "Phiên kết nối Google của tài khoản này đã hết hạn hoặc bị thu hồi. Hãy kết nối lại Google"}) from None
     async with tenant_session(sess.caller.tenant_id) as s:
-        await audit(sess, s, "config", "google.picker_token", f"Mở hộp chọn tệp Drive của «{label}»", obj=("google_account", str(body.account_id), label),
+        await audit(sess, s, "config", "google.picker_token", f"Mở hộp chọn tệp Drive của {label}", obj=("google_account", str(body.account_id), label),
                     metadata={"scope": "drive.file", **({"class_id": str(body.class_id)} if body.class_id else {})})  # never the token
     st = get_settings()
     return {"token": token, "expires_in": ttl, "api_key": st.GOOGLE_PICKER_API_KEY, "app_id": st.GOOGLE_PROJECT_NUMBER, "email": email}

@@ -22,6 +22,7 @@ from cortex_leads.connectors.classroom import (
 from cortex_leads.connectors.google_accounts import secret_of_account
 from cortex_leads.connectors.speech import Transcriber, open_transcriber
 from cortex_leads.core.ids import uuid7
+from cortex_leads.core.timefmt import wire
 from cortex_leads.db import models as m
 from cortex_leads.db.session import list_active_tenants, system_session, tenant_session
 from cortex_leads.grader.auto import auto_ok
@@ -60,9 +61,28 @@ class Job:
     token: datetime
 
 
+async def hand_in_again(session: AsyncSession, key: list[Any], handed_in: datetime, status: str, link: str | None, now: datetime) -> bool:
+    """The student handed the work in again: what was read, suggested or decided was about the old one, so the row goes back to the
+    queue. A decision a person (or `auto_write`) made is kept in `previous`. A row being graded right now is left for the next pass."""
+    item = (await session.execute(select(m.GradeItem).where(*key))).scalar_one()
+    if handed_in <= (item.handed_in_at or item.created_at):
+        item.handed_in_at = item.handed_in_at or handed_in
+        return False
+    await session.refresh(item, with_for_update=True)
+    if item.status == "working":
+        return False
+    if item.status in ("approved", "rejected"):
+        item.previous = [*item.previous, {"status": item.status, "final": item.final, "decided_by": item.decided_by,
+                                          "decided_at": wire(item.decided_at), "written": item.written_at is not None}]
+    item.status, item.handed_in_at, item.link, item.created_at, item.attempts, item.attachments = status, handed_in, link, now, 0, []
+    item.claimed_at = item.finished_at = item.decided_at = item.written_at = None
+    item.content = item.content_kind = item.proposal = item.final = item.error = item.decided_by = item.write_mode = None
+    return True
+
+
 async def discover(session: AsyncSession, sandbox: m.Sandbox, cls: m.Class, client: ClassroomClient, now: datetime) -> int:
-    """Queue what was handed in on course work that has a guide (an assignment with criteria). Idempotent on (sandbox, assignment, submission).
-    In `manual` mode the submissions wait as `pending`: nothing is graded until a person asks."""
+    """Queue what was handed in on course work that has a guide (an assignment with criteria). Idempotent on (sandbox, assignment, submission);
+    one handed in again since is queued again. In `manual` mode the submissions wait as `pending`: nothing is graded until a person asks."""
     if not valid_id(cls.course_id or ""):
         return 0
     guides = {a.coursework_id: a for a in (await session.execute(select(m.Assignment).where(
@@ -88,9 +108,13 @@ async def discover(session: AsyncSession, sandbox: m.Sandbox, cls: m.Class, clie
                     names[sub.user_id] = ""  # the name is a convenience for the teacher; its absence is not a reason to skip the work
             got = await session.execute(insert(m.GradeItem).values(
                 id=uuid7(), tenant_id=sandbox.tenant_id, sandbox_id=sandbox.id, assignment_id=guides[work.id].id, submission_id=sub.id,
-                student_ref=sub.user_id, student_name=names[sub.user_id] or None, link=sub.link, status=status, created_at=now)
+                student_ref=sub.user_id, student_name=names[sub.user_id] or None, link=sub.link, status=status, created_at=now, handed_in_at=sub.handed_in)
                 .on_conflict_do_nothing().returning(m.GradeItem.id))
-            n += got.scalar() is not None
+            if got.scalar() is not None:
+                n += 1
+            elif sub.handed_in:
+                n += await hand_in_again(session, [m.GradeItem.sandbox_id == sandbox.id, m.GradeItem.assignment_id == guides[work.id].id,
+                                                   m.GradeItem.submission_id == sub.id], sub.handed_in, status, sub.link, now)
     return n
 
 
@@ -127,6 +151,7 @@ async def process(tenant_id: Any, sandbox_id: Any, job: Job, course_id: str, cli
         log.exception("grade item %s: could not read the submission", job.id)
         await _end(tenant_id, job, now, code="READ_FAILED")
         return False
+    # Three short turns: the item's row is never locked while the model thinks, so a teacher who acts meanwhile is told BUSY at once.
     async with tenant_session(tenant_id) as s:
         sandbox = await s.get(m.Sandbox, sandbox_id)
         row = await queue.mine(s, m.GradeItem, job.id, job.token)
@@ -145,19 +170,33 @@ async def process(tenant_id: Any, sandbox_id: Any, job: Job, course_id: str, cli
         if await check_budget(s, sandbox, "tokens", now) or await check_budget(s, sandbox, "runs", now):
             queue.release(row)
             return False
+        student_name = row.student_name
+    proposal: dict[str, Any] | None = None
+    failed = ""
+    async with tenant_session(tenant_id) as s:  # holds only the run, which is kept when the model fails too: its tokens were spent
+        sandbox = await s.get(m.Sandbox, sandbox_id)
         try:
-            async with s.begin_nested():
-                row.proposal = await propose(s, sandbox, skill, guide, work, row.student_name, gateway, now)
-                if work.images:
-                    row.content = row.proposal.get("transcript") or work.text  # what the model read, for the teacher to hold against the photo
+            proposal = await propose(s, sandbox, skill, guide, work, student_name, gateway, now)
         except GradeFailed as e:
-            queue.fail(row, e.code, now)
+            failed = e.code
+    async with tenant_session(tenant_id) as s:
+        row = await queue.mine(s, m.GradeItem, job.id, job.token)
+        if row is None:
+            log.warning("grade item %s was taken over by another worker: result dropped", job.id)
             return False
+        if proposal is None:
+            queue.fail(row, failed, now)
+            return False
+        row.proposal = proposal
+        if work.images:
+            row.content = proposal.get("transcript") or work.text  # what the model read, for the teacher to hold against the photo
         row.status, row.error, row.finished_at = "proposed", None, now
+        assignment = await s.get(m.Assignment, row.assignment_id)
         cls = await s.get(m.Class, assignment.class_id)
-        auto = cls.grading_mode == "auto_write" and auto_ok(row.proposal, assignment)
-        if not auto:
-            await notify.enqueue(s, tenant_id, "grading", row.id, now)
+        # a grade decided on an earlier hand-in is never overwritten without a person
+        auto = cls.grading_mode == "auto_write" and not row.previous and auto_ok(proposal, assignment)
+        if not auto:  # `again`: an earlier hand-in of this row may have been announced; a row is proposed once per hand-in
+            await notify.enqueue(s, tenant_id, "grading", row.id, now, again=True)
     if auto:
         await _auto_write(tenant_id, job, client, now)
     return True

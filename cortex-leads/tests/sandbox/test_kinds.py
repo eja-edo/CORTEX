@@ -57,7 +57,7 @@ async def test_the_command_line_brings_a_lesson_sandbox_up_with_its_skill_live(t
         sb = (await s.execute(select(m.Sandbox))).scalar_one()
         skills = (await s.execute(select(m.SkillVersion))).scalars().all()
     assert (sb.purpose, sb.profile_ref) == ("lesson_recap", "lesson_recapper@1")
-    assert [(k.name, k.status) for k in skills] == [("tom-tat-buoi-hoc", "live")]
+    assert sorted((k.name, k.status) for k in skills) == [("cau-hoi-trong-video", "live"), ("cham-ghi-am", "live"), ("nhan-xet-hoc-sinh", "live"), ("tom-tat-buoi-hoc", "live")]  # WP55: remarks per student come with it
 
 
 async def test_a_new_tenant_comes_up_with_its_customer_care_skills_live_and_the_trial_one_left_off(tenant_factory):

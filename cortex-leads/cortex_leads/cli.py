@@ -461,6 +461,7 @@ async def cmd_classroom(a: argparse.Namespace) -> None:
 
 async def cmd_lessons(a: argparse.Namespace) -> None:
     """The lesson_recap loop, apart from `worker` because a transcription takes minutes and must not hold up replies."""
+    from cortex_leads.lessons.files_job import files_once
     from cortex_leads.lessons.job import lessons_once
     from cortex_leads.lessons.post import post_once
     from cortex_leads.notify.worker import notify_once
@@ -468,6 +469,7 @@ async def cmd_lessons(a: argparse.Namespace) -> None:
     gateway = _gateway()
     while True:
         try:
+            await files_once(datetime.now(UTC))  # documents' PDFs, unfinished uploads (WP64): quick, before the long recordings
             made = await lessons_once(datetime.now(UTC), gateway)
             await post_once(datetime.now(UTC))  # the recap goes to the class's Classroom course; Mezon below is the optional extra
             await notify_once(datetime.now(UTC))
@@ -478,6 +480,56 @@ async def cmd_lessons(a: argparse.Namespace) -> None:
         if a.once:
             return
         await asyncio.sleep(a.interval)
+
+
+async def cmd_notices(a: argparse.Namespace) -> None:
+    """The bell's loop (WP72): reminds a class five minutes before a lesson and pushes queued notices to the browsers that asked."""
+    from cortex_leads.notify.notices import notices_once
+
+    while True:
+        try:
+            reminded, pushed = await notices_once(datetime.now(UTC))
+            if reminded or pushed:
+                log.info("notices pass: reminders=%s dealt=%s", reminded, pushed)
+        except Exception:
+            log.exception("notices pass failed")
+        if a.once:
+            return
+        await asyncio.sleep(a.interval)
+
+
+async def cmd_vapid_key(a: argparse.Namespace) -> None:
+    """A new key for browser push, to put in CL_VAPID_PRIVATE_KEY. Changing it later makes every browser subscribe again."""
+    from cortex_leads.notify.webpush import new_key
+
+    print(f"CL_VAPID_PRIVATE_KEY={new_key()}")
+
+
+async def cmd_media(a: argparse.Namespace) -> None:
+    """Lesson videos' player versions and the removal of originals no longer needed (WP66), apart from `lessons`: an encode takes as long as
+    the lesson, and the words must not wait for it."""
+    from cortex_leads.lessons.media_job import media_once
+
+    while True:
+        try:
+            made = await media_once(datetime.now(UTC))
+            if made:
+                log.info("media pass: player versions=%s", made)
+        except Exception:
+            log.exception("media pass failed")
+        if a.once:
+            return
+        await asyncio.sleep(a.interval)
+
+
+async def cmd_ensure_bucket(a: argparse.Namespace) -> None:
+    """Makes the bucket of CL_STORAGE_* when it is not there (a developer's MinIO). A real R2 bucket is made once in Cloudflare."""
+    from cortex_leads.connectors.object_store import S3Store, get_store
+
+    store = get_store()
+    if isinstance(store, S3Store):
+        await store.ensure_bucket()
+    print("bucket ready")
 
 
 async def cmd_import_catalog(a: argparse.Namespace) -> None:
@@ -491,7 +543,7 @@ async def cmd_import_catalog(a: argparse.Namespace) -> None:
     print(f"new_versions={r.new + r.changed} unchanged={r.unchanged}")
 
 
-LONG_RUNNING = {"worker", "lessons", "classroom"}
+LONG_RUNNING = {"worker", "lessons", "classroom", "media", "notices"}
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -507,6 +559,7 @@ def main(argv: list[str] | None = None) -> None:
     uid = {"type": UUID, "required": True}
     add("create-tenant", cmd_create_tenant, ("--name", {"required": True}),
         ("--timezone", {"default": "Asia/Ho_Chi_Minh"}))
+    add("ensure-bucket", cmd_ensure_bucket)
     add("create-admin", cmd_create_admin, ("--email", {"required": True}), ("--name", {"required": True}))
     add("reset-admin-mfa", cmd_reset_admin_mfa, ("--email", {"required": True}))
     add("ensure-sandboxes", cmd_ensure_sandboxes, ("--tenant", uid))
@@ -552,6 +605,9 @@ def main(argv: list[str] | None = None) -> None:
     add("classroom", cmd_classroom, ("--interval", {"type": float, "default": 60.0}), ("--once", {"action": "store_true"}))
     add("lessons", cmd_lessons, ("--interval", {"type": float, "default": 60.0}),
         ("--once", {"action": "store_true"}))
+    add("media", cmd_media, ("--interval", {"type": float, "default": 60.0}), ("--once", {"action": "store_true"}))
+    add("notices", cmd_notices, ("--interval", {"type": float, "default": 20.0}), ("--once", {"action": "store_true"}))
+    add("vapid-key", cmd_vapid_key)
     add("import-catalog", cmd_import_catalog, ("csv", {}), ("--tenant", uid))
     args = p.parse_args(argv)
     if args.cmd in LONG_RUNNING:  # one-shot commands keep print: their output is the answer (and may be a secret shown once), not a log line

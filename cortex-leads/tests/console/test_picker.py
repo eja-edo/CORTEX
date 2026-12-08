@@ -122,6 +122,6 @@ def test_the_page_may_load_googles_dialog_only_when_the_picker_is_configured(mon
     monkeypatch.setenv("CL_GOOGLE_PROJECT_NUMBER", APP)
     get_settings.cache_clear()
     try:
-        assert "https://apis.google.com" in spa.csp() and "frame-src https://docs.google.com" in spa.csp() and "frame-ancestors 'none'" in spa.csp()
+        assert "https://apis.google.com" in spa.csp() and "frame-src 'self' https://docs.google.com" in spa.csp() and "frame-ancestors 'none'" in spa.csp()
     finally:
         get_settings.cache_clear()

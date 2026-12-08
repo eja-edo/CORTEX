@@ -1,312 +1,292 @@
 @import "tailwindcss";
 
-/* iOS 26 Liquid Glass — the one place every size, colour and curve of the console comes from.
-   Sources: Apple HIG (Typography: Dynamic Type "Large"; Color: iOS 26 system colours; Buttons; Materials) and the iOS 26 UI kit.
-   The visual reference is web/public/specimen.html (served at /app/specimen.html). Token NAMES are kept from before so every page still
-   resolves; their values now follow the standard. */
-
 @property --glow { syntax: "<number>"; inherits: false; initial-value: 0; }
 
+/* Figma UI3 — the one place every size, colour and curve of the console comes from.
+   Sources: Figma's own interface (UI3, 2024–) as its plugin theme variables publish it (--figma-color-*), its type ramp
+   (body-medium 11/16, body-large 13/22, heading-small 13, heading-large 24), 5px control and 13px panel corners, 24/32 control heights
+   and elevation shadows. Token NAMES are kept from before so every page still resolves; their values now follow Figma. */
+
 @theme {
-  /* SF Pro where the system has it (Apple), Inter everywhere else: the closest face to SF, with full Vietnamese. */
-  --font-sans: -apple-system, BlinkMacSystemFont, "Inter Variable", Inter, "Noto Sans", system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
-  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --font-sans: "Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Noto Sans", system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  --font-mono: "Roboto Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  /* Figma sets Inter at 450 for text and 550 for strong text, not 400/600. */
+  --font-weight-normal: 450;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 550;
+  --font-weight-bold: 650;
 
-  /* ---- Colour (light) — iOS 26 system colours. Text-coloured tokens use the system's increased-contrast variant so they read on white. ---- */
-  --color-app: rgb(242 242 247);            /* systemGroupedBackground */
-  --color-surface: #ffffff;                 /* secondarySystemGroupedBackground: cards, lists */
-  --color-surface-2: rgb(242 242 247);      /* tertiary: a tile inside a card */
-  --color-line: rgb(60 60 67 / 0.29);       /* separator */
-  --color-line-strong: rgb(60 60 67 / 0.36);
-  --color-fill: rgb(118 118 128 / 0.12);    /* tertiarySystemFill: gray buttons, fields, tracks */
-  --color-fill-2: rgb(120 120 128 / 0.2);   /* systemFill: hover / pressed / off track */
-  --color-ink: #000000;                     /* label */
-  --color-ink-2: rgb(60 60 67 / 0.6);       /* secondaryLabel */
-  --color-ink-3: rgb(60 60 67 / 0.3);       /* tertiaryLabel: placeholders, chevrons, disabled — never body text */
-  --color-accent: rgb(0 136 255);           /* System Blue: the app accent */
-  --color-accent-hover: rgb(0 118 230);
-  --color-accent-soft: rgb(0 136 255 / 0.12);
-  --color-ok: rgb(0 137 50);    --color-ok-soft: rgb(52 199 89 / 0.16);
-  --color-warn: rgb(197 83 0);  --color-warn-soft: rgb(255 141 40 / 0.16);
-  --color-bad: rgb(233 21 45);  --color-bad-soft: rgb(255 56 60 / 0.12);
-  --color-ai: rgb(176 47 194);  --color-ai-soft: rgb(203 48 224 / 0.1);
-  --color-scrim: rgb(0 0 0 / 0.2);
-  --color-system-green: rgb(52 199 89);     /* switch on, success dots: the bright system colour, not text */
-  --color-system-red: rgb(255 56 60);
-  --color-system-gray: rgb(142 142 147);  /* a neutral icon square */
-  --color-bubble: rgb(233 233 235);       /* an incoming message (iMessage grey) */
-  --color-seg-pill: #ffffff;                /* the chosen segment */
+  /* ---- Colour (light) = --figma-color-* ---- */
+  --color-app: #f5f5f5;                     /* canvas */
+  --color-surface: #ffffff;                 /* bg: panels, cards, tables */
+  --color-surface-2: #f5f5f5;               /* bg-secondary: a tile inside a card */
+  --color-line: #e6e6e6;                    /* border */
+  --color-line-strong: #d9d9d9;
+  --color-fill: #f5f5f5;                    /* bg-secondary / bg-hover: fields, gray buttons, tracks */
+  --color-fill-2: #e6e6e6;                  /* bg-tertiary: pressed, off track */
+  --color-ink: rgb(0 0 0 / 0.9);            /* text */
+  --color-ink-2: rgb(0 0 0 / 0.5);          /* text-secondary */
+  --color-ink-3: rgb(0 0 0 / 0.3);          /* text-tertiary: placeholders, disabled */
+  --color-accent: #0d99ff;                  /* bg-brand */
+  --color-accent-hover: #007be5;
+  --color-accent-soft: #e5f4ff;             /* bg-selected / bg-brand-tertiary */
+  --color-ok: #009951;   --color-ok-soft: #cff7d3;
+  --color-warn: #b86200; --color-warn-soft: #fff1c2;
+  --color-bad: #dc3412;  --color-bad-soft: #ffe2e0;
+  --color-ai: #8638e5;   --color-ai-soft: #f1e5ff;   /* component purple */
+  --color-scrim: rgb(0 0 0 / 0.3);
+  --color-system-green: #14ae5c;
+  --color-system-red: #f24822;
+  --color-system-gray: #b3b3b3;
+  --color-bubble: #f5f5f5;
+  --color-seg-pill: #ffffff;
+  --color-menu: #1e1e1e;                    /* Figma menus are dark in both themes */
+  --color-menu-ink: #ffffff;
+  --color-menu-ink-2: rgb(255 255 255 / 0.5);
 
-  /* ---- Radius ---- controls are capsules (rounded-full). Containers: */
-  --radius-field: 10px;   /* text field, select, text area (a capsule only for search) */
-  --radius-tile: 6px;     /* icon square, tile inside a card (26 − 16 ≈ concentric) */
-  --radius-menu: 14px;    /* menu, popover, picker list (rows inside: 8 = 14 − 6) */
-  --radius-card: 12px;    /* grouped list, content card, table — iOS Settings measures ≈10pt (user's screenshot, 2026-11-16) */
-  --radius-pane: 16px;    /* floating sidebar / side panel / inbox columns */
-  --radius-sheet: 20px;   /* dialog, alert, sheet */
+  /* ---- Radius: 5 for every control, 13 for panels, menus and dialogs ---- */
+  --radius-field: 5px;
+  --radius-tile: 5px;
+  --radius-menu: 13px;
+  --radius-card: 8px;
+  --radius-pane: 13px;
+  --radius-sheet: 13px;
 
-  /* ---- Type: Apple Dynamic Type (Large). size / leading / weight; tracking from Inter's dynamic metrics (≈ SF Pro's table). ---- */
-  --text-large-title: 34px; --text-large-title--line-height: 41px; --text-large-title--letter-spacing: -0.0218em; --text-large-title--font-weight: 700;
-  --text-title: 28px;    --text-title--line-height: 34px; --text-title--letter-spacing: -0.0209em; --text-title--font-weight: 700;   /* Title 1 */
-  --text-title-sm: 28px; --text-title-sm--line-height: 34px; --text-title-sm--letter-spacing: -0.0209em; --text-title-sm--font-weight: 700; /* page title on a phone = Title 1 too */
-  --text-title2: 22px;   --text-title2--line-height: 28px; --text-title2--letter-spacing: -0.0183em; --text-title2--font-weight: 700;
-  --text-title3: 20px;   --text-title3--line-height: 25px; --text-title3--letter-spacing: -0.0167em; --text-title3--font-weight: 600;
-  --text-headline: 17px; --text-headline--line-height: 22px; --text-headline--letter-spacing: -0.0128em; --text-headline--font-weight: 600;
-  --text-body: 17px;     --text-body--line-height: 22px; --text-body--letter-spacing: -0.0128em;
-  --text-callout: 16px;  --text-callout--line-height: 21px; --text-callout--letter-spacing: -0.011em;
-  --text-subhead: 15px;  --text-subhead--line-height: 20px; --text-subhead--letter-spacing: -0.0088em;
-  --text-footnote: 13px; --text-footnote--line-height: 18px; --text-footnote--letter-spacing: -0.0032em;
-  --text-caption: 12px;  --text-caption--line-height: 16px; --text-caption--letter-spacing: 0.0005em;   /* Caption 1 */
-  --text-caption2: 11px; --text-caption2--line-height: 13px; --text-caption2--letter-spacing: 0.0048em;
+  /* ---- Type (touch / narrow; the desktop takes Figma's own ramp below) ---- */
+  --text-large-title: 24px; --text-large-title--line-height: 32px; --text-large-title--letter-spacing: -0.019em; --text-large-title--font-weight: 650;
+  --text-title: 20px;    --text-title--line-height: 28px; --text-title--letter-spacing: -0.017em; --text-title--font-weight: 650;
+  --text-title-sm: 20px; --text-title-sm--line-height: 28px; --text-title-sm--letter-spacing: -0.017em; --text-title-sm--font-weight: 650;
+  --text-title2: 17px;   --text-title2--line-height: 24px; --text-title2--letter-spacing: -0.014em; --text-title2--font-weight: 650;
+  --text-title3: 15px;   --text-title3--line-height: 22px; --text-title3--letter-spacing: -0.009em; --text-title3--font-weight: 550;
+  --text-headline: 15px; --text-headline--line-height: 20px; --text-headline--letter-spacing: -0.009em; --text-headline--font-weight: 550;
+  --text-body: 15px;     --text-body--line-height: 20px; --text-body--letter-spacing: -0.009em;
+  --text-callout: 14px;  --text-callout--line-height: 20px; --text-callout--letter-spacing: -0.006em;
+  --text-subhead: 13px;  --text-subhead--line-height: 18px; --text-subhead--letter-spacing: -0.0025em;
+  --text-footnote: 13px; --text-footnote--line-height: 18px; --text-footnote--letter-spacing: -0.0025em;
+  --text-caption: 12px;  --text-caption--line-height: 16px; --text-caption--letter-spacing: 0;
+  --text-caption2: 11px; --text-caption2--line-height: 14px; --text-caption2--letter-spacing: 0.005em;
 
-  /* ---- Control heights (iOS: touch). A desktop with a mouse takes the smaller set below. ---- */
-  --spacing-field: 44px;  /* text field, select, stretched button, sidebar/menu row */
-  --spacing-btn: 34px;    /* button md, icon button */
-  --spacing-btn-sm: 28px; /* button sm, chip, compact select */
-  --spacing-seg: 36px;    /* segmented track (pill = track − 4) */
+  /* ---- Control heights (touch) ---- */
+  --spacing-field: 40px;
+  --spacing-btn: 32px;
+  --spacing-btn-sm: 28px;
+  --spacing-seg: 32px;
 
-  /* ---- Motion: springs as linear(), from a damped-spring equation (response, damping) ---- */
-  --ease-smooth: linear(0, 0.0239, 0.0821, 0.1591, 0.2444, 0.331, 0.4147, 0.4928, 0.564, 0.6277, 0.6839, 0.7329, 0.7753, 0.8117, 0.8427, 0.8691, 0.8913, 0.9099, 0.9255, 0.9386, 0.9494, 0.9584, 0.9659, 0.972, 0.9771, 0.9813, 0.9847, 0.9876, 0.9899, 0.9917, 0.9933, 0.9945, 0.9956, 0.9964, 0.9971, 0.9976, 0.9981, 0.9985, 0.9988, 1);
-  --ease-snappy: linear(0, 0.0221, 0.0779, 0.1544, 0.2419, 0.3331, 0.4232, 0.5088, 0.5877, 0.6587, 0.7214, 0.7759, 0.8224, 0.8616, 0.8941, 0.9207, 0.9422, 0.9593, 0.9726, 0.9829, 0.9906, 0.9963, 1.0003, 1.0031, 1.0048, 1.0058, 1.0062, 1.0063, 1.006, 1.0056, 1.0051, 1.0045, 1.004, 1.0034, 1.0029, 1.0024, 1.002, 1.0016, 1.0013, 1);
-  --ease-bouncy: linear(0, 0.0307, 0.1078, 0.2127, 0.3307, 0.451, 0.5658, 0.6703, 0.7616, 0.8385, 0.901, 0.9499, 0.9866, 1.0128, 1.0301, 1.0404, 1.0452, 1.0458, 1.0437, 1.0396, 1.0346, 1.0291, 1.0236, 1.0184, 1.0138, 1.0098, 1.0065, 1.0038, 1.0017, 1.0002, 0.9991, 0.9984, 0.9981, 0.9979, 0.9979, 0.998, 0.9982, 0.9985, 0.9987, 1);
-  --ease-press: linear(0, 0.0305, 0.1089, 0.2178, 0.3428, 0.4723, 0.5976, 0.7126, 0.8133, 0.8979, 0.9656, 1.0172, 1.0539, 1.0777, 1.0906, 1.0948, 1.0923, 1.0852, 1.0751, 1.0633, 1.051, 1.0391, 1.0281, 1.0184, 1.0103, 1.0037, 0.9987, 0.9951, 0.9928, 0.9915, 0.991, 0.9912, 0.9919, 0.9928, 0.9939, 0.9951, 0.9962, 0.9973, 0.9982, 1);
-  --ease-out-quick: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* ---- Motion: Figma's interface barely moves — short ease-outs, no springs. Names kept. ---- */
+  --ease-smooth: cubic-bezier(0.2, 0, 0, 1);
+  --ease-snappy: cubic-bezier(0.2, 0, 0, 1);
+  --ease-bouncy: cubic-bezier(0.2, 0, 0, 1);
+  --ease-press: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out-quick: cubic-bezier(0.2, 0, 0, 1);
 
-  --animate-page-in: page-in 460ms var(--ease-smooth) backwards; /* backwards, not both: a held `translate` would trap position:fixed children (dialogs) inside the page */
-  --animate-pop-in: pop-in 380ms var(--ease-snappy) both;
-  --animate-sheet-in: sheet-in 520ms var(--ease-smooth) both;
-  --animate-dialog-in: dialog-in 450ms var(--ease-bouncy) both;
-  --animate-scrim-in: fade-in 260ms var(--ease-out-quick) both;
-  --animate-toast-in: toast-in 600ms var(--ease-bouncy) both;
-  --animate-rise-in: rise-in 420ms var(--ease-smooth) backwards;
-  --animate-sheet-x: sheet-x 520ms var(--ease-smooth) backwards;
+  --animate-page-in: fade-in 120ms var(--ease-out-quick) backwards; /* backwards, not both: a held transform would trap position:fixed children */
+  --animate-pop-in: pop-in 120ms var(--ease-out-quick) both;
+  --animate-sheet-in: sheet-in 200ms var(--ease-out-quick) both;
+  --animate-dialog-in: dialog-in 140ms var(--ease-out-quick) both;
+  --animate-scrim-in: fade-in 120ms var(--ease-out-quick) both;
+  --animate-toast-in: toast-in 160ms var(--ease-out-quick) both;
+  --animate-rise-in: rise-in 140ms var(--ease-out-quick) backwards;
+  --animate-sheet-x: sheet-x 200ms var(--ease-out-quick) backwards;
 
-  @keyframes page-in   { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
-  @keyframes rise-in   { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
-  @keyframes pop-in    { from { opacity: 0; scale: 0.6; filter: blur(6px); } to { opacity: 1; scale: 1; filter: blur(0); } }
-  @keyframes dialog-in { from { opacity: 0; scale: 1.12; } to { opacity: 1; scale: 1; } }   /* iOS alerts settle down from slightly larger */
+  @keyframes rise-in   { from { opacity: 0; translate: 0 4px; } to { opacity: 1; translate: 0 0; } }
+  @keyframes pop-in    { from { opacity: 0; scale: 0.96; } to { opacity: 1; scale: 1; } }
+  @keyframes dialog-in { from { opacity: 0; scale: 0.98; } to { opacity: 1; scale: 1; } }
   @keyframes sheet-in  { from { translate: 0 100%; } to { translate: 0 0; } }
   @keyframes sheet-x   { from { translate: 100% 0; } to { translate: 0 0; } }
   @keyframes fade-in   { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes toast-in  { from { opacity: 0; translate: 0 -150%; } to { opacity: 1; translate: 0 0; } }
+  @keyframes toast-in  { from { opacity: 0; translate: 0 -8px; } to { opacity: 1; translate: 0 0; } }
 }
 
 :root {
-  --dur-smooth: 520ms; --dur-snappy: 420ms; --dur-bouncy: 600ms; --dur-press: 500ms; --dur-hover: 160ms;
-
-  /* Liquid Glass: almost clear in small controls, more opaque in large ones (HIG: sidebars are more opaque to stay legible). */
-  --glass-bg: rgb(255 255 255 / 0.42);          /* = specimen.html --glass-tint */
-  --glass-bg-strong: rgb(255 255 255 / 0.72);
-  --glass-bg-clear: rgb(255 255 255 / 0.3);
-  --glass-hi: rgb(255 255 255 / 0.95);     /* the lit rim, top-left */
-  --glass-lo: rgb(255 255 255 / 0.35);     /* the dim rim, bottom-right */
-  --glass-glow: 255 255 255 / 0.55;        /* touch glow */
-  --shadow-float: 0 8px 32px rgb(0 0 0 / 0.12), 0 1px 3px rgb(0 0 0 / 0.08);   /* = specimen --glass-shadow */
-  --shadow-lift: 0 2px 8px rgb(0 0 0 / 0.08), 0 20px 56px rgb(0 0 0 / 0.18);
-  --shadow-card: none;
-  --app-wash:
-    radial-gradient(48% 60% at 8% 12%, rgb(0 136 255 / 0.30), transparent 70%),
-    radial-gradient(42% 55% at 92% 8%, rgb(203 48 224 / 0.20), transparent 70%),
-    radial-gradient(50% 60% at 78% 92%, rgb(255 141 40 / 0.20), transparent 70%),
-    radial-gradient(45% 55% at 18% 95%, rgb(0 195 208 / 0.22), transparent 70%),
-    linear-gradient(160deg, rgb(238 242 250), rgb(244 240 248));   /* the wallpaper: soft colour for Liquid Glass to take on */
+  --dur-smooth: 160ms; --dur-snappy: 120ms; --dur-bouncy: 160ms; --dur-press: 100ms; --dur-hover: 80ms;
+  /* Figma elevations: 100 = a panel on the canvas, 400/500 = menus, popovers, dialogs. */
+  --shadow-float: 0 0 0.5px rgb(0 0 0 / 0.3), 0 1px 3px rgb(0 0 0 / 0.1);
+  --shadow-lift: 0 0 0.5px rgb(0 0 0 / 0.15), 0 2px 5px rgb(0 0 0 / 0.15), 0 10px 16px rgb(0 0 0 / 0.12);
+  --shadow-card: 0 0 0 1px var(--color-line);
+  --app-wash: none;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --color-app: #000000; --color-surface: rgb(28 28 30); --color-surface-2: rgb(44 44 46);
-    --color-line: rgb(84 84 88 / 0.6); --color-line-strong: rgb(84 84 88 / 0.75);
-    --color-fill: rgb(118 118 128 / 0.24); --color-fill-2: rgb(120 120 128 / 0.36);
-    --color-ink: #ffffff; --color-ink-2: rgb(235 235 245 / 0.6); --color-ink-3: rgb(235 235 245 / 0.3);
-    --color-accent: rgb(0 145 255); --color-accent-hover: rgb(64 170 255); --color-accent-soft: rgb(0 145 255 / 0.2);
-    --color-ok: rgb(48 209 88);   --color-ok-soft: rgb(48 209 88 / 0.18);
-    --color-warn: rgb(255 146 48); --color-warn-soft: rgb(255 146 48 / 0.18);
-    --color-bad: rgb(255 66 69);  --color-bad-soft: rgb(255 66 69 / 0.18);
-    --color-ai: rgb(219 52 242);  --color-ai-soft: rgb(219 52 242 / 0.16);
-    --color-scrim: rgb(0 0 0 / 0.45);
-    --color-system-green: rgb(48 209 88); --color-system-red: rgb(255 66 69); --color-seg-pill: rgb(99 99 102); --color-bubble: rgb(38 38 40);
-    --glass-bg: rgb(30 30 30 / 0.38); --glass-bg-strong: rgb(40 40 42 / 0.7); --glass-bg-clear: rgb(30 30 30 / 0.3);
-    --glass-hi: rgb(255 255 255 / 0.35); --glass-lo: rgb(255 255 255 / 0.08); --glass-glow: 255 255 255 / 0.2;
-    --shadow-float: 0 8px 32px rgb(0 0 0 / 0.45), 0 1px 3px rgb(0 0 0 / 0.4);
-    --shadow-lift: 0 2px 8px rgb(0 0 0 / 0.45), 0 20px 56px rgb(0 0 0 / 0.6);
-    --shadow-card: none;
-    --app-wash:
-    radial-gradient(48% 60% at 8% 12%, rgb(0 145 255 / 0.32), transparent 70%),
-    radial-gradient(42% 55% at 92% 8%, rgb(219 52 242 / 0.22), transparent 70%),
-    radial-gradient(50% 60% at 78% 92%, rgb(255 146 48 / 0.16), transparent 70%),
-    radial-gradient(45% 55% at 18% 95%, rgb(0 210 224 / 0.18), transparent 70%),
-    linear-gradient(160deg, rgb(10 12 20), rgb(14 10 20));
+    --color-app: #1e1e1e; --color-surface: #2c2c2c; --color-surface-2: #383838;
+    --color-line: #444444; --color-line-strong: #545454;
+    --color-fill: #383838; --color-fill-2: #444444;
+    --color-ink: #ffffff; --color-ink-2: rgb(255 255 255 / 0.7); --color-ink-3: rgb(255 255 255 / 0.4);
+    --color-accent: #0c8ce9; --color-accent-hover: #0a6dc2; --color-accent-soft: rgb(12 140 233 / 0.25);
+    --color-ok: #79d297;  --color-ok-soft: rgb(20 174 92 / 0.25);
+    --color-warn: #f7d15f; --color-warn-soft: rgb(255 205 41 / 0.2);
+    --color-bad: #fca397; --color-bad-soft: rgb(242 72 34 / 0.25);
+    --color-ai: #d6b6fb;  --color-ai-soft: rgb(151 71 255 / 0.25);
+    --color-scrim: rgb(0 0 0 / 0.5);
+    --color-system-green: #14ae5c; --color-system-red: #f24822; --color-seg-pill: #2c2c2c; --color-bubble: #383838;
+    --shadow-float: 0 0 0 0.5px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4);
+    --shadow-lift: 0 0 0 0.5px rgb(0 0 0 / 0.6), 0 2px 5px rgb(0 0 0 / 0.35), 0 10px 24px rgb(0 0 0 / 0.35);
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-    --color-app: #000000; --color-surface: rgb(28 28 30); --color-surface-2: rgb(44 44 46);
-    --color-line: rgb(84 84 88 / 0.6); --color-line-strong: rgb(84 84 88 / 0.75);
-    --color-fill: rgb(118 118 128 / 0.24); --color-fill-2: rgb(120 120 128 / 0.36);
-    --color-ink: #ffffff; --color-ink-2: rgb(235 235 245 / 0.6); --color-ink-3: rgb(235 235 245 / 0.3);
-    --color-accent: rgb(0 145 255); --color-accent-hover: rgb(64 170 255); --color-accent-soft: rgb(0 145 255 / 0.2);
-    --color-ok: rgb(48 209 88);   --color-ok-soft: rgb(48 209 88 / 0.18);
-    --color-warn: rgb(255 146 48); --color-warn-soft: rgb(255 146 48 / 0.18);
-    --color-bad: rgb(255 66 69);  --color-bad-soft: rgb(255 66 69 / 0.18);
-    --color-ai: rgb(219 52 242);  --color-ai-soft: rgb(219 52 242 / 0.16);
-    --color-scrim: rgb(0 0 0 / 0.45);
-    --color-system-green: rgb(48 209 88); --color-system-red: rgb(255 66 69); --color-seg-pill: rgb(99 99 102); --color-bubble: rgb(38 38 40);
-    --glass-bg: rgb(30 30 30 / 0.38); --glass-bg-strong: rgb(40 40 42 / 0.7); --glass-bg-clear: rgb(30 30 30 / 0.3);
-    --glass-hi: rgb(255 255 255 / 0.35); --glass-lo: rgb(255 255 255 / 0.08); --glass-glow: 255 255 255 / 0.2;
-    --shadow-float: 0 8px 32px rgb(0 0 0 / 0.45), 0 1px 3px rgb(0 0 0 / 0.4);
-    --shadow-lift: 0 2px 8px rgb(0 0 0 / 0.45), 0 20px 56px rgb(0 0 0 / 0.6);
-    --shadow-card: none;
-    --app-wash:
-    radial-gradient(48% 60% at 8% 12%, rgb(0 145 255 / 0.32), transparent 70%),
-    radial-gradient(42% 55% at 92% 8%, rgb(219 52 242 / 0.22), transparent 70%),
-    radial-gradient(50% 60% at 78% 92%, rgb(255 146 48 / 0.16), transparent 70%),
-    radial-gradient(45% 55% at 18% 95%, rgb(0 210 224 / 0.18), transparent 70%),
-    linear-gradient(160deg, rgb(10 12 20), rgb(14 10 20));
+    --color-app: #1e1e1e; --color-surface: #2c2c2c; --color-surface-2: #383838;
+    --color-line: #444444; --color-line-strong: #545454;
+    --color-fill: #383838; --color-fill-2: #444444;
+    --color-ink: #ffffff; --color-ink-2: rgb(255 255 255 / 0.7); --color-ink-3: rgb(255 255 255 / 0.4);
+    --color-accent: #0c8ce9; --color-accent-hover: #0a6dc2; --color-accent-soft: rgb(12 140 233 / 0.25);
+    --color-ok: #79d297;  --color-ok-soft: rgb(20 174 92 / 0.25);
+    --color-warn: #f7d15f; --color-warn-soft: rgb(255 205 41 / 0.2);
+    --color-bad: #fca397; --color-bad-soft: rgb(242 72 34 / 0.25);
+    --color-ai: #d6b6fb;  --color-ai-soft: rgb(151 71 255 / 0.25);
+    --color-scrim: rgb(0 0 0 / 0.5);
+    --color-system-green: #14ae5c; --color-system-red: #f24822; --color-seg-pill: #2c2c2c; --color-bubble: #383838;
+    --shadow-float: 0 0 0 0.5px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4);
+    --shadow-lift: 0 0 0 0.5px rgb(0 0 0 / 0.6), 0 2px 5px rgb(0 0 0 / 0.35), 0 10px 24px rgb(0 0 0 / 0.35);
     color-scheme: dark;
 }
 
-/* ---- Desktop density ----
-   With a mouse on a wide screen, Body 17 and 44-high controls read as oversized (user, 2026-11-16).
-   Step every style down about two sizes, as iPadOS does with a pointer and macOS does throughout; touch keeps iOS sizes. */
+/* ---- Desktop: Figma's own ramp and control heights ----
+   Chrome (labels, buttons, captions) is body-medium 11/16; content people read (rows, messages, tables) is body-large 13;
+   headings are heading-small 13 / heading-medium 15 / heading-large 24. Controls 24 high, large ones (fields, dialog buttons) 32. */
 @media (min-width: 1024px) and (not (pointer: coarse)) {
   :root {
-    --text-large-title: 26px; --text-large-title--line-height: 32px;
-    --text-title: 22px;  --text-title--line-height: 28px;
-    --text-title-sm: 22px; --text-title-sm--line-height: 28px;
-    --text-title2: 19px; --text-title2--line-height: 24px;
-    --text-title3: 16px; --text-title3--line-height: 21px;
-    --text-headline: 14px; --text-headline--line-height: 19px;
-    --text-body: 14px;   --text-body--line-height: 19px;
-    --text-callout: 13px; --text-callout--line-height: 18px;
-    --text-subhead: 13px; --text-subhead--line-height: 17px;
-    --text-footnote: 12px; --text-footnote--line-height: 16px;
-    --text-caption: 11px; --text-caption--line-height: 14px;
-    --text-caption2: 10px; --text-caption2--line-height: 12px;
-    --spacing-field: 36px; --spacing-btn: 28px; --spacing-btn-sm: 24px; --spacing-seg: 30px;
+    --text-large-title: 20px; --text-large-title--line-height: 28px;
+    --text-title: 18px;  --text-title--line-height: 24px;
+    --text-title-sm: 18px; --text-title-sm--line-height: 24px;
+    --text-title2: 15px; --text-title2--line-height: 24px;
+    --text-title3: 13px; --text-title3--line-height: 22px;
+    --text-headline: 13px; --text-headline--line-height: 20px;
+    --text-body: 13px;   --text-body--line-height: 20px;
+    --text-callout: 12px; --text-callout--line-height: 16px;
+    --text-subhead: 11px; --text-subhead--line-height: 16px; --text-subhead--letter-spacing: 0.005em;
+    --text-footnote: 11px; --text-footnote--line-height: 16px; --text-footnote--letter-spacing: 0.005em;
+    --text-caption: 11px; --text-caption--line-height: 16px; --text-caption--letter-spacing: 0.005em;
+    --text-caption2: 10px; --text-caption2--line-height: 14px;
+    --spacing-field: 32px; --spacing-btn: 24px; --spacing-btn-sm: 24px; --spacing-seg: 24px;
   }
 }
+
+/* ---- The student page ----
+   Read on a phone, often outdoors, by people who did not choose this tool: text and the brand colour at 4.5:1 or better, nothing under 12px
+   on a phone, and 44px to touch. The console keeps Figma's own values. Dark keeps the dark ramp above. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .student-app {
+    --color-ink-2: rgb(0 0 0 / 0.62);
+    --color-accent: #0068c2; --color-accent-hover: #00569f;
+    --color-ok: #00703b; --color-warn: #8f4c00; --color-bad: #b82a0c;
+  }
+}
+/* In the dark one blue cannot do both: darker under white words, lighter as words. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .student-app { --color-accent: #0a6dc2; --color-accent-hover: #085a9f; }
+  :root:not([data-theme="light"]) .student-app .text-accent { color: #7cc4f8; }
+}
+@media (max-width: 1023.98px), (pointer: coarse) {
+  .student-app { --text-caption2: 12px; --text-caption2--line-height: 16px; }
+}
+@media (pointer: coarse) {
+  .student-app :is(button, [role="tab"], select, a.press) { min-height: 44px; }
+  .student-app :is(button, a.press)[aria-label] { min-width: 44px; }
+}
+@media (max-width: 359.98px) {
+  .student-app [role="tab"] { padding-inline: 4px; }  /* the four tabs of a class in one view on the narrowest phones */
+}
+/* A question's own heading takes the focus so a screen reader starts there; a ring around it reads as a box to type in. */
+.student-app h3[tabindex="-1"]:focus-visible { outline: none; }
 
 /* ---- Base ---- */
 html { color-scheme: light dark; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; font-optical-sizing: auto; }
 html, body, #root { height: 100%; }
-/* Body 17 everywhere, as the approved specimen (public/specimen.html) sets every list, row and field. */
-body { margin: 0; background: var(--app-wash); background-color: var(--color-app); background-attachment: fixed; color: var(--color-ink); font-family: var(--font-sans);
-  font-size: var(--text-body); line-height: var(--text-body--line-height); letter-spacing: -0.0128em; }
+body { margin: 0; background-color: var(--color-app); color: var(--color-ink); font-family: var(--font-sans); font-weight: 450;
+  font-size: var(--text-body); line-height: var(--text-body--line-height); letter-spacing: var(--text-body--letter-spacing); font-feature-settings: "cv11", "ss01"; }
 /* In the base layer, so a button's own text-*/font-* utilities win (unlayered, this reset every button to Body 17 regular). */
 @layer base {
   button { font: inherit; letter-spacing: inherit; cursor: pointer; }
   button:disabled { cursor: default; }
 }
 ::selection { background: color-mix(in srgb, var(--color-accent) 25%, transparent); }
-:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
 /* Scrollbars: a thin rounded thumb on a clear track, no arrow buttons (macOS overlay style), instead of the thick grey system bar. */
 @layer base {
-  * { scrollbar-width: thin; scrollbar-color: rgb(120 120 128 / 0.35) transparent; }
-  *:hover { scrollbar-color: rgb(120 120 128 / 0.55) transparent; }
+  * { scrollbar-width: thin; scrollbar-color: rgb(128 128 128 / 0.3) transparent; }
+  *:hover { scrollbar-color: rgb(128 128 128 / 0.5) transparent; }
+  /* the gutter stays whether or not the page scrolls, so the content does not jump sideways between a long tab and a short one */
+  html { scrollbar-gutter: stable; }
 }
 /* A phone zooms the page into any field whose text is under 16px, and does not zoom back. */
-@media (pointer: coarse) { input, select, textarea { font-size: 17px; } }
+@media (pointer: coarse) { input, select, textarea { font-size: 16px; } }
 
 /* ============================================================================
    Utilities
    ============================================================================ */
 
-/* Liquid Glass, regular: bars, floating buttons, the toolbar group. Clear enough to take on the colour behind it. */
+/* The old glass names now draw Figma surfaces, so every page that asked for "a floating bar" gets a Figma panel. */
+/* A panel on the canvas (elevation 100): bars, the toolbar, a floating button. */
 @utility glass {
-  position: relative; isolation: isolate;
-  background-color: var(--glass-bg);
-  background-image: radial-gradient(140px circle at var(--gx, 50%) var(--gy, 50%), rgb(var(--glass-glow) / calc(var(--glow) * 1)), transparent 70%);
-  -webkit-backdrop-filter: blur(6px) saturate(180%) brightness(1.05);
-  backdrop-filter: blur(6px) saturate(180%) brightness(1.05);
-  box-shadow: inset 0 0 0 0.5px var(--glass-lo), inset 1px 1.5px 0 -0.5px var(--glass-hi), inset -1px -1px 0 -0.5px var(--glass-lo), var(--shadow-float);
-  transition: --glow 0.45s ease;
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { background-color: var(--color-surface); }
-  @media (prefers-reduced-transparency: reduce) { background-color: var(--color-surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
-  @media (prefers-contrast: more) { background-color: var(--color-surface); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 0 0 0 1px var(--color-line-strong); }
+  position: relative;
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-float);
 }
-/* Liquid Glass, large surfaces and anything that opens over glass: sidebar, menus, popovers, sheets, toasts. */
+/* A surface that opens over others (elevation 400): popovers, sheets, toasts, the drawer. */
 @utility glass-strong {
-  position: relative; isolation: isolate;
-  background-color: var(--glass-bg-strong);
-  background-image: radial-gradient(160px circle at var(--gx, 50%) var(--gy, 50%), rgb(var(--glass-glow) / calc(var(--glow) * 0.6)), transparent 70%);
-  -webkit-backdrop-filter: blur(24px) saturate(190%);
-  backdrop-filter: blur(24px) saturate(190%);
-  box-shadow: inset 0 0 0 0.5px var(--glass-lo), inset 1px 1.5px 0 -0.5px var(--glass-hi), inset -1px -1px 0 -0.5px var(--glass-lo), var(--shadow-float);
-  transition: --glow 0.45s ease;
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { background-color: var(--color-surface); }
-  @media (prefers-reduced-transparency: reduce) { background-color: var(--color-surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
-  @media (prefers-contrast: more) { background-color: var(--color-surface); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 0 0 0 1px var(--color-line-strong); }
+  position: relative;
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-lift);
 }
-/* Clear glass: only over imagery. Rare in this app. */
-@utility glass-clear {
-  background: var(--glass-bg-clear);
-  -webkit-backdrop-filter: blur(6px) saturate(170%); backdrop-filter: blur(6px) saturate(170%);
-  box-shadow: inset 0 0 0 0.5px var(--glass-lo), inset 1px 1.5px 0 -0.5px var(--glass-hi);
-}
-/* .glassProminent: the one primary action — accent background, white label, no gradient. */
+@utility glass-clear { background: color-mix(in srgb, var(--color-surface) 85%, transparent); box-shadow: var(--shadow-float); }
+/* The one primary action: solid brand blue, white label. */
 @utility glass-tint {
-  position: relative; isolation: isolate;
+  position: relative;
   background-color: var(--color-accent); color: white;
-  background-image: radial-gradient(140px circle at var(--gx, 50%) var(--gy, 50%), rgb(255 255 255 / calc(var(--glow) * 0.45)), transparent 70%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 -1px 0 rgb(0 0 0 / 0.08), 0 4px 16px color-mix(in srgb, var(--color-accent) 30%, transparent);  /* = specimen .btn.prominent */
-  transition: --glow 0.45s ease;
+  transition: background-color var(--dur-hover) ease;
+  &:hover:not(:disabled):not([aria-disabled="true"]) { background-color: var(--color-accent-hover); }
 }
 
-/* Content card / grouped list: solid, no border, no shadow (iOS grouped lists sit flat on the grouped background). */
+/* Content card / table: white on the grey canvas with a 1px border (Figma file browser). */
 @utility card {
   background: var(--color-surface);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
 }
 
-/* Press, glass and prominent controls: the glass swells (×1.06) and glows from the touch point; springs back on release. */
+/* Press states: Figma controls just change colour, at once. */
 @utility press-glass {
-  transition: scale var(--dur-press) var(--ease-press), --glow 0.45s ease, filter var(--dur-hover) ease, background-color var(--dur-hover) ease;
+  transition: background-color var(--dur-hover) ease, color var(--dur-hover) ease;
   -webkit-tap-highlight-color: transparent;
-  &:active:not(:disabled):not([aria-disabled="true"]) { scale: 1.06; transition: scale 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.2), --glow 0.1s; }
 }
-/* Press, gray / tinted / plain controls: they dim at once, as the system's do. */
 @utility press {
-  transition: opacity var(--dur-hover) ease, background-color var(--dur-hover) ease, color var(--dur-hover) ease;
+  transition: background-color var(--dur-hover) ease, color var(--dur-hover) ease, opacity var(--dur-hover) ease;
   -webkit-tap-highlight-color: transparent;
-  &:active:not(:disabled):not([aria-disabled="true"]) { opacity: 0.6; transition-duration: 0s; }
+  &:active:not(:disabled):not([aria-disabled="true"]) { opacity: 0.8; }
 }
-/* Press, a text-only control: it fades further (specimen .btn.plain). */
 @utility press-plain {
   transition: opacity var(--dur-hover) ease;
   -webkit-tap-highlight-color: transparent;
-  &:active:not(:disabled) { opacity: 0.35; transition-duration: 0s; }
+  &:active:not(:disabled) { opacity: 0.6; }
 }
-/* Press, a row in a list: it highlights gray while held (systemGray5). */
 @utility press-soft {
-  transition: background-color 0.25s ease;
+  transition: background-color var(--dur-hover) ease;
   -webkit-tap-highlight-color: transparent;
-  &:active:not(:disabled) { background-color: var(--color-fill-2); transition-duration: 0s; }
+  &:active:not(:disabled) { background-color: var(--color-fill-2); }
 }
 
-/* Scroll edge effect: a sticky bar whose bottom edge fades out instead of a hard hairline. */
+/* A sticky bar: the canvas colour with a 1px rule under it. */
 @utility scroll-edge {
   position: sticky; top: 0; z-index: 10;
-  background: linear-gradient(to bottom, var(--color-app) 0%, color-mix(in srgb, var(--color-app) 82%, transparent) 70%, transparent 100%);
-  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-  -webkit-mask-image: linear-gradient(to bottom, black 72%, transparent); mask-image: linear-gradient(to bottom, black 72%, transparent);
+  background: var(--color-app);
+  box-shadow: 0 1px 0 var(--color-line);
 }
 
-/* iOS inset separator: a 0.5px line that starts after the leading content. Set --inset (default 16px). */
+/* A 1px separator under each row but the last; it starts at --inset (default 0, full width as Figma lists draw it). */
 @utility row-sep {
   position: relative;
-  &:not(:last-child)::after { content: ""; position: absolute; bottom: 0; right: 0; left: var(--inset, 16px); height: 0.5px; background: var(--color-line); }
+  &:not(:last-child)::after { content: ""; position: absolute; bottom: 0; right: 0; left: var(--inset, 0px); height: 1px; background: var(--color-line); }
 }
 
 /* Enter animation for an element that mounts open (dialog, popover, menu). */
 @utility enter-pop {
-  transition: opacity 220ms var(--ease-out-quick), scale var(--dur-snappy) var(--ease-snappy), filter 220ms ease;
-  @starting-style { opacity: 0; scale: 0.6; filter: blur(6px); }
+  transition: opacity 120ms var(--ease-out-quick), scale 120ms var(--ease-out-quick);
+  @starting-style { opacity: 0; scale: 0.97; }
 }
 
 /* ---- Reduced motion: keep fades, drop movement ---- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 160ms !important; animation-timing-function: ease-out !important; transition-duration: 120ms !important; scroll-behavior: auto !important; }
-  .press-glass:active { scale: 1 !important; }
   @keyframes page-in   { from { opacity: 0; } to { opacity: 1; } }
   @keyframes rise-in   { from { opacity: 0; } to { opacity: 1; } }
   @keyframes pop-in    { from { opacity: 0; } to { opacity: 1; } }
@@ -318,29 +298,26 @@ body { margin: 0; background: var(--app-wash); background-color: var(--color-app
 
 /* Google's file dialog (the Picker) is laid over the page by Google's script; its frame can match the app. */
 .picker-dialog-bg { background: #000 !important; opacity: 0.3 !important; }
-.picker-dialog { border: 0 !important; border-radius: 20px !important; overflow: hidden !important; box-shadow: 0 20px 56px rgba(0, 0, 0, 0.25) !important; }
+.picker-dialog { border: 0 !important; border-radius: 13px !important; overflow: hidden !important; box-shadow: 0 20px 56px rgba(0, 0, 0, 0.25) !important; }
 
-/* Every <select>: the list that drops down is a glass menu (radius 22, rows 16, Body 17). */
+/* Every <select>: the list that drops down is a Figma menu — dark in both themes, radius 13, rows 24, brand-blue hover. */
 @supports (appearance: base-select) {
   select, select::picker(select) { appearance: base-select; }
-  select { align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; }
+  select { align-items: center; justify-content: space-between; gap: 6px; cursor: pointer; }
   select:disabled { cursor: default; }
-  select::picker-icon { color: var(--color-ink-2); transition: rotate var(--dur-snappy) var(--ease-snappy); }
-  select:open::picker-icon { rotate: 180deg; }
+  select::picker-icon { color: var(--color-ink-2); font-size: 10px; }
   select::picker(select) {
-    margin-block: 8px; padding: 6px; min-inline-size: anchor-size(width); max-block-size: min(360px, 50vh);
-    border: 0; border-radius: var(--radius-menu); color: var(--color-ink);
-    background: var(--glass-bg-strong);
-    -webkit-backdrop-filter: blur(28px) saturate(190%); backdrop-filter: blur(28px) saturate(190%);
-    box-shadow: inset 0 0 0 0.5px var(--glass-lo), inset 1px 1.5px 0 -0.5px var(--glass-hi), var(--shadow-lift);
-    transform-origin: top;
-    transition: opacity 200ms var(--ease-out-quick), scale var(--dur-snappy) var(--ease-snappy), display 200ms allow-discrete, overlay 200ms allow-discrete;
-    opacity: 1; scale: 1;
+    margin-block: 4px; padding: 8px; min-inline-size: anchor-size(width); max-block-size: min(360px, 50vh);
+    border: 0; border-radius: var(--radius-menu); color: var(--color-menu-ink);
+    background: var(--color-menu);
+    box-shadow: var(--shadow-lift);
+    transition: opacity 100ms ease-out, display 100ms allow-discrete, overlay 100ms allow-discrete;
+    opacity: 1;
   }
-  @starting-style { select:open::picker(select) { opacity: 0; scale: 0.92; } }
-  select option { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 8px; font-size: 17px; line-height: 22px; font-weight: 400; cursor: pointer; }
-  select option:hover, select option:focus-visible { background: var(--color-fill); outline: none; }
-  select option:checked { font-weight: 600; }
-  select option:disabled { color: var(--color-ink-3); cursor: default; background: transparent; }
-  select option::checkmark { order: 1; margin-inline-start: auto; color: var(--color-accent); }
+  @starting-style { select:open::picker(select) { opacity: 0; } }
+  select option { display: flex; align-items: center; gap: 8px; min-height: 24px; padding: 0 8px; border-radius: 5px; font-size: 11px; line-height: 16px; font-weight: 450; cursor: default; }
+  select option:hover, select option:focus-visible { background: var(--color-accent); outline: none; }
+  select option:checked { font-weight: 550; }
+  select option:disabled { color: var(--color-menu-ink-2); background: transparent; }
+  select option::checkmark { order: -1; color: var(--color-menu-ink); }
 }

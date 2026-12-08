@@ -68,8 +68,8 @@ async def test_a_new_expiry_or_category_is_a_change_too_and_the_slot_details_are
     ("KH9,Khoá,x,-5,khoá,", "không phải số"),
     ("KH9,Khoá,x,1e6,khoá,", "không phải số"),
     ("KH9,Khoá,x,100,khoá,31/12/2026", "không đúng dạng ngày"),
-    (",Khoá,x,100,khoá,", "thiếu cột «code»"),
-    ("KH9,,x,100,khoá,", "thiếu cột «name»"),
+    (",Khoá,x,100,khoá,", "thiếu cột code"),
+    ("KH9,,x,100,khoá,", "thiếu cột name"),
     ("KH9," + "a" * 201 + ",x,100,khoá,", "dài quá 200"),
 ])
 async def test_a_bad_row_is_reported_with_its_line_and_skipped_while_the_good_ones_go_in(tenant_factory, row, fragment):

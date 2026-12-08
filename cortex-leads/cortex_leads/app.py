@@ -14,6 +14,8 @@ _ROUTERS = [
     ("cortex_leads.staff_ui.routes", "/staff"),  # WP13
     ("cortex_leads.console.api", "/api/v1"),  # WP27: the main UI's JSON
     ("cortex_leads.admin.api", "/api/admin"),  # WP47: the platform admin page, its own sign-in
+    ("cortex_leads.student.api", "/api/student"),  # WP57: the student page, its own sign-in (Google)
+    ("cortex_leads.public.pages", ""),  # WP67: /, /privacy, /terms, read without signing in
 ]
 
 
@@ -41,6 +43,8 @@ def create_app(web_dist: Path | None = None) -> FastAPI:
                 continue  # package not written yet; any other missing import is a real bug
             raise
         app.include_router(mod.router, prefix=prefix)
+        if module == "cortex_leads.console.api" and get_settings().AI_OPS_API:
+            app.include_router(mod.ai_ops_router, prefix=prefix)  # paused by default (DESIGN 2026-12-07)
 
     from cortex_leads.console.spa import mount_spa
 

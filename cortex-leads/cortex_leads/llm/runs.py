@@ -18,5 +18,5 @@ def start_run(session: AsyncSession, sandbox: m.Sandbox, profile: AgentProfile, 
                        status="ok", blocked_codes=[], tokens_in=0, tokens_out=0, started_at=now)
     session.add(run)
     ctx = RunContext(run_id=run.id, tenant_id=sandbox.tenant_id, sandbox_id=sandbox.id, profile=profile.id,
-                     profile_version=profile.version, principal=SystemPrincipal(job=job), scope=Scope())
+                     profile_version=profile.version, principal=SystemPrincipal(job=job), scope=Scope(), model=skill.model)
     return run, ctx

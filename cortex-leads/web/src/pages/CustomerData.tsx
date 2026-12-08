@@ -28,7 +28,7 @@ export function CustomerData({ conversationId, onErased }: { conversationId: str
       ) : ask ? (
         <div className="flex flex-col gap-2 rounded-field bg-bad-soft p-3.5 text-subhead">
           <b>Xoá dữ liệu cá nhân của khách này?</b>
-          <span className="text-caption text-ink-2">Tên, số điện thoại, mã trên nền tảng và nội dung mọi tin nhắn, nháp, ghi nhớ sẽ bị xoá. Nháp đang chờ và tin chưa gửi bị huỷ. Không hoàn tác được. Nên bấm «Tải bản sao» trước nếu khách yêu cầu.</span>
+          <span className="text-caption text-ink-2">Tên, số điện thoại, mã trên nền tảng và nội dung mọi tin nhắn, nháp, ghi nhớ sẽ bị xoá. Nháp đang chờ và tin chưa gửi bị huỷ. Không hoàn tác được. Nên bấm Tải bản sao trước nếu khách yêu cầu.</span>
           <EqualRow><Button size="sm" variant="dangerSolid" busy={erase.isPending} onClick={() => erase.mutate(conversationId, { onSuccess: () => onErased?.() })}>Xoá vĩnh viễn</Button><Button size="sm" onClick={() => setAsk(false)}>Không</Button></EqualRow>
           {erase.isError && <p role="alert" className="text-caption text-bad">{explain(erase.error)}</p>}
         </div>

@@ -2,6 +2,7 @@
 and the CSRF header need no CORS. Anything under /app that is not a real file is the SPA's own route (client-side
 routing), so a reload on /app/inbox/<id> works. The page is never cached; hashed assets are cached for a year."""
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, RedirectResponse, Response
@@ -10,18 +11,27 @@ from fastapi.staticfiles import StaticFiles
 DEFAULT_DIST = Path(__file__).resolve().parents[2] / "web" / "dist"
 from cortex_leads.config import get_settings
 
-CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; "
        "connect-src 'self' https://www.googleapis.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
 # What Google's own file dialog (the Picker) needs on top: its loader and scripts, its frame, its thumbnails. Added only when the Picker is configured.
 PICKER_CSP = ("default-src 'self'; script-src 'self' https://apis.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://www.gstatic.com; "
               "img-src 'self' data: https://*.googleusercontent.com https://*.gstatic.com https://*.google.com; "
               "connect-src 'self' https://www.googleapis.com https://content.googleapis.com https://apis.google.com; "
-              "frame-src https://docs.google.com https://drive.google.com https://content.googleapis.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+              "media-src 'self' blob:; frame-src 'self' https://docs.google.com https://drive.google.com https://content.googleapis.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+
+
+def store_origin() -> str | None:
+    """Where the browser sends the parts of an upload (WP64): the origin of Cortex's bucket, as the browser reaches it."""
+    s = get_settings()
+    u = urlsplit(s.STORAGE_PUBLIC_ENDPOINT or s.STORAGE_ENDPOINT or "")
+    return f"{u.scheme}://{u.netloc}" if u.scheme in ("http", "https") and u.netloc else None
 
 
 def csp() -> str:
     s = get_settings()
-    return PICKER_CSP if s.GOOGLE_PICKER_API_KEY and s.GOOGLE_PROJECT_NUMBER else CSP
+    base = PICKER_CSP if s.GOOGLE_PICKER_API_KEY and s.GOOGLE_PROJECT_NUMBER else CSP
+    origin = store_origin()
+    return base.replace("connect-src 'self'", f"connect-src 'self' {origin}", 1) if origin else base
 
 
 def mount_spa(app: FastAPI, dist: Path | None = None) -> bool:

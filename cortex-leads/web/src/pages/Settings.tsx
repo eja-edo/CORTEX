@@ -22,15 +22,15 @@ export function Settings() {
   return (
     <Page grouped title="Cài đặt" subtitle="Hồ sơ doanh nghiệp, kênh nhắn tin, nơi nhận thông báo và giới hạn của AI.">
       <div className="flex flex-col gap-6 lg:flex-row lg:gap-10">
-        {/* iPadOS sidebar on a desktop (rows 36, Subhead 15, accent icons, the chosen row a soft fill); a segmented control (track 36, pill 32) on a phone */}
-        <div ref={row} role="tablist" aria-orientation="vertical" aria-label="Mục cài đặt" className="relative flex shrink-0 gap-0.5 overflow-x-auto rounded-full bg-fill p-1 [scrollbar-width:none] max-lg:max-w-full lg:sticky lg:top-0 lg:w-[275px] lg:flex-col lg:overflow-visible lg:rounded-none lg:bg-transparent lg:p-0">
+        {/* a Figma side list on a desktop (rows 32, 11px, monochrome icons, the chosen row on the selection blue); panel tabs on a phone */}
+        <div ref={row} role="tablist" aria-orientation="vertical" aria-label="Mục cài đặt" className="relative flex shrink-0 gap-0.5 overflow-x-auto [scrollbar-width:none] max-lg:max-w-full lg:sticky lg:top-0 lg:w-[220px] lg:flex-col lg:gap-px lg:overflow-visible">
           {TABS.map((t) => {
             const on = t.id === tab
             return (
               <button key={t.id} role="tab" aria-selected={on} onClick={() => setQ({ tab: t.id }, { replace: true })}
-                className={clsx('press flex shrink-0 items-center gap-3 rounded-full whitespace-nowrap lg:rounded-[8px] max-lg:h-8 max-lg:justify-center max-lg:px-3.5 max-lg:text-footnote max-lg:font-semibold lg:h-field lg:px-3 lg:text-left lg:text-body',
-                on ? 'text-ink max-lg:bg-surface max-lg:shadow-[0_3px_8px_rgb(0_0_0/0.12),0_3px_1px_rgb(0_0_0/0.04)] lg:bg-fill-2' : 'text-ink-2 lg:text-ink lg:hover:bg-fill')}>
-                <t.icon className="size-5 shrink-0 text-accent max-lg:hidden" aria-hidden />{t.label}
+                className={clsx('press flex h-8 shrink-0 items-center gap-2 rounded-field px-2 text-footnote whitespace-nowrap lg:text-left',
+                on ? 'bg-ink/[0.07] font-semibold text-ink lg:bg-accent-soft' : 'text-ink-2 hover:bg-ink/[0.04] lg:text-ink')}>
+                <t.icon className="size-4 shrink-0 max-lg:hidden" strokeWidth={1.75} aria-hidden />{t.label}
               </button>)
           })}
         </div>

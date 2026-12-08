@@ -20,6 +20,7 @@ from cortex_leads.connectors import google_accounts as ga
 from cortex_leads.connectors.classroom import ClassroomError, open_classroom, valid_id
 from cortex_leads.console.auth import Session, need
 from cortex_leads.console.sandboxes import label_of
+from cortex_leads.console.terms import ensure_agreed
 from cortex_leads.console.trail import audit
 from cortex_leads.core.timefmt import wire
 from cortex_leads.db import models as m
@@ -136,6 +137,7 @@ class Connect(BaseModel):
 async def connect(body: Connect, sess: Session = need(Perm.SOURCES_MANAGE)) -> dict[str, str]:
     label = body.label.strip()
     async with tenant_session(sess.caller.tenant_id) as s:
+        await ensure_agreed(s, sess.caller.tenant_id)  # WP67: students' data comes in through here
         if (await s.execute(select(m.GoogleAccount.id).where(m.GoogleAccount.label == label))).first():
             raise HTTPException(409, {"code": "LABEL_TAKEN", "message": "Đã có tài khoản Google tên này, hãy đặt tên khác"})
     try:
@@ -183,7 +185,7 @@ async def callback(state: str = "", code: str = "", error: str = "") -> Redirect
                                   connected_by=pending.actor))
             pending_label = pending.label
     await record_new(pending.tenant_id, actor=pending.actor, role=Role.OWNER, category="config", action="google.reconnected" if pending.reconnect else "google.connected",
-                     summary=f"{'Kết nối lại' if pending.reconnect else 'Kết nối'} tài khoản Google «{pending_label}»", obj=("google_account", pending_label, pending_label),
+                     summary=f"{'Kết nối lại' if pending.reconnect else 'Kết nối'} tài khoản Google {pending_label}", obj=("google_account", pending_label, pending_label),
                      metadata={"scopes": signed.scopes})
     return _back(connected=pending_label, **({"partial": ",".join(needs)} if needs else {}))
 
@@ -203,7 +205,7 @@ async def revoke(account_id: UUID, sess: Session = need(Perm.SOURCES_MANAGE)) ->
             return await _row(s, a)
         secret = Fernet(get_settings().CONNECTOR_SECRET_KEY).decrypt(a.secret_enc)
         a.status, a.secret_enc = "revoked", b""
-        await audit(sess, s, "config", "google.revoked", f"Ngắt kết nối tài khoản Google «{a.label}»", obj=("google_account", str(a.id), a.label))
+        await audit(sess, s, "config", "google.revoked", f"Ngắt kết nối tài khoản Google {a.label}", obj=("google_account", str(a.id), a.label))
         out = await _row(s, a)
     await ga.revoke_at_google(secret)
     return out
@@ -220,6 +222,7 @@ async def reconnect(account_id: UUID, body: Reconnect, sess: Session = need(Perm
     async with tenant_session(sess.caller.tenant_id) as s:
         a = await _account(s, account_id)
         label = a.label
+        await ensure_agreed(s, sess.caller.tenant_id)
     try:
         url = ga.begin(sess.caller.tenant_id, sess.actor, label, sorted(set(body.kinds)), reconnect=account_id)
     except ga.GoogleSetupError as e:
@@ -238,7 +241,7 @@ async def delete_account(account_id: UUID, sess: Session = need(Perm.SOURCES_MAN
         for r in refs:
             setattr(r.row, r.column, None)
         await s.flush()
-        await audit(sess, s, "config", "google.deleted", f"Xóa tài khoản Google «{a.label}»", obj=("google_account", str(a.id), a.label),
+        await audit(sess, s, "config", "google.deleted", f"Xóa tài khoản Google {a.label}", obj=("google_account", str(a.id), a.label),
                     metadata={"sources": len(refs)})
         await s.delete(a)
     if secret:
@@ -305,7 +308,7 @@ async def add_classroom_source(body: NewClassroom, sess: Session = need(Perm.SOU
                 src.name = body.label
         src.grader_sandbox_id, src.auth_kind, src.subject, src.classroom_secret_enc, src.classroom_account_id = sb.id, "oauth", None, None, a.id
         await s.flush()
-        await audit(sess, s, "config", "classroom.connected", f"Nối lớp «{src.name}» bằng tài khoản Google «{a.label}»",
+        await audit(sess, s, "config", "classroom.connected", f"Nối lớp {src.name} bằng tài khoản Google {a.label}",
                     obj=("class", str(src.id), src.name), metadata={"account": a.label})
         return {"id": str(src.id), "course_id": src.course_id, "account": a.label}
 
@@ -344,7 +347,7 @@ async def add_lesson_source(body: NewFolder, sess: Session = need(Perm.SOURCES_M
         if a.status != "active" or not (_can(a)["drive"] or _can(a)["drive_read"]):
             raise HTTPException(409, {"code": "MISSING_SCOPE", "message": "Tài khoản này chưa cấp quyền Drive. Hãy kết nối lại và tick mục Drive"})
         src = await watch_folder(s, tid, sb.id, a.id, body.folder_id, body.label)
-        await audit(sess, s, "config", "lesson_source.connected", f"Theo dõi thư mục «{src.name}» bằng tài khoản Google «{a.label}»",
+        await audit(sess, s, "config", "lesson_source.connected", f"Theo dõi thư mục {src.name} bằng tài khoản Google {a.label}",
                     obj=("class", str(src.id), src.name), metadata={"account": a.label})
         return {"id": str(src.id), "folder_id": src.source_ref, "account": a.label}
 
@@ -364,5 +367,5 @@ async def switch_source(kind: Literal["classroom", "folder"], source_id: UUID, b
             raise HTTPException(409, {"code": "LEGACY_SOURCE", "message": "Nguồn cũ đã ngừng hẳn. Hãy nối lại bằng tài khoản Google ở trên"})
         row.active = body.active  # the class is one thing: switching it off pauses its recordings and its grading together
         await audit(sess, s, "config", "google_source.on" if body.active else "google_source.off",
-                    f"{'Bật' if body.active else 'Tắt'} nguồn «{row.name}»", obj=("class", str(row.id), row.name))
+                    f"{'Bật' if body.active else 'Tắt'} nguồn {row.name}", obj=("class", str(row.id), row.name))
         return {"id": str(row.id), "active": row.active}

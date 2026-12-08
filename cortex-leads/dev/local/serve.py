@@ -1,4 +1,4 @@
-"""`serve`: lõi (:8200) + Messenger giả (:8300) + vòng đồng hồ, một process asyncio. Ctrl+C để dừng."""
+"""`serve`: lõi (:8200) + Messenger giả (:8300) + vòng đồng hồ + vòng bài giảng và chấm bài, một process asyncio. Ctrl+C để dừng."""
 import asyncio
 import contextlib
 import logging
@@ -28,6 +28,15 @@ def make_gateway():
     keys = ("CL_LLM_BASE_URL", "CL_LLM_API_KEY", "CL_LLM_MODEL_LITE")
     if all(cfg.get(k) for k in keys):
         log.info("LLM: THẬT (%s @ %s) từ data/llm.env", cfg["CL_LLM_MODEL_LITE"], cfg["CL_LLM_BASE_URL"])
+        import os
+
+        from cortex_leads.config import get_settings
+        for k in ("CL_LLM_MODEL_LITE", "CL_LLM_MODELS"):  # what Cài đặt AI offers: the default and the other models listed in data/llm.env
+            if cfg.get(k):
+                os.environ[k] = cfg[k]
+        get_settings.cache_clear()
+        if cfg.get("CL_LLM_MODELS"):
+            log.info("LLM: chủ được chọn thêm theo kỹ năng: %s", cfg["CL_LLM_MODELS"])
         log.warning("Chỉ gõ dữ liệu tự bịa. Không dán dữ liệu khách thật nếu endpoint này không có DPA (REVIEW R2). "
                     "SĐT/email/tên được che trước khi gọi, nhưng đó chỉ là lớp giảm thiểu.")
         return LLMGateway(OpenAICompatibleProvider(
@@ -91,6 +100,54 @@ async def _loop(clock: Clock, stop: asyncio.Event) -> None:
             log.exception("đồng hồ: lượt chạy lỗi")
 
 
+LESSONS_EVERY_S = 15  # WP59: a recording dropped straight into a class's Drive folder is found within this; one uploaded in the page is listed at once
+GRADER_EVERY_S = 30
+
+
+async def _work_loop(name: str, every: float, once, stop: asyncio.Event) -> None:
+    """A slow loop of its own (lesson recaps, Classroom grading), apart from the clock: a transcription takes minutes and must not hold up
+    the chat. As in production, where `cli lessons` and `cli classroom` run beside `cli worker`."""
+    while not stop.is_set():
+        try:
+            await once()
+        except Exception:
+            log.exception("%s: lượt chạy lỗi", name)
+        with contextlib.suppress(TimeoutError):
+            await asyncio.wait_for(stop.wait(), every)
+
+
+def _slow_loops(gateway, stop: asyncio.Event) -> list:
+    from cortex_leads.config import get_settings
+    from cortex_leads.connectors.speech import make_transcriber
+    from cortex_leads.grader.job import grader_once
+    from cortex_leads.lessons.files_job import files_once
+    from cortex_leads.lessons.job import lessons_once, new_client
+    from cortex_leads.lessons.media_job import media_once
+    from cortex_leads.lessons.post import post_once
+
+    client = new_client()
+    transcriber = make_transcriber(get_settings(), client)  # one for every pass: the local model is loaded once
+
+    async def lessons() -> None:
+        await files_once(datetime.now(UTC))
+        made = await lessons_once(datetime.now(UTC), gateway, transcriber=transcriber, client=client)
+        await post_once(datetime.now(UTC))
+        if made:
+            log.info("bài giảng: %d tổng kết mới", made)
+
+    async def media() -> None:  # WP66: player versions, apart so an encode never holds up the words
+        made = await media_once(datetime.now(UTC))
+        if made:
+            log.info("video: %d bản phát mới", made)
+
+    async def grading() -> None:
+        made = await grader_once(datetime.now(UTC), gateway)
+        if made:
+            log.info("chấm bài: %d đề xuất mới", made)
+    return [asyncio.create_task(_work_loop("bài giảng", LESSONS_EVERY_S, lessons, stop)),
+            asyncio.create_task(_work_loop("video", LESSONS_EVERY_S, media, stop)), asyncio.create_task(_work_loop("chấm bài", GRADER_EVERY_S, grading, stop))]
+
+
 def _server(app: Any, port: int) -> uvicorn.Server:
     s = uvicorn.Server(uvicorn.Config(app, host=env.HOST, port=port, log_level="warning"))
     s.capture_signals = contextlib.nullcontext  # type: ignore[method-assign]  # ta tự bắt Ctrl+C
@@ -104,6 +161,14 @@ async def run() -> None:
         if not _port_free(port):
             raise SystemExit(f"Cổng {port} đang bận. Tắt process đang giữ cổng rồi chạy lại.")
     from cortex_leads.app import create_app
+    from cortex_leads.connectors.object_store import S3Store, StoreError, get_store
+
+    try:  # the developer's MinIO (docker compose): make the bucket on the first run
+        store = get_store()
+        if isinstance(store, S3Store):
+            await store.ensure_bucket()
+    except StoreError as e:
+        log.warning("Chưa có nơi lưu tệp (CL_STORAGE_*: %s): tải bản ghi và tài liệu lên sẽ bị từ chối.", e.code)
 
     clock = Clock(make_gateway())
     core, chan = _server(create_app(), env.CORE_PORT), _server(create_channel_app(local, clock), env.CHANNEL_PORT)
@@ -112,7 +177,7 @@ async def run() -> None:
     for sig in (signal.SIGINT, signal.SIGTERM):
         loop.add_signal_handler(sig, stop.set)
     tasks = [asyncio.create_task(core.serve()), asyncio.create_task(chan.serve()),
-             asyncio.create_task(_loop(clock, stop))]
+             asyncio.create_task(_loop(clock, stop)), *_slow_loops(clock.gateway, stop)]
     for _ in range(100):
         if core.started and chan.started:
             break
@@ -125,6 +190,7 @@ async def run() -> None:
         log.info("Đang chạy. Trang khách giả: %s/   Trang nhân viên: %s/staff/login", env.CHANNEL_URL, env.CORE_URL)
         # never the key itself: this line ends up in journald / log files that more people can read than data/local.env
         log.info("Staff API key: %s… (đầy đủ trong %s). Đồng hồ tự chạy mỗi %ss. Ctrl+C để dừng.", local["LOCAL_STAFF_KEY"][:8], env.LOCAL_ENV, TICK_EVERY_S)
+        log.info("Bài giảng: tìm và xử lý bản ghi mỗi %ss. Chấm bài Classroom: mỗi %ss.", LESSONS_EVERY_S, GRADER_EVERY_S)
     await stop.wait()
     log.info("Đang dừng...")
     core.should_exit = chan.should_exit = True

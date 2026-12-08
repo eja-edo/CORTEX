@@ -12,6 +12,13 @@ describe('Quên mật khẩu', () => {
     expect(await screen.findByRole('link', { name: 'Quên mật khẩu?' })).toHaveAttribute('href', '/forgot')
   })
 
+  it('links the sign-in to the terms and the privacy policy, outside the app (WP67)', async () => {
+    server({ ...SIGNED_OUT, 'GET /auth/recovery': { enabled: false } })
+    renderApp('/login')
+    expect(await screen.findByRole('link', { name: 'Điều khoản sử dụng' })).toHaveAttribute('href', '/terms')
+    expect(screen.getByRole('link', { name: 'Chính sách quyền riêng tư' })).toHaveAttribute('href', '/privacy')
+  })
+
   it('keeps the old advice when mail is off', async () => {
     server({ ...SIGNED_OUT, 'GET /auth/recovery': { enabled: false } })
     renderApp('/login')

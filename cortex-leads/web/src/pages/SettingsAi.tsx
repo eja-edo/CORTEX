@@ -8,6 +8,8 @@ import { SCard, SHead, SRow, fieldCls } from '../components/settingsUi'
 import { Badge, Button, DialogActions, EqualRow, ErrorBox, Loading, Modal, Notice, Segmented } from '../components/ui'
 import { skillTitle } from '../components/skillName'
 import { AiJobs } from './Sandboxes'
+import { AI_OPS_PAUSED } from '../components/can'
+import { AiSkillsSection } from '../components/AiSettings'
 
 type Box = AiOverview['sandboxes'][number]
 const SHOWN = 6
@@ -62,7 +64,7 @@ function SandboxCard({ sb }: { sb: Box }) {
           onChange={(id) => { if (id === 'manual') { if (auto) mode.mutate('manual') } else if (!auto) setAsk(true) }} />
         {ask && (
           <div role="group" aria-label="Xác nhận bật tự gửi" className="flex flex-col gap-2 rounded-field bg-warn-soft p-4">
-            <p className="text-footnote font-semibold text-warn">Bật tự gửi cho «{sb.title}»?</p>
+            <p className="text-footnote font-semibold text-warn">Bật tự gửi cho {sb.title}?</p>
             <p className="text-footnote text-ink-2">Từ giờ, khi khách nhắn, các kỹ năng được phép tự gửi có thể trả lời khách ngay mà không ai duyệt. Bạn tắt lại bất cứ lúc nào ở đây, hoặc bấm Dừng khẩn cấp ở cuối trang.</p>
             <EqualRow><Button variant="primary" busy={mode.isPending} onClick={() => mode.mutate('auto', { onSettled: () => setAsk(false) })}>Bật tự gửi</Button><Button onClick={() => setAsk(false)}>Không</Button></EqualRow>
           </div>)}
@@ -92,7 +94,7 @@ function StopDialog({ queued, busy, error, onConfirm, onClose }: { queued: numbe
   return (
     <Modal title="Dừng AI ở mọi việc?" onClose={onClose}>
       <ul className="flex list-disc flex-col gap-1.5 pl-5 text-footnote leading-relaxed text-ink-2">
-        <li>AI ngừng đọc tin và soạn nháp ở mọi việc, cho tới khi bạn bấm «Cho AI chạy lại».</li>
+        <li>AI ngừng đọc tin và soạn nháp ở mọi việc, cho tới khi bạn bấm Cho AI chạy lại.</li>
         <li>{queued > 0 ? <><b className="text-bad">{queued} tin đang chờ gửi sẽ bị huỷ</b>, kể cả tin nhân viên đã duyệt nhưng chưa kịp gửi. Cho AI chạy lại cũng không khôi phục các tin này.</> : 'Hiện không có tin nào đang chờ gửi.'}</li>
         <li>Trong lúc dừng, không tin nào được gửi cho khách từ đây. Nhân viên trả lời khách trực tiếp trên kênh (ví dụ trang Messenger).</li>
       </ul>
@@ -114,7 +116,7 @@ export function SettingsAi() {
     <>
       <SCard>
         <div className="flex items-center gap-3.5 px-4 py-4 sm:px-6">
-          <span className={`grid size-9 shrink-0 place-items-center rounded-full ${paused ? 'bg-bad-soft' : 'bg-ok-soft'}`}><span className={`size-2.5 rounded-full ${paused ? 'bg-bad' : 'bg-ok'}`} aria-hidden /></span>
+          <span className={`grid size-8 shrink-0 place-items-center rounded-field ${paused ? 'bg-bad-soft' : 'bg-ok-soft'}`}><span className={`size-2.5 rounded-full ${paused ? 'bg-bad' : 'bg-ok'}`} aria-hidden /></span>
           <div className="min-w-0"><b className={`block text-headline ${paused ? 'text-bad' : 'text-ok'}`}>{paused ? 'AI đang tạm dừng' : 'AI đang chạy'}</b>
             <span className="text-footnote text-ink-2">AI chỉ soạn nháp. Mọi con số phải trùng bảng giá, và mọi tin gửi đi đều qua cùng một đường kiểm.</span></div>
         </div>
@@ -133,8 +135,10 @@ export function SettingsAi() {
       </SCard>
       {asking && <StopDialog queued={q.data.queued} busy={kill.isPending} error={kill.isError ? explain(kill.error) : null} onClose={() => setAsking(false)}
         onConfirm={() => kill.mutate(true, { onSuccess: () => { setAsking(false); q.refetch() } })} />}
-      {boxes.length === 0 ? <Notice tone="warn">Thiếu việc «Chăm sóc khách» của AI. Nhờ người hỗ trợ kỹ thuật thêm.</Notice> : boxes.map((sb) => <SandboxCard key={sb.id} sb={sb} />)}
-      <AiJobs />
+      {/* the customer-care jobs' cards and the list of jobs call the paused "Vận hành AI" API (DESIGN 2026-12-07): only the skills stay here */}
+      {!AI_OPS_PAUSED && (boxes.length === 0 ? <Notice tone="warn">Thiếu việc Chăm sóc khách của AI. Nhờ người hỗ trợ kỹ thuật thêm.</Notice> : boxes.map((sb) => <SandboxCard key={sb.id} sb={sb} />))}
+      <AiSkillsSection />
+      {!AI_OPS_PAUSED && <AiJobs />}
     </>
   )
 }

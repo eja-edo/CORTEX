@@ -52,6 +52,14 @@ def vi_date(x: datetime | date, tz: Zone, now: datetime) -> str:
     return f"{d.day:02d}/{d.month:02d}" + ("" if d.year == this_year else f"/{d.year}")
 
 
+WEEKDAYS_VI = ("thứ Hai", "thứ Ba", "thứ Tư", "thứ Năm", "thứ Sáu", "thứ Bảy", "Chủ nhật")  # 0 = Monday
+
+
+def vi_clock(start_min: int) -> str:
+    """A time of day kept as minutes since midnight (the timetable's), as HH:MM."""
+    return f"{start_min // 60:02d}:{start_min % 60:02d}"
+
+
 def vi_datetime(dt: datetime, tz: Zone, now: datetime) -> str:
     return f"{vi_time(dt, tz)} {vi_date(dt, tz, now)}"
 
@@ -67,6 +75,13 @@ def stamp(dt: datetime, tz: Zone) -> str:
     and tell a customer "tối qua" about a message sent this morning)."""
     d = local(dt, tz)
     return f"{d.year}-{d.month:02d}-{d.day:02d} {d.hour:02d}:{d.minute:02d}"
+
+
+def amz(dt: datetime) -> tuple[str, str]:
+    """(`20261130T221500Z`, `20261130`): the instant and the day in UTC as an S3 request signature wants them (WP64). Machine to machine only."""
+    d = _aware(dt).astimezone(UTC)
+    day = f"{d.year:04d}{d.month:02d}{d.day:02d}"
+    return f"{day}T{d.hour:02d}{d.minute:02d}{d.second:02d}Z", day
 
 
 def vi_duration(delta: timedelta) -> str:

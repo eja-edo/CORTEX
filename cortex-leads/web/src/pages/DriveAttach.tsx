@@ -18,7 +18,7 @@ export function AttachedFiles({ files, setFiles }: { files: MaterialIn[]; setFil
   return (
     <ul aria-label="Tệp đã đính kèm" className="flex flex-col overflow-hidden rounded-menu bg-fill">{files.map((f, i) => (
       <li key={`${f.url}-${i}`} className="row-sep flex flex-wrap items-center gap-2 px-3.5 py-2">
-        <Paperclip className="size-[17px] shrink-0 text-ink-2" aria-hidden />
+        <Paperclip className="size-4 shrink-0 text-ink-2" aria-hidden />
         <span className="min-w-0 flex-1 basis-40 truncate text-subhead font-semibold">{f.title || 'Tệp trên Drive'}</span>
         <div className="w-full sm:w-64"><select aria-label={`Quyền của học sinh với tệp ${i + 1}`} value={f.share} onChange={(e) => setFiles(files.map((x, j) => (j === i ? { ...x, share: e.target.value as MaterialIn['share'] } : x)))} className={field}>{Object.entries(SHARE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
         <Button variant="ghost" size="icon" aria-label={`Bỏ tệp ${i + 1}`} className="text-ink-2 hover:text-bad" onClick={() => setFiles(files.filter((_, j) => j !== i))}><Trash2 aria-hidden /></Button>

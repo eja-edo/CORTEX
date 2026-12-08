@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Cortex: trợ giảng AI cho trung tâm dạy học{% endblock %}
+{% block body %}
+<h1>Trợ giảng AI cho trung tâm dạy học dùng Google Classroom</h1>
+<p class="lead">Ghi lại buổi học, Cortex viết tổng kết và câu hỏi ôn tập, giúp giáo viên chấm bài và theo dõi từng học viên. Giáo viên duyệt trước khi bất cứ thứ gì tới học viên.</p>
+
+<div class="actions">
+  <a class="button" href="/app/login">Giáo viên, nhân viên đăng nhập</a>
+  <a class="button quiet" href="/app/student">Cổng học viên</a>
+</div>
+
+<h2>Cortex làm gì</h2>
+<ul>
+  <li><strong>Sau mỗi buổi học:</strong> từ bản ghi buổi học, Cortex chép lời và viết bản tổng kết, bài tập về nhà, câu hỏi chèn vào video. Học viên vắng xem lại được bài giảng.</li>
+  <li><strong>Chấm bài:</strong> AI gợi ý điểm kèm trích dẫn từ chính bài làm. Chỉ khi giáo viên bấm duyệt, điểm mới được ghi lên Google Classroom.</li>
+  <li><strong>Theo dõi lớp:</strong> điểm danh, tình trạng nộp bài, mức xem bài giảng của từng học viên, tính bằng số liệu thật chứ không do AI đoán.</li>
+  <li><strong>Cổng học viên:</strong> học viên đăng nhập bằng Google để xem bài giảng, bài tập và kết quả của chính mình.</li>
+</ul>
+
+<h2>Dữ liệu của trung tâm</h2>
+<p>Dữ liệu của mỗi trung tâm được tách riêng. Cortex chỉ dùng dữ liệu đó để phục vụ chính trung tâm. Không quảng cáo, không bán dữ liệu, không tự huấn luyện mô hình AI bằng dữ liệu của bạn. Trước khi gửi chữ cho mô hình AI, Cortex che tên, số điện thoại và email. Chi tiết ở <a href="/privacy">Chính sách quyền riêng tư</a>.</p>
+
+<div class="note">Cortex đang trong giai đoạn thử nghiệm, miễn phí, có giới hạn mức dùng. {% if contact %}Trung tâm muốn dùng thử, liên hệ <a href="mailto:{{ contact }}">{{ contact }}</a>.{% else %}Trung tâm muốn dùng thử, liên hệ người đã giới thiệu Cortex cho bạn.{% endif %}</div>
+{% endblock %}

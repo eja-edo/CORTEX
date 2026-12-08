@@ -134,7 +134,7 @@ describe('Hộp thư', () => {
     expect(await screen.findByRole('heading', { name: 'Chào Khai' })).toBeInTheDocument()
     expect(await screen.findByText(/không có khách nào đang chờ/)).toBeInTheDocument()
     expect(screen.getByText('Không có khách nào cần người. Tốt lắm.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Xem kỹ năng của AI' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Xem kỹ năng của AI' })).toBeNull()  // Kỹ năng is paused (DESIGN 2026-12-07)
   })
 
   it('warns on the welcome screen when the AI is paused', async () => {

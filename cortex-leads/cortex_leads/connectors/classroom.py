@@ -75,6 +75,8 @@ class Submission:
     assigned_grade: float | None = None
     updated: datetime | None = None
     link: str | None = None  # where the teacher opens this submission in Classroom
+    late: bool = False  # Classroom's own flag: handed in (or still not) after the due time
+    handed_in: datetime | None = None  # when the student last pressed hand in: `updated` also moves when a grade is written
 
 
 def _due(raw: dict[str, Any]) -> datetime | None:
@@ -91,6 +93,11 @@ def _work(course_id: str, w: dict[str, Any]) -> CourseWork:
                       _due(w), bool(w.get("associatedWithDeveloper")), w.get("workType", "ASSIGNMENT"), w.get("topicId"), _when(w.get("scheduledTime")))
 
 
+def _handed_in(s: dict[str, Any]) -> datetime | None:
+    states = (h.get("stateHistory") or {} for h in s.get("submissionHistory") or [])
+    return max((t for h in states if h.get("state") == "TURNED_IN" and (t := _when(h.get("stateTimestamp")))), default=None)
+
+
 def _submission(course_id: str, w_id: str, s: dict[str, Any]) -> Submission:
     atts = []
     for a in (s.get("assignmentSubmission") or {}).get("attachments", []):
@@ -102,7 +109,8 @@ def _submission(course_id: str, w_id: str, s: dict[str, Any]) -> Submission:
             atts.append(Attachment("other", "", ""))
     answer = (s.get("shortAnswerSubmission") or {}).get("answer") or (s.get("multipleChoiceSubmission") or {}).get("answer")
     return Submission(s["id"], course_id, w_id, s.get("userId", ""), s.get("state", ""), answer, atts, s.get("draftGrade"),
-                      s.get("assignedGrade"), _when(s.get("updateTime")), s.get("alternateLink"))
+                      s.get("assignedGrade"), _when(s.get("updateTime")), s.get("alternateLink"), bool(s.get("late")),
+                      _handed_in(s))
 
 
 class ClassroomClient:
@@ -158,9 +166,10 @@ class ClassroomClient:
         raw = await self._pages(f"{self._base}/courses/{course_id}/courseWork", "courseWork", {"courseWorkStates": "PUBLISHED"})
         return [_work(course_id, w) for w in raw]
 
-    async def submissions(self, course_id: str, coursework_id: str, states: tuple[str, ...] = ("TURNED_IN",)) -> list[Submission]:
+    async def submissions(self, course_id: str, coursework_id: str, states: tuple[str, ...] | None = ("TURNED_IN",)) -> list[Submission]:
+        """`states=None`: every submission, also the ones not handed in yet (the progress board needs those; the grader does not)."""
         raw = await self._pages(f"{self._base}/courses/{course_id}/courseWork/{coursework_id}/studentSubmissions", "studentSubmissions",
-                                {"states": list(states)})
+                                {"states": list(states)} if states else None)
         return [_submission(course_id, coursework_id, s) for s in raw]
 
     async def submission(self, course_id: str, coursework_id: str, submission_id: str) -> Submission:

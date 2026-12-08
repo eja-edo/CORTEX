@@ -2,7 +2,10 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AssignmentTemplate } from '../api/types'
-import { OWNER, CLASS_STAFF, renderApp, server } from '../test/harness'
+import { OWNER, CLASS_STAFF, renderApp, dayRoutes, server as serve } from '../test/harness'
+
+/** The work is opened inside lesson day `d1` (WP56), which holds these drafts. */
+const server = (table: Record<string, unknown>) => serve({ ...dayRoutes({ drafts: [] }), ...table })
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -12,7 +15,7 @@ const T = (o: Partial<AssignmentTemplate> = {}): AssignmentTemplate => ({ id: 't
 const CLASS_G = { id: 'c1', name: 'Tiếng Anh A1', sandbox_id: null, sandbox: '', grader_sandbox_id: 'sb1', account: 'Cô Lan', account_id: 'g1', linked: true, active: true, since: '2026-10-20T02:00:00Z', folder: 'x', folder_url: null,
   owned: false, can_upload: false, webhook: null, has_webhook: false, lessons: { done: 0, failed: 0, waiting: 0, held: 0 }, classroom: { course_id: 'x', course: 'A1', account_id: 'g1' },
   policy: { recap_mode: 'review' as const, grading_mode: 'review' as const, assignment_post_mode: 'manual' as const }, can_grade: true, grading: { assignments: 0, to_review: 0, pending: 0, waiting: 0, done: 0 } }
-const TAB = '/classes/c1?tab=assignments'
+const TAB = '/classes/c1/sessions/d1?tab=assignments'
 const ONLY = { id: 't2', name: 'Chỉ đề', title: null, description: 'Đề không có thang điểm, chỉ có chữ.', max_points: null, criteria: [], answer_key: null, check_prompt: null, language: null, topic_name: null, materials: [] }
 const compose = (kinds: unknown, extra: Record<string, unknown> = {}) => server({ 'GET /session': CLASS_STAFF, 'GET /classes': { items: [CLASS_G] }, 'GET /lessons?class_id=c1': { items: [], limit: 100, can_upload: false, max_mb: 1, classes: [] },
   'GET /classes/c1/assignments': { class: { id: 'c1', name: 'Tiếng Anh A1', grading_mode: 'review' }, items: [] }, 'GET /assignments': { items: [], sources: [{ id: 'c1', label: 'Tiếng Anh A1' }] },
@@ -32,7 +35,7 @@ describe('Bài tập mẫu', () => {
     expect(screen.getByLabelText('Đề bài')).toHaveValue('Đề không có thang điểm, chỉ có chữ.')
     expect(screen.getByLabelText('Tiêu đề')).toHaveValue('Tự gõ')  // the template has no title: what was typed stays
     expect(screen.getByLabelText('Tổng điểm')).toHaveValue('10')
-    expect(screen.getByText(/Đã điền từ «Chỉ đề» \(IELTS\)/)).toBeInTheDocument()
+    expect(screen.getByText(/Đã điền từ Chỉ đề \(IELTS\)/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /Chọn bài tập mẫu/ }))
     await userEvent.click(screen.getByRole('radio', { name: 'Thiếu nhi' }))
     await userEvent.click(await screen.findByRole('button', { name: /^Tô màu/ }))
@@ -48,7 +51,7 @@ describe('Bài tập mẫu', () => {
     expect(screen.getByLabelText('Đáp án')).toHaveValue('Bài mẫu')
     expect(screen.getByLabelText('Cách kiểm tra')).toHaveValue('Bỏ qua dấu câu')
     expect(screen.getByLabelText('Ngôn ngữ bài nói')).toHaveValue('vi')
-    expect(screen.getByLabelText('Chủ đề trong Classroom')).toHaveValue('Tuần 1')
+    expect(screen.queryByLabelText('Chủ đề trong Classroom')).toBeNull()  // the template's topic gives way to the lesson day's
     expect(screen.getByText('Phiếu')).toBeInTheDocument()  // the attachment's name; its address is not shown
     expect(screen.queryByLabelText('Địa chỉ tệp 1')).toBeNull()
     expect(screen.getByLabelText('Quyền của học sinh với tệp 1')).toHaveValue('STUDENT_COPY')

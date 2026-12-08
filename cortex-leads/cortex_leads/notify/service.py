@@ -17,11 +17,14 @@ TEXT = {
 PER_ROW = {"task", "digest", "proposal", "lesson", "grading"}  # one message each, built from the row's own numbers
 
 
-async def enqueue(session: AsyncSession, tenant_id: UUID, kind: str, ref_id: UUID, now: datetime) -> None:
-    """Idempotent per (kind, ref_id): a retried run never pushes twice."""
-    await session.execute(insert(m.Notification).values(
-        id=uuid7(), tenant_id=tenant_id, kind=kind, ref_id=ref_id, created_at=now)
-        .on_conflict_do_nothing(constraint="uq_notification_tenant_id_kind_ref_id"))
+async def enqueue(session: AsyncSession, tenant_id: UUID, kind: str, ref_id: UUID, now: datetime, *, again: bool = False) -> None:
+    """Idempotent per (kind, ref_id): a retried run never pushes twice. `again`: the thing itself is new (a submission handed in
+    once more), so a message already dealt with goes back in the queue."""
+    row = insert(m.Notification).values(id=uuid7(), tenant_id=tenant_id, kind=kind, ref_id=ref_id, created_at=now)
+    constraint = "uq_notification_tenant_id_kind_ref_id"
+    await session.execute(row.on_conflict_do_update(constraint=constraint, set_={"status": "queued", "attempts": 0, "not_before": None,
+                                                                                 "sent_at": None, "created_at": now})
+                          if again else row.on_conflict_do_nothing(constraint=constraint))
 
 
 def render(kind: str, count: int, base_url: str | None) -> str:

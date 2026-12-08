@@ -179,7 +179,7 @@ async def _bump(s: AsyncSession, user_id: UUID) -> int:
 
 
 async def revoke(s: AsyncSession, session_id: UUID, reason: str, now: datetime) -> bool:
-    """Ends one sign-in on its own (a sign-out, or «sign this device out»), at once: its row is marked and the person's version is raised, so
+    """Ends one sign-in on its own (a sign-out, or sign this device out), at once: its row is marked and the person's version is raised, so
     that token is checked against the database on its next request and found revoked. The person's other devices are found good and re-issued."""
     user_id = (await s.execute(update(m.AuthSession).where(m.AuthSession.id == session_id, m.AuthSession.revoked_at.is_(None))
                                .values(revoked_at=now, revoked_reason=reason).returning(m.AuthSession.user_id))).scalar_one_or_none()

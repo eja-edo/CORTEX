@@ -5,12 +5,15 @@ from datetime import UTC, datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select, update
 
 from cortex_leads.auth.perms import Perm
 from cortex_leads.connectors.classroom import ClassroomError
+from cortex_leads.connectors.drive_store import DriveError, open_uploader
+from cortex_leads.connectors.google_accounts import secret_of_account
 from cortex_leads.console.assistant import get_gateway
 from cortex_leads.console.auth import Session, need
 from cortex_leads.console.scope import ensure_class, my_classes, need_class
@@ -21,7 +24,8 @@ from cortex_leads.db.session import tenant_session
 from cortex_leads.grader import assignments, job
 from cortex_leads.grader.assignments import AssignmentOut
 from cortex_leads.grader.guide import GuideError, guide_of
-from cortex_leads.grader.writeback import DecisionRefused, decide
+from cortex_leads.grader.manual import GOOGLE_APPS, read_for_teacher
+from cortex_leads.grader.writeback import BY_HAND, DecisionRefused, decide
 from cortex_leads.llm.gateway import LLMGateway
 from cortex_leads.skills.registry import live_skills_for
 
@@ -53,6 +57,7 @@ REFUSALS = {
     "BAD_SCHEDULE": (422, "Giờ hẹn đăng phải ở tương lai"), "BAD_GUIDE": (422, "Thang điểm hoặc đề bài chưa đúng"),
     "NOT_EDITABLE": (409, "Bài này không còn sửa được (đã bỏ hoặc đã xoá)"), "LOCKED": (409, "Tệp đính kèm và danh sách học sinh không đổi được sau khi đã tạo trên Classroom; hãy sửa trên Classroom"),
     "ALREADY_PUBLISHED": (409, "Bài đã đăng cho học sinh rồi"),
+    "BUSY": (409, "AI đang đọc bài này, thử lại sau vài giây"),
 }
 
 
@@ -115,7 +120,110 @@ async def get_grading(item_id: UUID, sess: Session = need_class(Perm.GRADING_USE
     except GuideError:
         guide = None
     return {**_row(item, work), "content": item.content, "content_kind": (item.content_kind or "").split(",") if item.content_kind else [], "guide": guide, "proposal": item.proposal, "final": item.final,
-            "decided_by": item.decided_by, "decided_at": wire(item.decided_at)}
+            "decided_by": item.decided_by, "decided_at": wire(item.decided_at), "attachments": _files(item), "previous": item.previous,
+            "by_hand": item.status in BY_HAND and guide is not None, "link": item.link}
+
+
+def _files(item: m.GradeItem) -> list[dict[str, Any]]:
+    """What the student attached, for the page: a Drive file is opened through Cortex (`url`), a link as it is."""
+    out = []
+    for a in item.attachments or []:
+        if a.get("kind") == "link":
+            out.append({"kind": "link", "title": a.get("title", ""), "url": a.get("url")})
+        elif a.get("id"):
+            out.append({"kind": a.get("kind", "other"), "title": a.get("title", ""), "size": a.get("size", 0), "mime": a.get("mime", ""),
+                        "url": f"/api/v1/grading/{item.id}/files/{a['id']}"})
+        else:
+            out.append({"kind": "other", "title": a.get("title", ""), "url": None})
+    return out
+
+
+@router.post("/grading/{item_id}/read")
+async def read_submission(item_id: UUID, sess: Session = need_class(Perm.GRADING_USE)) -> dict[str, Any]:
+    """Reads the submission for the teacher, with no model (WP57): the text that can be read as text, and the list of what is attached.
+    Asked again, it reads Classroom again (the student may have handed in again)."""
+    async with tenant_session(sess.caller.tenant_id) as s:
+        item = await s.get(m.GradeItem, item_id)
+        if item is None:
+            raise HTTPException(404, {"code": "NOT_FOUND", "message": "Không có bài nộp này"})
+        work = await s.get(m.Assignment, item.assignment_id)
+        cls = await s.get(m.Class, work.class_id)
+        course, coursework, submission = cls.course_id, work.coursework_id, item.submission_id
+        client = _client(cls)
+    try:
+        sub = await client.submission(course, coursework, submission)
+        text, files, notes = await read_for_teacher(client, sub)
+    except ClassroomError as e:
+        raise refuse(DecisionRefused(e.code)) from None
+    async with tenant_session(sess.caller.tenant_id) as s:
+        item = await s.get(m.GradeItem, item_id, with_for_update=True)
+        item.attachments = files
+        if item.status != "working" and (item.content is None or not item.proposal):  # what the AI read and graded on stays what it graded on
+            item.content = text or None
+        await audit(sess, s, "view", "grade.read", "Mở bài nộp của một học sinh để chấm", obj=("grade_item", str(item.id), work.title))
+        return {"content": item.content, "attachments": _files(item), "notes": notes}
+
+
+INLINE = ("application/pdf", "image/jpeg", "image/png", "image/webp", "image/gif", "text/plain")  # shown in the page; anything else is downloaded
+
+
+@router.get("/grading/{item_id}/files/{file_id}", response_model=None)
+async def submission_file(item_id: UUID, file_id: str, request: Request, sess: Session = need_class(Perm.GRADING_USE)) -> StreamingResponse:
+    """One file the student attached, streamed from Drive through Cortex with the class's sign-in and not kept (WP57). Only a file listed on
+    THIS submission: any other id answers like a file that does not exist. Google Docs, Slides and Sheets come as a PDF. What a browser could
+    run (HTML, SVG, scripts) is never shown in the page, only downloaded, and under a name that is not the student's."""
+    async with tenant_session(sess.caller.tenant_id) as s:
+        item = await s.get(m.GradeItem, item_id)
+        work = await s.get(m.Assignment, item.assignment_id) if item else None
+        cls = await s.get(m.Class, work.class_id) if work else None
+    att = next((a for a in (item.attachments if item else []) or [] if a.get("id") == file_id), None)
+    if att is None or cls is None:
+        raise HTTPException(404, {"code": "NOT_FOUND", "message": "Không có tệp này trong bài nộp"})
+    try:
+        drive = open_uploader(secret_of_account(cls.classroom_account, DriveError("UNAUTHENTICATED")))
+        google = (att.get("mime") or "").startswith(GOOGLE_APPS)
+        stream = await (drive.open_export(file_id, "application/pdf") if google else drive.open_stream(file_id, request.headers.get("range")))
+    except DriveError as e:
+        status, message = FILE_REFUSALS.get(e.code, (502, "Google không trả tệp, hãy thử lại"))
+        raise HTTPException(status, {"code": e.code, "message": message}) from None
+    media = stream.media_type.split(";")[0].strip().lower()
+    shown = media in INLINE or media.startswith(("audio/", "video/"))
+    headers = {**stream.headers, "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
+               "Content-Disposition": f"{'inline' if shown else 'attachment'}; filename=\"bai-nop{_suffix(media)}\"",
+               "X-Frame-Options": "SAMEORIGIN", "Content-Security-Policy": "frame-ancestors 'self'" + ("" if shown else "; sandbox")}
+    return StreamingResponse(stream.chunks(), status_code=stream.status, media_type=media if shown else "application/octet-stream", headers=headers)
+
+
+FILE_REFUSALS = {"UNAUTHENTICATED": (409, "Phiên kết nối Google của lớp đã hết hạn, hãy kết nối lại"), "NOT_FOUND": (404, "Tệp không còn trên Drive"),
+                 "PERMISSION_DENIED": (403, "Tài khoản Google của lớp không mở được tệp này"), "BAD_RANGE": (416, "Đoạn tệp yêu cầu không hợp lệ")}
+
+
+def _suffix(media: str) -> str:
+    return {"application/pdf": ".pdf", "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/gif": ".gif", "text/plain": ".txt",
+            "audio/mpeg": ".mp3", "audio/mp4": ".m4a", "video/mp4": ".mp4"}.get(media, "")
+
+
+class ByHand(BaseModel):
+    scores: dict[str, float]
+    feedback: str | None = Field(default=None, max_length=1500)
+    write: Literal["none", "draft", "return"] = "none"
+
+
+@router.post("/grading/{item_id}/manual")
+async def grade_by_hand(item_id: UUID, body: ByHand, sess: Session = need_class(Perm.GRADING_USE)) -> dict[str, Any]:
+    """The teacher grades it themselves (WP57): their marks per criterion and their words, no model. Checked against the guide like an
+    approval; written to Classroom only for work Cortex made, as the teacher chose."""
+    try:
+        out = await decide(sess.caller.tenant_id, item_id, action="approve", by=sess.actor, scores=body.scores, feedback=body.feedback,
+                           write=body.write, client_factory=_client, manual=True)
+    except DecisionRefused as e:
+        raise refuse(e) from None
+    async with tenant_session(sess.caller.tenant_id) as s:
+        item = await s.get(m.GradeItem, item_id)
+        title = (await s.get(m.Assignment, item.assignment_id)).title
+        await audit(sess, s, "config", "grade.manual", f"Tự chấm bài {title}" + (" và ghi lên Classroom" if out.get("written") else ""),
+                    obj=("grade_item", str(item.id), title), metadata={"write": body.write, "total": out.get("total")})
+    return out
 
 
 async def _queue_pending(s: Any, where: list[Any]) -> int:
@@ -145,7 +253,7 @@ async def grade_all(assignment_id: UUID, sess: Session = need_class(Perm.GRADING
         if work is None:
             raise HTTPException(404, {"code": "NOT_FOUND", "message": "Không có bài tập này"})
         n = await _queue_pending(s, [m.GradeItem.assignment_id == assignment_id])
-        await audit(sess, s, "config", "grade.requested", f"Yêu cầu AI chấm {n} bài nộp của «{work.title}»", obj=("assignment", str(work.id), work.title),
+        await audit(sess, s, "config", "grade.requested", f"Yêu cầu AI chấm {n} bài nộp của {work.title}", obj=("assignment", str(work.id), work.title),
                     metadata={"count": n})
     return {"queued": n}
 
@@ -174,7 +282,7 @@ async def grading_decision(item_id: UUID, body: Decision, sess: Session = need_c
         item = await s.get(m.GradeItem, item_id)
         title = (await s.get(m.Assignment, item.assignment_id)).title
         verb = "Duyệt" if body.action == "approve" else "Bỏ"
-        await audit(sess, s, "config", f"grade.{body.action}", f"{verb} đề xuất điểm bài «{title}»" + (" và ghi lên Classroom" if out.get("written") else ""),
+        await audit(sess, s, "config", f"grade.{body.action}", f"{verb} đề xuất điểm bài {title}" + (" và ghi lên Classroom" if out.get("written") else ""),
                     obj=("grade_item", str(item.id), title), metadata={"write": write, "total": out.get("total")})
     return out
 
@@ -229,6 +337,7 @@ async def class_assignments(class_id: UUID, sess: Session = need_class(Perm.GRAD
     for a in rows:
         c = by.get(a.id, {})
         out.append({"id": str(a.id), "title": a.title, "state": a.state, "ours": a.origin == "app", "gradable": bool(a.criteria and a.coursework_id),
+                    "session_id": str(a.session_id) if a.session_id else None,
                     "max_points": float(a.max_points) if a.max_points is not None else None, "due": wire(a.due_at), "created_at": wire(a.created_at),
                     "counts": {k: c.get(k, 0) for k in ("pending", "proposed", "approved", "rejected", "skipped", "failed")} | {"waiting": sum(c.get(k, 0) for k in WAITING)},
                     "submissions": sum(c.values()), "description": a.description, "criteria": a.criteria or [], "materials": a.materials or [],
@@ -257,6 +366,16 @@ class NewAssignment(BaseModel):
     topic_id: str | None = Field(default=None, max_length=64)
     topic_name: str | None = Field(default=None, max_length=100)
     assignees: list[Student] = Field(default_factory=list, max_length=500)
+    session_id: UUID | None = None  # the lesson day it is for (WP56): it takes the day's Classroom topic
+
+
+async def _day_of(s: Any, session_id: UUID | None, class_id: UUID) -> m.ClassSession | None:
+    if session_id is None:
+        return None
+    day = await s.get(m.ClassSession, session_id)
+    if day is None or day.class_id != class_id:
+        raise HTTPException(422, {"code": "BAD_SESSION", "message": "Buổi học này không thuộc lớp"})
+    return day
 
 
 @router.post("/assignments", status_code=201)
@@ -278,12 +397,15 @@ async def create_assignment(body: NewAssignment, sess: Session = need(Perm.GRADI
             assignments._check_times(now, body.due, body.scheduled)
         except DecisionRefused as e:
             raise refuse(e) from None
-        topic_name = (body.topic_name or "").strip() or None
+        day = await _day_of(s, body.session_id, cls.id)
+        topic_name = day.title if day else (body.topic_name or "").strip() or None
+        topic_id = day.topic_id if day else body.topic_id if topic_name else None
         d = assignments.add_draft(s, sb, cls, out, origin="teacher", by=sess.actor, now=now, materials=materials, due=body.due,
-                                  publish=body.publish, scheduled=body.scheduled, topic_id=body.topic_id if topic_name else None,
+                                  publish=body.publish, scheduled=body.scheduled, topic_id=topic_id,
                                   topic_name=topic_name, assignees=[x.model_dump() for x in body.assignees])
+        d.session_id = day.id if day else None
         await s.flush()
-        await audit(sess, s, "config", "assignment.drafted", f"Soạn bài tập «{d.title}»", obj=("assignment", str(d.id), d.title))
+        await audit(sess, s, "config", "assignment.drafted", f"Soạn bài tập {d.title}", obj=("assignment", str(d.id), d.title))
         return _draft(d, cls.name)
 
 
@@ -292,6 +414,7 @@ class AiRequest(BaseModel):
     topic: str = Field(min_length=3, max_length=500)
     level: str = Field(default="", max_length=80)
     minutes: int = Field(default=20, ge=5, le=180)
+    session_id: UUID | None = None
 
 
 @router.post("/assignments/ai", status_code=201)
@@ -299,6 +422,7 @@ async def ai_assignment(body: AiRequest, sess: Session = need(Perm.GRADING_USE),
     async with tenant_session(sess.caller.tenant_id) as s:
         await ensure_class(s, sess, body.class_id)
         cls, sb = await _class_and_sandbox(s, body.class_id)
+        day = await _day_of(s, body.session_id, cls.id)
         skills = await live_skills_for(s, sb.id, "assignment.requested")
         if not skills:
             raise HTTPException(409, {"code": "NO_SKILL", "message": "Sandbox chưa bật kỹ năng soạn bài tập"})
@@ -307,8 +431,10 @@ async def ai_assignment(body: AiRequest, sess: Session = need(Perm.GRADING_USE),
                                            by=sess.actor, gateway=gateway, now=datetime.now(UTC))
         except DecisionRefused as e:
             raise refuse(e) from None
+        if day:
+            d.session_id, d.topic_id, d.topic_name = day.id, day.topic_id, day.title
         await s.flush()
-        await audit(sess, s, "config", "assignment.drafted", f"AI soạn bài tập «{d.title}»", obj=("assignment", str(d.id), d.title))
+        await audit(sess, s, "config", "assignment.drafted", f"AI soạn bài tập {d.title}", obj=("assignment", str(d.id), d.title))
         return _draft(d, cls.name)
 
 
@@ -334,7 +460,7 @@ async def assignment_decision(draft_id: UUID, body: AssignmentDecision, sess: Se
         raise refuse(e) from None
     async with tenant_session(sess.caller.tenant_id) as s:
         d = await s.get(m.Assignment, draft_id)
-        text = f"Tạo bài tập «{d.title}» trên Classroom" if out["status"] == "created" else f"Bỏ bản nháp bài tập «{d.title}»"
+        text = f"Tạo bài tập {d.title} trên Classroom" if out["status"] == "created" else f"Bỏ bản nháp bài tập {d.title}"
         await audit(sess, s, "config", f"assignment.{out['status']}", text, obj=("assignment", str(d.id), d.title),
                     metadata={"publish": body.publish, "scheduled": body.scheduled and wire(body.scheduled)})
     return out
@@ -384,7 +510,7 @@ async def edit_assignment(assignment_id: UUID, body: AssignmentEdit, sess: Sessi
         raise refuse(e) from None
     async with tenant_session(sess.caller.tenant_id) as s:
         d = await s.get(m.Assignment, assignment_id)
-        await audit(sess, s, "config", "assignment.edited", f"Sửa bài tập «{d.title}»", obj=("assignment", str(d.id), d.title),
+        await audit(sess, s, "config", "assignment.edited", f"Sửa bài tập {d.title}", obj=("assignment", str(d.id), d.title),
                     metadata={"changed": sorted(said), "in_classroom": d.state == "created"})
         return {**out, **_draft(d)}
 
@@ -397,7 +523,7 @@ async def publish_assignment(assignment_id: UUID, sess: Session = need_class(Per
         raise refuse(e) from None
     async with tenant_session(sess.caller.tenant_id) as s:
         d = await s.get(m.Assignment, assignment_id)
-        await audit(sess, s, "config", "assignment.published", f"Đăng bài tập «{d.title}» cho học sinh", obj=("assignment", str(d.id), d.title))
+        await audit(sess, s, "config", "assignment.published", f"Đăng bài tập {d.title} cho học sinh", obj=("assignment", str(d.id), d.title))
     return out
 
 
@@ -410,7 +536,7 @@ async def delete_assignment(assignment_id: UUID, sess: Session = need_class(Perm
         raise refuse(e) from None
     async with tenant_session(sess.caller.tenant_id) as s:
         d = await s.get(m.Assignment, assignment_id)
-        await audit(sess, s, "config", "assignment.deleted", f"Xoá bài tập «{d.title}» khỏi Classroom", obj=("assignment", str(d.id), d.title))
+        await audit(sess, s, "config", "assignment.deleted", f"Xoá bài tập {d.title} khỏi Classroom", obj=("assignment", str(d.id), d.title))
     return out
 
 

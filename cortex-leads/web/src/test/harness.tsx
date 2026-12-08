@@ -11,6 +11,7 @@ const CLASS_PERMS: Perm[] = ['lessons.read', 'lessons.upload', 'lessons.release'
 const TEACHER_PERMS: Perm[] = ['lessons.read', 'lessons.upload', 'lessons.release', 'grading.use', 'classes.edit', 'audit.own', 'account.self']
 const OWNER_PERMS: Perm[] = [...STAFF_PERMS, ...CLASS_PERMS, 'classes.edit', 'ai.pause', 'skills.manage', 'sandboxes.manage', 'tools.manage', 'sources.manage', 'assistant.use', 'audit.all', 'audit.admin', 'team.manage', 'settings.manage', 'catalog.manage']
 export const OWNER: Me = { role: 'owner', staff_ref: 'owner', tenant: 'Trung tâm Minh Khai', timezone: 'Asia/Ho_Chi_Minh', csrf: 'csrf-token-1', ai: 'running', mode: 'manual', needs_person: 3,
+  terms: { version: '2026-12-07', agreed: true, must_agree: false, agreed_at: '2026-12-07T02:00:00Z' },
   email: 'chu@minhkhai.vn', name: 'Chủ Minh Khai', permissions: OWNER_PERMS }
 export const STAFF: Me = { ...OWNER, role: 'staff', staff_ref: 'nv1', email: 'nv1@minhkhai.vn', name: 'Nhân viên Một', permissions: STAFF_PERMS }
 /** A session that holds the class permissions without being the owner. The class screens decide by permission, not by role, so their tests use this
@@ -51,4 +52,16 @@ export function renderApp(path: string) {
       <MemoryRouter initialEntries={[path]}><App /></MemoryRouter>
     </QueryClientProvider>,
   )
+}
+
+/** A lesson day `d1` of class `c1` holding these recordings and pieces of work (WP56), as the server answers for the day's page. */
+export function dayRoutes({ lessons = [] as string[], works = [] as string[], drafts = [] as string[], students = [] as unknown[], classId = 'c1' } = {}) {
+  const session = { id: 'd1', title: 'Buổi 5', held_on: '2026-11-20', in_classroom: true, lessons: lessons.length, works: works.length + drafts.length, created_at: '2026-11-20T01:00:00Z' }
+  return {
+    [`GET /classes/${classId}/sessions`]: { class: { id: classId, name: 'Lớp' }, in_classroom: true, items: [session], unsorted: { lessons: [], assignments: [], classroom_works: [] } },
+    'GET /sessions/d1': { materials: [], material_max_mb: 100, session, class: { id: classId, name: 'Lớp' },
+      lessons: lessons.map((id) => ({ id, name: id, status: 'done', status_label: 'Xong', has_recap: true, awaiting_release: false, notes_to_review: 0, created_at: '2026-11-20T02:00:00Z' })),
+      works: works.map((id) => ({ id: `w-${id}`, title: id, max_points: 10, due: null, assignment_id: id, given: 0, done: 0 })),
+      drafts: drafts.map((id) => ({ id, title: id, state: 'draft' })), students },
+  }
 }

@@ -138,8 +138,8 @@ async def _tenant_pass(session: AsyncSession, client: httpx.AsyncClient, now: da
                     continue
             if kind == "lesson":
                 src = await session.get(m.Class, made.class_id)
-                payload = {"name": made.name, "class": src.name, **made.recap, "video_url": video_url(src.source_kind or "", made.file_id)}
-                if src.source_kind == "upload":  # no public place for the file: the console page, where it can be watched again
+                payload = {"name": made.name, "class": src.name, **made.recap, "video_url": video_url(src.source_kind or "", made.file_id, made.object_key)}
+                if src.source_kind == "upload" or made.file_id == made.object_key:  # no public place for the file: the console page, where it can be watched again
                     payload |= {"video_url": f"{base_url.rstrip('/')}/app/lessons/{made.id}" if base_url else None, "video_label": "Xem lại buổi học"}
             elif kind == "grading":
                 p = made.proposal or {}

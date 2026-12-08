@@ -5,9 +5,11 @@ is set once and never posted again. A failure is a short code and is tried again
 import logging
 from datetime import datetime
 from typing import Any
+from urllib.parse import urlsplit
 
 from sqlalchemy import select
 
+from cortex_leads.config import get_settings
 from cortex_leads.connectors.classroom import (
     ClassroomClient,
     ClassroomError,
@@ -17,7 +19,8 @@ from cortex_leads.connectors.classroom import (
 from cortex_leads.connectors.google_accounts import account_secret
 from cortex_leads.db import models as m
 from cortex_leads.db.session import list_active_tenants, system_session, tenant_session
-from cortex_leads.lessons.recap import render_recap, video_url
+from cortex_leads.lessons.recap import render_recap
+from cortex_leads.student.auth import PAGE
 
 log = logging.getLogger(__name__)
 MAX_TRIES = 3
@@ -25,8 +28,19 @@ PER_PASS = 20
 Opener = Any  # (secret: bytes) -> ClassroomClient; a test stands a fake Google in its place
 
 
+def lesson_page(lesson: m.Lesson) -> str | None:
+    """Where a student of the class watches the lesson again: the student page, on that lesson (signing in with Google first brings them back
+    to it). The same for every recording, from Cortex's store or from a Drive folder: a Drive link opens only for whoever the file is shared
+    with, which is never the students. None when the site's address is not set."""
+    base = get_settings().PUBLIC_BASE_URL
+    if not base:
+        return None
+    site = urlsplit(base)
+    return f"{site.scheme}://{site.netloc}{PAGE}/classes/{lesson.class_id}?lesson={lesson.id}"
+
+
 def announcement_text(lesson: m.Lesson, src: m.Class) -> str:
-    return render_recap(lesson.name, lesson.recap or {}, video_url(src.source_kind or "", lesson.file_id), class_name=src.name)
+    return render_recap(lesson.name, lesson.recap or {}, lesson_page(lesson), label="Xem lại buổi học", class_name=src.name)
 
 
 async def post_once(now: datetime, *, opener: Opener = open_classroom) -> int:

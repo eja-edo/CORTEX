@@ -1,9 +1,12 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { SandboxDetail, SourceDetail, SourceItem, SourceList, ToolList } from '../api/types'
 import { SANDBOXES } from '../test/fixtures'
 import { OWNER, STAFF, renderApp, server } from '../test/harness'
+
+// "Vận hành AI" is paused (DESIGN 2026-12-07); these pages are still tested as they will be the day it is turned back on
+vi.mock('../components/can', async (real) => ({ ...(await real<typeof import('../components/can')>()), AI_OPS_PAUSED: false }))
 
 const LEVELS = { read: 'Đọc', internal: 'Ghi nội bộ', customer: 'Gửi khách', external: 'Dữ liệu ngoài' } as const
 const TOOLS: ToolList = {

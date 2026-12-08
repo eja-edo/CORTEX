@@ -180,6 +180,10 @@ async def approve(tenant_id: UUID, draft_id: UUID, *, by: str, publish: bool, du
         draft = await s.get(m.Assignment, draft_id, with_for_update=True)
         draft.state, draft.coursework_id, draft.error, draft.decided_by, draft.decided_at = "created", work.id, None, by, now
         draft.publish, draft.due_at, draft.topic_id, draft.scheduled_at = out, due, topic_id, scheduled
+        if draft.session_id and topic_id:  # the day's first posted work made its topic: the day keeps it (WP56)
+            day = await s.get(m.ClassSession, draft.session_id)
+            if day is not None and day.topic_id is None:
+                day.topic_id = topic_id
     return {"status": "created", "coursework_id": work.id, "published": out, "scheduled": scheduled is not None}
 
 

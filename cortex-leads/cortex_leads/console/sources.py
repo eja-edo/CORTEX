@@ -153,7 +153,7 @@ async def create_source(body: NewSource, sess: Session = need(Perm.SOURCES_MANAG
             await s.flush()
         except IntegrityError:
             raise HTTPException(409, {"code": "NAME_TAKEN", "message": "Đã có nguồn tên này trong sandbox đó."}) from None
-        await audit(sess, s, "config", "source.created", f"Thêm nguồn dữ liệu «{body.name}»", obj=("source", str(c.id), body.name),
+        await audit(sess, s, "config", "source.created", f"Thêm nguồn dữ liệu {body.name}", obj=("source", str(c.id), body.name),
                     metadata={"kind": body.kind, "host": body.host, "sandbox_id": str(body.sandbox_id), "tool": body.tool, "has_key": secret is not None})
         return {"id": str(c.id)}
 
@@ -172,7 +172,7 @@ async def _change(source_id: UUID, sess: Session, verb: str, *, summary: str) ->
                 raise HTTPException(409, {"code": "NOT_DELETED"})
             c.deleted_at, c.deleted_by = None, None
             c.status = "disabled" if c.alert else "active"  # a source that tripped its pin stays stopped until reviewed
-        await audit(sess, s, "config", f"source.{verb}", f"{summary} «{c.name}»", obj=("source", str(c.id), c.name), metadata={"state_after": _state(c)})
+        await audit(sess, s, "config", f"source.{verb}", f"{summary} {c.name}", obj=("source", str(c.id), c.name), metadata={"state_after": _state(c)})
         return c
 
 
@@ -194,7 +194,7 @@ async def review_source(source_id: UUID, sess: Session = need(Perm.SOURCES_MANAG
         before = c.source["tool_pin"]
         c.source = {**c.source, "tool_pin": mcp_remote.tool_pin([chosen])}
         c.pin_sha256, c.alert, c.status = pin_of(c.kind, c.source), None, "active"
-        await audit(sess, s, "config", "source.reviewed", f"Duyệt lại định nghĩa công cụ của nguồn «{c.name}»", obj=("source", str(c.id), c.name),
+        await audit(sess, s, "config", "source.reviewed", f"Duyệt lại định nghĩa công cụ của nguồn {c.name}", obj=("source", str(c.id), c.name),
                     metadata={"tool_pin_before": before[:12], "tool_pin_after": c.source["tool_pin"][:12]})
     return {"state": "active"}
 
@@ -218,6 +218,6 @@ async def move_source(source_id: UUID, body: Move, sess: Session = need(Perm.SOU
         if body.sandbox_id not in {x.id for x in await _attachable(s)}:
             raise HTTPException(409, {"code": "SANDBOX_TALKS_TO_CUSTOMERS", "message": "Sandbox này có nói chuyện với khách nên không gắn nguồn ngoài được."})
         before, c.sandbox_id = c.sandbox_id, body.sandbox_id
-        await audit(sess, s, "config", "source.moved", f"Chuyển nguồn «{c.name}» sang sandbox khác", obj=("source", str(c.id), c.name),
+        await audit(sess, s, "config", "source.moved", f"Chuyển nguồn {c.name} sang sandbox khác", obj=("source", str(c.id), c.name),
                     metadata={"from": str(before), "to": str(body.sandbox_id)})
     return {"sandbox_id": str(body.sandbox_id)}

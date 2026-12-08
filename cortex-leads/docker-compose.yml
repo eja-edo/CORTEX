@@ -30,5 +30,24 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+  minio:
+    # Cortex's file store on a developer's machine (WP64); R2 when running for real. S3 API on 9544, MinIO's own console on 9545.
+    # The bucket is made by `python -m cortex_leads.cli ensure-bucket` (and by `dev.local serve`).
+    image: minio/minio:RELEASE.2025-04-08T15-41-24Z
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: cl_minio
+      MINIO_ROOT_PASSWORD: cl_minio_dev_secret
+    ports:
+      - "9544:9000"
+      - "9545:9001"
+    volumes:
+      - cl_minio:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
 volumes:
   cl_pgdata:
+  cl_minio:

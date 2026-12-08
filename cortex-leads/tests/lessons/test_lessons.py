@@ -79,12 +79,19 @@ def mezon_is_a_public_listed_host(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def no_ffmpeg(monkeypatch):
-    async def fake_split(src, out_dir, chunk_s=600):
+    """No ffmpeg here: the sound is a stand-in, and it comes back as two pieces, the second ten minutes in (a recording too long for one)."""
+    async def fake_sound(src, out):
+        out.write_bytes(b"sound")
+        return out
+
+    async def fake_pieces(audio, out_dir, max_bytes=0):
         (out_dir / "part000.ogg").write_bytes(b"x")
         (out_dir / "part001.ogg").write_bytes(b"x")
-        return sorted(out_dir.glob("part*.ogg"))
+        return [(out_dir / "part000.ogg", 0.0), (out_dir / "part001.ogg", 600.0)]
 
-    monkeypatch.setattr(job, "split_audio", fake_split)
+    monkeypatch.setattr(job, "speech_audio", fake_sound)
+    monkeypatch.setattr(job, "audio_pieces", fake_pieces)
+    job._speech_free_at = None
 
 
 @pytest.fixture
@@ -234,7 +241,7 @@ LONG = " ".join(f"Câu số {i} của giáo viên nói về thì hiện tại ho
 async def shrink_pieces(lab, size=200):
     t, *_ = lab
     async with tenant_session(t.id) as s:  # the piece size is the skill's to set
-        row = (await s.execute(select(m.SkillVersion))).scalar_one()
+        row = (await s.execute(select(m.SkillVersion).where(m.SkillVersion.name == "tom-tat-buoi-hoc"))).scalar_one()
         row.manifest = {**row.manifest, "limits": {**row.manifest["limits"], "chunk_chars": size}}
 
 
@@ -299,7 +306,8 @@ async def test_the_model_is_told_what_the_skill_says_and_the_guard_stays(lab):
 async def test_no_live_skill_means_the_agent_does_nothing(lab):
     t, *_ = lab
     async with tenant_session(t.id) as s:
-        (await s.execute(select(m.SkillVersion))).scalar_one().status = "retired"
+        for sv in (await s.execute(select(m.SkillVersion))).scalars():
+            sv.status = "retired"
     gateway, provider = llm(GOOD)
     assert await run(lab, gateway) == 0 and not provider.calls and not await rows(t, m.Lesson)
 
@@ -480,3 +488,98 @@ async def test_a_class_whose_google_account_was_deleted_is_not_watched_until_it_
         await s.execute(update(m.Class).values(source_kind="drive", source_secret_enc=None, drive_account_id=None))
     gateway, provider = llm(GOOD)
     assert await run(lab, gateway) == 0 and not provider.calls and not await rows(t, m.Lesson)
+
+
+async def test_the_step_is_visible_to_others_while_the_slow_part_runs(lab):
+    """WP59: the page polls while a recording is worked on; each step is committed before the slow part starts."""
+    t, *_ = lab
+    seen = []
+
+    class Watching(FakeSpeech):
+        async def transcribe(self, audio, language=None):
+            async with tenant_session(t.id) as s:
+                seen.append(("speech", (await s.execute(select(m.Lesson.stage))).scalar_one()))
+            return await super().transcribe(audio, language)
+
+    async def stage_now():
+        async with tenant_session(t.id) as s:
+            return (await s.execute(select(m.Lesson.stage))).scalar_one()
+
+    p = FakeProvider([LLMResult(content=json.dumps(GOOD, ensure_ascii=False), tokens_in=10, tokens_out=10, model="fake")])
+    real = p.complete
+
+    async def complete(messages, **kw):
+        seen.append(("recap", await stage_now()))
+        return await real(messages, **kw)
+    p.complete = complete
+    await job.lessons_once(NOW, LLMGateway(p), transcriber=Watching(), client=httpx.AsyncClient())
+    assert ("speech", "transcribing") in seen and ("recap", "summarizing") in seen
+    (lesson,) = await rows(t, m.Lesson)
+    assert lesson.status == "done"
+
+
+# --- WP66: one file when it fits, cut at pauses when it does not; a prompt; "too many" waits without losing a try --------------------------
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="needs ffmpeg")
+async def test_a_recording_too_big_for_one_piece_is_cut_where_nobody_speaks(tmp_path):
+    from cortex_leads.media.audio import audio_pieces, speech_audio
+    src = tmp_path / "in.wav"  # a tone with a second of quiet at 3–4 s, 7–8 s and 11–12 s
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "aevalsrc='if(between(mod(t,4),3,4),0,0.5*sin(2*PI*440*t))':s=16000:d=12",  # noqa: ASYNC221
+                    str(src)], check=True)
+    audio = await speech_audio(src, tmp_path / "speech.ogg")
+    out = tmp_path / "pieces"
+    out.mkdir()
+    assert await audio_pieces(audio, out) == [(audio, 0.0)]  # small enough: sent whole, not cut at all
+    pieces = await audio_pieces(audio, out, max_bytes=audio.stat().st_size // 2)
+    starts = [start for _, start in pieces]
+    assert len(pieces) == 3 and starts[0] == 0.0
+    assert abs(starts[1] - 3.5) < 0.4 and abs(starts[2] - 7.5) < 0.4  # in the quiet, not at an arbitrary mark
+
+
+def test_the_prompt_names_the_class_and_the_day_and_shows_mixed_english_unless_the_lesson_is_english():
+    from cortex_leads.config import get_settings
+    get_settings.cache_clear()
+    vi = job.whisper_prompt("IELTS 6.5", "Buổi 3: Present perfect", "vi")
+    assert vi.startswith("IELTS 6.5. Buổi 3: Present perfect.") and "present perfect" in vi and "homework" in vi
+    assert job.whisper_prompt("IELTS 6.5", None, "en") == "IELTS 6.5."  # an English lesson is not told to expect Vietnamese
+    assert job.whisper_prompt(None, None, "en") is None
+
+
+async def test_the_speech_api_gets_the_prompt_and_too_many_says_how_long_to_wait(tmp_path):
+    from cortex_leads.connectors.speech import SpeechBusy, WhisperApi, timed
+    audio = tmp_path / "speech.ogg"
+    audio.write_bytes(b"opus")
+    sent = []
+
+    def answer(r):
+        sent.append(r.content)
+        return httpx.Response(200, json={"text": "xin chào", "segments": [{"start": 0, "end": 1, "text": "xin chào"}]}) if len(sent) == 1 else \
+            httpx.Response(429, headers={"retry-after": "30"})
+    api = WhisperApi("https://api.example/v1", "k", "whisper-large-v3", httpx.AsyncClient(transport=httpx.MockTransport(answer)))
+    assert await timed(api, audio, "vi", "Lớp A. present perfect") == ("xin chào", [[0.0, 1.0, "xin chào"]])
+    assert b'name="prompt"' in sent[0] and "present perfect".encode() in sent[0]
+    with pytest.raises(SpeechBusy) as busy:
+        await timed(api, audio, "vi")
+    assert busy.value.retry_after == 30
+
+
+async def test_too_many_puts_the_recording_back_without_losing_a_try_and_nothing_is_sent_until_the_wait_is_over(lab):
+    from cortex_leads.connectors.speech import SpeechBusy
+    t, *_ = lab
+
+    class Busy(FakeSpeech):
+        busy = True
+
+        async def transcribe(self, audio, language=None):
+            if self.busy:
+                self.heard.append("refused")
+                raise SpeechBusy(120)
+            return await super().transcribe(audio, language)
+    speech = Busy()
+    assert await run(lab, llm(GOOD)[0], speech) == 0
+    (lesson,) = await rows(t, m.Lesson)
+    assert (lesson.status, lesson.attempts, lesson.stage) == ("queued", 0, None) and lesson.audio_key  # the sound is kept for the next try
+    speech.busy = False
+    assert await run(lab, llm(GOOD)[0], speech, now=NOW + timedelta(minutes=1)) == 0 and speech.heard == ["refused"]  # still waiting: not asked
+    assert await run(lab, llm(GOOD)[0], speech, now=NOW + timedelta(minutes=3)) == 1
+    (lesson,) = await rows(t, m.Lesson)
+    assert lesson.status == "done" and lesson.attempts == 1

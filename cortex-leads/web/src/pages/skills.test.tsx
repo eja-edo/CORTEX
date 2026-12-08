@@ -1,21 +1,24 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { SHADOW, SKILLS } from '../test/fixtures'
 import { OWNER, STAFF, fail, renderApp, server } from '../test/harness'
+
+// "Vận hành AI" is paused (DESIGN 2026-12-07); these pages are still tested as they will be the day it is turned back on
+vi.mock('../components/can', async (real) => ({ ...(await real<typeof import('../components/can')>()), AI_OPS_PAUSED: false }))
 
 const base = (me = OWNER, extra: Record<string, unknown> = {}) => server({ 'GET /session': me, 'GET /skills': SKILLS, 'GET /skills/s2': SHADOW, ...extra })
 
 describe('Kỹ năng', () => {
-  it('lists skills with plain triggers and status, and filters by tab', async () => {
+  it('lists skills with plain triggers and status, filters by tab, and hides the paused customer-care skills', async () => {
     base()
     renderApp('/skills')
-    const rows = await screen.findAllByRole('row', { selected: false })
-    expect(rows.length).toBeGreaterThan(2)
-    expect(screen.getByText('Trả lời khách')).toBeInTheDocument()
+    expect(await screen.findByText('Kỹ năng riêng: nhac-gia')).toBeInTheDocument()
+    expect(screen.queryByText('Trả lời khách')).toBeNull()  // CARE_PAUSED
     expect(screen.getByText('Đang chạy thử 7/10')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('tab', { name: /Đang bật/ }))
+    expect(screen.queryByText('Kỹ năng riêng: nhac-gia')).toBeNull()
     await userEvent.click(screen.getByRole('tab', { name: /Đang chạy thử/ }))
-    expect(screen.queryByText('Trả lời khách')).toBeNull()
     expect(screen.getByText('Kỹ năng riêng: nhac-gia')).toBeInTheDocument()
   })
 
@@ -33,7 +36,7 @@ describe('Kỹ năng', () => {
 
   it('lets the owner go live once the trial is long enough, and reports the server rule if it still refuses', async () => {
     const ready = { ...SHADOW, runs: 10, ready: true, waiting_for: null, waiting_text: null, read_at: '2026-10-19T02:00:00Z', can: { ...SHADOW.can, live: true } }
-    const s = base(OWNER, { 'GET /skills/s2': ready, 'POST /skills/s2/live': fail(409, { code: 'TRIAL_NOT_DONE', message: 'Hãy đọc các nháp thử rồi bấm «Tôi đã đọc nháp thử» trước khi bật.' }) })
+    const s = base(OWNER, { 'GET /skills/s2': ready, 'POST /skills/s2/live': fail(409, { code: 'TRIAL_NOT_DONE', message: 'Hãy đọc các nháp thử rồi bấm Tôi đã đọc nháp thử trước khi bật.' }) })
     renderApp('/skills')
     await userEvent.click(await screen.findByText('Kỹ năng riêng: nhac-gia'))
     await userEvent.click(await screen.findByRole('button', { name: 'Bật' }))
@@ -42,7 +45,7 @@ describe('Kỹ năng', () => {
   })
 
   it('keeps Bật shut after enough runs until the owner says the trial drafts were read, and says so', async () => {
-    const unread = { ...SHADOW, runs: 12, waiting_for: 'read', waiting_text: 'Hãy đọc các nháp thử rồi bấm «Tôi đã đọc nháp thử» trước khi bật.' }
+    const unread = { ...SHADOW, runs: 12, waiting_for: 'read', waiting_text: 'Hãy đọc các nháp thử rồi bấm Tôi đã đọc nháp thử trước khi bật.' }
     let read = false
     const s = base(OWNER, {
       'GET /skills/s2': () => (read ? { ...unread, ready: true, waiting_for: null, waiting_text: null, read_at: '2026-10-19T02:00:00Z', can: { ...SHADOW.can, live: true } } : unread),

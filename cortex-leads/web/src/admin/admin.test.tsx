@@ -23,6 +23,7 @@ describe('Trang quản trị nền tảng', () => {
     })
     renderApp('/admin')
     await userEvent.type(await screen.findByLabelText('Email'), 'ops@cortex.vn')
+    expect(screen.queryByRole('link', { name: 'Chính sách quyền riêng tư' })).toBeNull()  // the operator's own door: not a user agreeing to anything
     await userEvent.type(screen.getByLabelText('Mật khẩu'), 'Admin-pass-98765')
     await userEvent.click(screen.getByRole('button', { name: 'Tiếp tục' }))
     await userEvent.type(await screen.findByLabelText('Mã xác thực'), '123456')

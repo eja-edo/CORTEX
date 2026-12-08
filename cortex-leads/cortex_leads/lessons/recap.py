@@ -87,9 +87,12 @@ def _no_links(r: LessonRecap) -> bool:
     return "http" not in json.dumps(r.model_dump(), ensure_ascii=False).lower()
 
 
-def video_url(source_kind: str, file_id: str) -> str | None:
+def video_url(source_kind: str, file_id: str, object_key: str | None = None) -> str | None:
     """Where the team can watch the recording. Only a Drive file has a place to open it; people who can open the file in
-    Drive (its owner, whoever it is shared with) can open the link, nobody else."""
+    Drive (its owner, whoever it is shared with) can open the link, nobody else. A recording uploaded into Cortex's store (WP64:
+    its file id is its key) has no such place."""
+    if object_key is not None and file_id == object_key:
+        return None
     return f"https://drive.google.com/file/d/{file_id}/view" if source_kind == "drive" else None
 
 
@@ -124,16 +127,18 @@ class RecapFailed(Exception):
 
 
 async def make_recap(session: AsyncSession, sandbox: m.Sandbox, skill: LoadedSkill, name: str, transcript: str,
-                     gateway: LLMGateway, now: datetime, saved: dict[str, list[str]] | None = None) -> dict[str, Any]:
+                     gateway: LLMGateway, now: datetime, saved: dict[str, list[str]] | None = None,
+                     known_names: list[str] | None = None) -> dict[str, Any]:
     """Raises RecapFailed. The skill says what to look for and how to write it; the blocks in `llm/` read in pieces, ask
     again and check the answer. `saved` holds what earlier tries already read (see `read_in_pieces`) and is filled as this
-    one goes. Always leaves one trigger_run behind (the tokens count)."""
+    one goes. `known_names`: the class's students and their nicknames, masked wherever the teacher says them (without them only a
+    self-introduction is caught, and "Hà, đọc lại câu này" went to the model as it was). Always leaves one trigger_run behind (the tokens count)."""
     saved = {} if saved is None else saved
     system = f"{skill.body}\n\n{GUARD}"
     size, tries = int(skill.manifest.limits.get("chunk_chars", CHUNK_CHARS)), int(skill.manifest.limits.get("ask_tries", ASK_TRIES))
     profile = load_profile(sandbox.profile_ref)
     run, ctx = start_run(session, sandbox, profile, skill, event_type="cron.lesson", job="lesson_recap", now=now)
-    masked = redact(transcript).text
+    masked = redact(transcript, known_names).text
     try:
         if len(masked) > size:
             notes = await read_in_pieces(

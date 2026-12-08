@@ -62,7 +62,7 @@ describe('Kết nối Google', () => {
     renderApp('/settings?tab=google')
     await userEvent.click(await screen.findByRole('button', { name: 'Thêm thao tác' }))
     await userEvent.click(screen.getByRole('menuitem', { name: 'Ngắt kết nối' }))
-    const dialog = await screen.findByRole('dialog', { name: /Ngắt kết nối «Google của cô Lan»/ })
+    const dialog = await screen.findByRole('dialog', { name: /Ngắt kết nối Google của cô Lan/ })
     expect(within(dialog).getByText(/Lớp 6A/)).toBeInTheDocument()
     expect(s.posted('/google/accounts/g1/revoke')).toHaveLength(0) // a question first
     await userEvent.click(within(dialog).getByRole('button', { name: 'Ngắt kết nối' }))
@@ -85,7 +85,7 @@ describe('Kết nối Google', () => {
     renderApp('/settings?tab=google')
     await userEvent.click(await screen.findByRole('button', { name: 'Thêm thao tác' }))
     await userEvent.click(screen.getByRole('menuitem', { name: 'Xóa tài khoản' }))
-    const dialog = await screen.findByRole('dialog', { name: /Xóa tài khoản «Google của cô Lan»/ })
+    const dialog = await screen.findByRole('dialog', { name: /Xóa tài khoản Google của cô Lan/ })
     expect(within(dialog).getByText(/Lớp có thư mục/)).toHaveTextContent('mất kết nối Google')
     expect(s.calls.some((c) => c.method === 'DELETE')).toBe(false)  // a question first
     await userEvent.click(within(dialog).getByRole('button', { name: 'Xác nhận xóa' }))

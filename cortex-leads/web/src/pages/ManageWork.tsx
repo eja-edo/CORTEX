@@ -59,14 +59,14 @@ export function EditWork({ a, classId, onDone }: { a: Work; classId?: string; on
       <textarea aria-label="Đáp án" rows={4} value={key} onChange={(e) => setKey(e.target.value)} className={area} />
       <textarea aria-label="Cách kiểm tra" rows={4} value={check} onChange={(e) => setCheck(e.target.value)} className={area} />
       {edit.isError && <Notice tone="bad">{explain(edit.error)}</Notice>}
-      <EqualRow className="glass sticky bottom-3 z-10 rounded-full p-1.5"><Button variant="primary" busy={edit.isPending} disabled={!ok} onClick={save}>Lưu thay đổi</Button><Button onClick={onDone}>Huỷ</Button></EqualRow>
+      <EqualRow className="glass sticky bottom-3 z-10 rounded-menu p-2"><Button variant="primary" busy={edit.isPending} disabled={!ok} onClick={save}>Lưu thay đổi</Button><Button onClick={onDone}>Huỷ</Button></EqualRow>
     </div>
   )
 }
 
 /** The steps open on work Cortex put in Classroom: show it to students (the one filled button), change it, take it down. Taking it down is quiet
  *  and asks again. Used by the class panel (with the status chips) and by the work's own page (in its header). */
-export function WorkActions({ a, onEdit }: { a: Work; onEdit: () => void }) {
+export function WorkActions({ a, onEdit, stack }: { a: Work; onEdit: () => void; stack?: boolean }) {
   const publish = usePublishAssignment()
   const del = useDeleteAssignment()
   const [confirm, setConfirm] = useState(false)
@@ -75,8 +75,8 @@ export function WorkActions({ a, onEdit }: { a: Work; onEdit: () => void }) {
     <div className="flex flex-col gap-2.5">
       {publish.isError && <Notice tone="bad">{explain(publish.error)}</Notice>}
       {del.isError && <Notice tone="bad">{explain(del.error)}</Notice>}
-      {confirm && <Notice tone="warn">Xoá «{a.title}» khỏi Classroom? Bài nộp của học sinh trên Classroom cũng mất. Điểm đã duyệt vẫn giữ ở đây; bài đang chờ chấm sẽ bị bỏ qua.</Notice>}
-      <div className="grid grid-cols-2 gap-2 [&>*]:w-full">
+      {confirm && <Notice tone="warn">Xoá {a.title} khỏi Classroom? Bài nộp của học sinh trên Classroom cũng mất. Điểm đã duyệt vẫn giữ ở đây; bài đang chờ chấm sẽ bị bỏ qua.</Notice>}
+      <div className={stack ? 'flex flex-col gap-2 [&>*]:w-full' : 'grid grid-cols-2 gap-2 [&>*]:w-full'}>
         {waiting && <Button variant="primary" className="col-span-2" busy={publish.isPending} onClick={() => publish.mutate(a.id)}><Send aria-hidden />Đăng cho học sinh ngay</Button>}
         <Button onClick={onEdit}><Pencil aria-hidden />Sửa</Button>
         {confirm ? <><Button variant="dangerSolid" busy={del.isPending} onClick={() => del.mutate(a.id)}>Xác nhận xoá</Button><Button onClick={() => setConfirm(false)}>Không xoá</Button></>

@@ -119,6 +119,16 @@ async def finish(pending: Pending, code: str) -> Signed:
                   granted, _email_of(tokens.get("id_token")))
 
 
+async def identity_tokens(client_id: str, client_secret: str, code: str, redirect: str, verifier: str) -> dict:
+    """Trades a code for the tokens of a sign-in that only says who someone is (the student page, WP58): no refresh token is asked for or
+    kept. The network stays in this package; the caller reads the id token. Raises GoogleSetupError(EXCHANGE_FAILED)."""
+    try:
+        async with new_http() as http:
+            return await exchange_code(http, client_id, client_secret, code, redirect, verifier)
+    except httpx.HTTPError:
+        raise GoogleSetupError("EXCHANGE_FAILED") from None
+
+
 def missing_for(kind: str, granted: list[str]) -> list[str]:
     """Permissions `kind` needs that the account was not given (short names); empty: it can serve."""
     return [x.rsplit("/", 1)[-1] for x in KINDS[kind] if x.rsplit("/", 1)[-1] not in granted]

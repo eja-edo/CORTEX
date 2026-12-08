@@ -87,3 +87,17 @@ export function businessDay(now = new Date()): string {
 }
 /** `2026-10-21` -> `21/10/2026`: a picked day always shows its year (a filter must be unambiguous). */
 export const dayFull = (ymd: string) => { const b = BARE_DAY.exec(ymd); return b ? `${b[3]}/${b[2]}/${b[1]}` : ymd }
+
+/* Lịch học: a lesson's time of day arrives as minutes after midnight on the business's clock, its date as a bare day. Nothing here reads a zone. */
+export const timeOfDay = (min: number) => `${p2(Math.floor(min / 60) % 24)}:${p2(min % 60)}`
+export const lessonTime = (start: number, minutes: number) => `${timeOfDay(start)}–${timeOfDay(start + minutes)}`
+/** What a `time` box holds ("18:30") as minutes after midnight; empty or unreadable is null. */
+export function minuteOfDay(value: string): number | null {
+  const m = /^(\d{2}):(\d{2})/.exec(value)
+  return m ? +m[1] * 60 + +m[2] : null
+}
+const bareDate = (ymd: string) => { const b = BARE_DAY.exec(ymd)!; return new Date(Date.UTC(+b[1], +b[2] - 1, +b[3])) }
+export const addDays = (ymd: string, n: number) => { const d = bareDate(ymd); d.setUTCDate(d.getUTCDate() + n); return `${d.getUTCFullYear()}-${p2(d.getUTCMonth() + 1)}-${p2(d.getUTCDate())}` }
+/** 0 = Monday, as the API counts. */
+export const weekdayOf = (ymd: string) => (bareDate(ymd).getUTCDay() + 6) % 7
+export const WEEKDAYS = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật']

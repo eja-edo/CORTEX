@@ -6,7 +6,8 @@ import { explain } from '../api/client'
 import { useSession, useSkill, useSkillTrialRead, useSkillVerb, useSkills } from '../api/hooks'
 import type { SkillDetail, SkillItem, SkillStatus } from '../api/types'
 import { Badge, Button, Empty, ErrorBox, Label, Loading, Notice, Page, SidePanel, Tabs, type Tone, buttonCls } from '../components/ui'
-import { skillTitle } from '../components/skillName'
+import { CARE_SKILLS, skillTitle } from '../components/skillName'
+import { CARE_PAUSED } from '../components/can'
 import { Role } from '../api/enums'
 
 const STATUS: Record<SkillStatus, [string, Tone]> = { live: ['Đang bật', 'ok'], shadow: ['Đang chạy thử', 'warn'], draft: ['Bản nháp', 'neutral'], retired: ['Đã tắt', 'neutral'] }
@@ -97,8 +98,9 @@ export function Skills() {
   const [tab, setTab] = useState<Tab>('all')
   const [picked, setPicked] = useState<string>()
   const owner = me?.role === Role.OWNER
-  const items = q.data?.items.filter((s) => (tab === 'deleted' ? s.deleted : !s.deleted && (tab === 'all' || s.status === tab))) ?? []
-  const c = q.data?.counts
+  const visible = q.data?.items.filter((s) => !(CARE_PAUSED && CARE_SKILLS.has(s.name))) ?? []
+  const items = visible.filter((s) => (tab === 'deleted' ? s.deleted : !s.deleted && (tab === 'all' || s.status === tab)))
+  const c = q.data && { all: visible.filter((s) => !s.deleted).length, ...Object.fromEntries((['live', 'shadow', 'draft', 'retired'] as const).map((k) => [k, visible.filter((s) => !s.deleted && s.status === k).length])), deleted: visible.filter((s) => s.deleted).length } as typeof q.data.counts
   return (
     <Page fill title="Kỹ năng" subtitle="Mỗi kỹ năng là một cách AI xử lý một tình huống. Kỹ năng mới phải chạy thử trước khi bật."
       actions={<Link to="/skills/new" className={buttonCls()}><Plus aria-hidden />Tạo kỹ năng</Link>}>

@@ -124,7 +124,7 @@ export function TwoStep() {
     <SCard>
       <SHead title="Xác thực 2 lớp" desc="Ngoài mật khẩu, mỗi lần đăng nhập cần thêm mã 6 số từ điện thoại. Lộ mật khẩu cũng không ai vào được." right={st.enabled ? <Badge tone="ok">Đang bật</Badge> : <Badge>Đang tắt</Badge>} />
       <div className="flex flex-wrap items-center gap-3 px-4 py-4 text-subhead sm:px-6">
-        <span className={`grid size-10 shrink-0 place-items-center rounded-full ${st.enabled ? 'bg-ok-soft text-ok' : 'bg-fill text-ink-2'}`}>{st.enabled ? <ShieldCheck className="size-5" aria-hidden /> : <ShieldOff className="size-5" aria-hidden />}</span>
+        <span className={`grid size-8 shrink-0 place-items-center rounded-field ${st.enabled ? 'bg-ok-soft text-ok' : 'bg-fill text-ink-2'}`}>{st.enabled ? <ShieldCheck className="size-5" aria-hidden /> : <ShieldOff className="size-5" aria-hidden />}</span>
         <p className="min-w-0 flex-1 basis-56 text-ink-2">{st.enabled
           ? <>Bật từ <Time iso={st.enabled_at!} as="dateTime" />. Còn <b className={st.recovery_left <= 3 ? 'text-warn' : 'text-ink'}>{st.recovery_left} mã dự phòng</b>{st.recovery_left <= 3 ? ', nên tạo mã mới.' : '.'}</>
           : 'Chưa bật. Nên bật nếu bạn là chủ hoặc dùng chung máy tính với người khác.'}</p>

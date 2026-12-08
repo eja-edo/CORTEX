@@ -29,7 +29,7 @@ function AdminLogin() {
   const expired = send.error instanceof ApiError && send.error.code === 'MFA_EXPIRED'
   const back = () => { login.reset(); send.reset(); setCode('') }
   return (
-    <AuthFrame title="Quản trị Cortex" sub={asked ? 'Xác thực 2 lớp' : 'Chỉ dành cho người vận hành máy chủ'}>
+    <AuthFrame legal={false} title="Quản trị Cortex" sub={asked ? 'Xác thực 2 lớp' : 'Chỉ dành cho người vận hành máy chủ'}>
         {ranOut && !asked && <div className="mb-4"><Notice tone="warn">Phiên quản trị đã hết, vui lòng đăng nhập lại.</Notice></div>}
         {!asked ? (
           <form className="flex flex-col gap-3" onSubmit={(e: FormEvent) => { e.preventDefault(); login.mutate({ email: email.trim(), password }, { onSuccess: () => setPassword('') }) }}>
@@ -81,8 +81,8 @@ function AdminShell() {
   if (!me) return <Navigate to="/admin/login" replace state={{ from: `${at.pathname}${at.search}`, expired }} />
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <header className="glass z-20 mx-2 mt-2 flex h-[52px] shrink-0 items-center gap-2 rounded-full pr-3 pl-4 sm:mx-auto sm:w-[min(72rem,calc(100%-1rem))]">
-        <Link to="/admin" className="press flex min-w-0 items-center gap-2 rounded-full text-headline"><ShieldHalf className="size-5 shrink-0 text-accent" aria-hidden /><span className="truncate">Quản trị Cortex</span></Link>
+      <header className="z-20 flex h-12 shrink-0 items-center gap-2 border-b border-line bg-surface px-4">
+        <Link to="/admin" className="press flex min-w-0 items-center gap-2 rounded-field text-title3"><ShieldHalf className="size-4 shrink-0 text-accent" aria-hidden /><span className="truncate">Quản trị Cortex</span></Link>
         <span className="ml-auto truncate text-footnote text-ink-2 max-sm:hidden">{me.email}</span>
         <Button variant="ghost" size="sm" className="shrink-0 max-sm:ml-auto" onClick={() => logout.mutate()}>
           <LogOut aria-hidden />Đăng xuất</Button>

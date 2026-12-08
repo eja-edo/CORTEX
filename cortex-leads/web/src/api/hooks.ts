@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ApiError, api, get, post, put, retryBackoff, retryTransient, setCsrf, uploadToDrive } from './client'
+import { ApiError, api, get, post, put, retryBackoff, retryTransient, setCsrf, uploadParts, type UploadTicket } from './client'
 import { setTimezone } from '../components/format'
 import { keepPreviousData } from '@tanstack/react-query'
-import type { AiOverview, AssignmentEdit, AssignmentList, AssignmentTemplate, AssignmentTemplateIn, AuditDetail, AuditList, AuditQuery, AuditVerify, BusinessSettings, CatalogImport, CatalogList, Channels, ChatReply, ChatTurn, ClassAssignments, ClassItem, ClassKind, ClassroomOptions, Conversation, ConvFilter, ConvList, EraseResult, FormOptions, GoogleCourse, GoogleFolder, GoogleList, GradeDecision, GradeDetail, GradeList, GradingMode, LessonDetail, LessonList, LoginResult, McpTool, Me, Member, MfaSetup, MfaStatus, MfaWithCodes, MySession, NewAssignment, NewChannelResult, NewClassResult, NewSource, NotifyTargets, PickerInfo, PickerToken, Proposal, RecapMode, Role, SandboxDetail, SandboxList, SkillDetail, SkillList, SkillPreview, SkillSpec, SourceDetail, SourceList, ToolInSandbox, ToolList } from './types'
+import type { NoticeFeed, NoticeSource } from '../components/NoticeBell'
+import type { ClassSchedule, Timetable, WeeklySlot, AiOverview, AiPage, AiSettings, AiSkillSetting, AssignmentEdit, AssignmentList, AssignmentTemplate, AssignmentTemplateIn, AttendanceRoll, AttendanceStatus, AuditDetail, AuditList, AuditQuery, AuditVerify, BusinessSettings, CatalogImport, CatalogList, Channels, ChatReply, ChatTurn, ClassAssignments, ClassDay, ClassDayDetail, ClassDays, ClassItem, ClassKind, ClassroomOptions, Conversation, ConvFilter, ConvList, DayMaterial, DayNote, EraseResult, FormOptions, GoogleCourse, GoogleFolder, GoogleList, GradeDecision, GradeDetail, GradeList, GradingMode, LessonDetail, LessonList, LessonNoteItem, LessonNotes, DayPractice, LessonQuiz, LoginResult, QuestionSetRow, QuestionSpec, McpTool, Me, Member, MfaSetup, MfaStatus, MfaWithCodes, MySession, NewAssignment, NewChannelResult, NewClassResult, NewSource, NoteKind, NotifyTargets, PeopleOverview, PersonProfile, PickerInfo, PickerToken, PortalState, Proposal, QuestionIn, QuestionKind, QuizMode, QuizResults, RecapMode, Role, SandboxDetail, SandboxList, SkillDetail, SkillList, SkillPreview, SkillSpec, SourceDetail, SourceList, StudentAccount, StudentAccounts, StudentBoard, StudentDetail, StudentMail, SubmissionFile, Terms, ToolInSandbox, ToolList } from './types'
 
 /** null = not signed in (a 401 is an answer here, not an error). */
 export function useSession() {
@@ -64,6 +65,15 @@ export function useTeamMfaOff() {
   return useMutation({
     mutationFn: (b: { id: string; password: string }) => post<{ mfa: false; sessions_ended: number }>(`/team/${b.id}/mfa/disable`, { password: b.password }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['team'] }),
+  })
+}
+
+/** The owner agrees, for the business, to the version they were shown (WP67). The session comes back with it. */
+export function useAgreeTerms() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (version: string) => post<Terms>('/terms/accept', { version, consent_confirmed: true }),
+    onSuccess: (terms) => qc.setQueryData<Me | null>(['session'], (me) => (me ? { ...me, terms } : me)),
   })
 }
 
@@ -249,6 +259,15 @@ export function useLogoutAll() {
   })
 }
 
+export const useStudentAccounts = (enabled = true) => useQuery({ queryKey: ['student-accounts'], enabled, queryFn: () => get<StudentAccounts>('/students') })
+function useStudentChange<V, R = StudentAccount>(run: (v: V) => Promise<R>) {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: run, onSuccess: () => { for (const k of ['student-accounts', 'students', 'day']) qc.invalidateQueries({ queryKey: [k] }) } })
+}
+export const useAddStudent = () => useStudentChange((b: { name: string; email: string; class_ids: string[] }) => post<StudentAccount & { mail: StudentMail }>('/students', b))
+export const useSendStudentMail = () => useStudentChange((id: string) => post<{ mail: StudentMail }>(`/students/${id}/send-mail`))
+export const useSetStudentClasses = () => useStudentChange((v: { id: string; class_ids: string[] }) => put<StudentAccount>(`/students/${v.id}/classes`, { class_ids: v.class_ids }))
+export const useEditStudent = () => useStudentChange(({ id, ...b }: { id: string; name?: string; status?: 'active' | 'disabled' }) => api<StudentAccount>('PATCH', `/students/${id}`, b))
 export const useTeam = () => useQuery({ queryKey: ['team'], queryFn: () => get<{ items: Member[]; min_password: number }>('/team') })
 function useTeamChange<V, R>(run: (v: V) => Promise<R>) {
   const qc = useQueryClient()
@@ -282,8 +301,10 @@ export function useSendMode(sandbox: string) {
   })
 }
 
-export const useLessons = (classId?: string) => useQuery({ queryKey: ['lessons', classId ?? 'all'], queryFn: () => get<LessonList>(classId ? `/lessons?class_id=${classId}` : '/lessons'), refetchInterval: 15_000, placeholderData: keepPreviousData })
-export const useLesson = (id: string | null) => useQuery({ queryKey: ['lesson', id], queryFn: () => get<LessonDetail>(`/lessons/${id}`), enabled: !!id })
+export const useLessons = (classId?: string) => useQuery({ queryKey: ['lessons', classId ?? 'all'], queryFn: () => get<LessonList>(classId ? `/lessons?class_id=${classId}` : '/lessons'),
+  refetchInterval: (q) => (q.state.data?.items.some((l) => l.status === 'queued' || l.status === 'working') ? 4_000 : 15_000), placeholderData: keepPreviousData })  // faster while a recording is being worked on
+export const useLesson = (id: string | null) => useQuery({ queryKey: ['lesson', id], queryFn: () => get<LessonDetail>(`/lessons/${id}`), enabled: !!id,
+  refetchInterval: (q) => (q.state.data && (q.state.data.status === 'queued' || q.state.data.status === 'working') ? 4_000 : false) })  // the recap appears by itself when it is written
 
 /** `scope` narrows the list and its counts to one class or one piece of work. */
 export const useGrading = (status: string, scope: { assignmentId?: string; classId?: string } = {}) => useQuery({
@@ -312,13 +333,36 @@ export function useGradeDecision(id: string) {
     onSettled: () => { qc.invalidateQueries({ queryKey: ['grading'] }); qc.invalidateQueries({ queryKey: ['grade', id] }); qc.invalidateQueries({ queryKey: ['sandboxes'] }); qc.invalidateQueries({ queryKey: ['class-assignments'] }); qc.invalidateQueries({ queryKey: ['classes'] }) },
   })
 }
+export function useReadSubmission(id: string) {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: () => post<{ content: string | null; attachments: SubmissionFile[]; notes: string[] }>(`/grading/${id}/read`, {}),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['grade', id] }) })
+}
+export function useGradeByHand(id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (b: { scores: Record<string, number>; feedback: string; write: 'none' | 'draft' | 'return' }) => post<{ status: string; total: number; written: boolean }>(`/grading/${id}/manual`, b),
+    onSettled: () => { for (const k of ['grading', 'grade', 'class-assignments', 'classes', 'day']) qc.invalidateQueries({ queryKey: [k] }) },
+  })
+}
 export const useAssignments = (classId?: string) => useQuery({ queryKey: ['assignments', classId ?? 'all'], queryFn: () => get<AssignmentList>(classId ? `/assignments?class_id=${classId}` : '/assignments') })
 function useAssignmentChange<V, R = unknown>(run: (v: V) => Promise<R>) {
   const qc = useQueryClient()
-  return useMutation({ mutationFn: run, onSettled: () => { qc.invalidateQueries({ queryKey: ['assignments'] }); qc.invalidateQueries({ queryKey: ['class-assignments'] }) } })
+  return useMutation({ mutationFn: run, onSettled: () => { for (const k of ['assignments', 'class-assignments', 'day', 'days']) qc.invalidateQueries({ queryKey: [k] }) } })
 }
 export const useCreateAssignment = () => useAssignmentChange((b: NewAssignment) => post('/assignments', b))
-export const useAiAssignment = () => useAssignmentChange((b: { class_id: string; topic: string; level: string; minutes: number }) => post('/assignments/ai', b))
+/** «Đăng»: the draft is saved, then approved by the same person in the same click, so it goes to Classroom as the form says (now, as a
+ *  Classroom draft, or at a time). Two calls, not a second way in: the approval is the one that always runs. When the second fails the draft is
+ *  kept and the error says so (`saved`). */
+export const useCreateAndPost = () => useAssignmentChange(async (b: NewAssignment) => {
+  const d = await post<{ id: string }>('/assignments', b)
+  try {
+    return await post(`/assignments/${d.id}/decision`, { action: 'approve', publish: b.publish ?? true, due: b.due ?? null, scheduled: b.scheduled ?? null })
+  } catch (e) {
+    throw Object.assign(e instanceof Error ? e : new Error(String(e)), { saved: true })
+  }
+})
+export const useAiAssignment = () => useAssignmentChange((b: { class_id: string; topic: string; level: string; minutes: number; session_id?: string | null }) => post('/assignments/ai', b))
 export const useAssignmentDecision = () =>
   useAssignmentChange((b: { id: string; action: 'approve' | 'reject'; publish?: boolean; due?: string | null; scheduled?: string | null }) =>
     post(`/assignments/${b.id}/decision`, { action: b.action, publish: b.publish ?? false, due: b.due ?? null, scheduled: b.scheduled ?? null }))
@@ -326,20 +370,112 @@ export const useEditAssignment = () => useAssignmentChange(({ id, ...b }: { id: 
 export const usePublishAssignment = () => useAssignmentChange((id: string) => post(`/assignments/${id}/publish`))
 export const useDeleteAssignment = () => useAssignmentChange((id: string) => api('DELETE', `/assignments/${id}`))
 /** The course's topics and students, to choose from when posting. */
+export const useStudentBoard = (classId: string, enabled = true) =>
+  useQuery({ queryKey: ['students', classId], enabled, queryFn: () => get<StudentBoard>(`/classes/${classId}/students`) })
+/** Locks a student out of the student page (WP58), or lets them back in; their sign-ins end at once. */
+export function useLockPortal(classId: string, studentId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (locked: boolean) => put<{ portal: PortalState }>(`/classes/${classId}/students/${studentId}/portal`, { locked }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['day'] }); void qc.invalidateQueries({ queryKey: ['students', classId] }) },
+  })
+}
+/** Hồ sơ học sinh: every student of the caller's classes, one row per child; and one child with the classes of theirs the caller may see. */
+export const usePeople = () => useQuery({ queryKey: ['people'], queryFn: () => get<PeopleOverview>('/students/overview') })
+export const usePerson = (id: string) => useQuery({ queryKey: ['people', id], queryFn: () => get<PersonProfile>(`/students/people/${id}`) })
+export const useStudentDetail = (classId: string, studentId: string | null) =>
+  useQuery({ queryKey: ['students', classId, studentId], enabled: !!studentId, queryFn: () => get<StudentDetail>(`/classes/${classId}/students/${studentId}`) })
+export function useSyncStudents(classId: string) {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: () => post<{ students: number; works: number; submissions: number }>(`/classes/${classId}/students/sync`, {}),
+    onSettled: () => { qc.invalidateQueries({ queryKey: ['students', classId] }); qc.invalidateQueries({ queryKey: ['day'] }); qc.invalidateQueries({ queryKey: ['days', classId] }) } })
+}
+export const useLessonNotes = (lessonId: string, enabled = true) =>
+  useQuery({ queryKey: ['lesson-notes', lessonId], enabled, queryFn: () => get<LessonNotes>(`/lessons/${lessonId}/student-notes`) })
+export function useDecideNote(lessonId: string) {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: (v: { id: string; action: 'approve' | 'reject'; student_id?: string; note?: string }) =>
+    post<LessonNoteItem>(`/lesson-notes/${v.id}/decision`, { action: v.action, ...(v.student_id ? { student_id: v.student_id } : {}), ...(v.note ? { note: v.note } : {}) }),
+    onSettled: () => { qc.invalidateQueries({ queryKey: ['lesson-notes', lessonId] }); qc.invalidateQueries({ queryKey: ['students'] }) } })
+}
+/** A teacher's own word on a student's notes for a day (DESIGN 2026-12-07): change an approved one, take it back, or write one. */
+export const useEditNote = () => useDayChange((v: { id: string; kind: NoteKind; note: string }) => api<DayNote>('PATCH', `/lesson-notes/${v.id}`, { kind: v.kind, note: v.note }))
+export const useRemoveNote = () => useDayChange((id: string) => api<{ removed: string }>('DELETE', `/lesson-notes/${id}`))
+export const useWriteNote = (sessionId: string) =>
+  useDayChange((v: { student_id: string; kind: NoteKind; note: string }) => post<DayNote>(`/sessions/${sessionId}/student-notes`, v))
+export function useRedoNotes(lessonId: string) {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: () => post<{ dropped: number }>(`/lessons/${lessonId}/student-notes/redo`, {}), onSettled: () => qc.invalidateQueries({ queryKey: ['lesson-notes', lessonId] }) })
+}
+// --- Câu hỏi trong video bài giảng (WP61) ---
+export const useLessonQuiz = (lessonId: string) =>
+  useQuery({ queryKey: ['lesson-quiz', lessonId], queryFn: () => get<LessonQuiz>(`/lessons/${lessonId}/quiz`),
+    refetchInterval: (q) => (q.state.data && (q.state.data.status === 'queued' || q.state.data.status === 'working') ? 5_000 : false) })
+export const useQuizResults = (lessonId: string, enabled: boolean) =>
+  useQuery({ queryKey: ['lesson-quiz', lessonId, 'results'], enabled, queryFn: () => get<QuizResults>(`/lessons/${lessonId}/quiz/results`),
+    refetchInterval: (q) => (q.state.data?.students.some((s) => s.answers.some((a) => a.voice?.status === 'queued' || a.voice?.status === 'working')) ? 5_000 : false) })
+function useQuizChange<V>(lessonId: string, fn: (v: V) => Promise<unknown>) {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: fn, onSettled: () => qc.invalidateQueries({ queryKey: ['lesson-quiz', lessonId] }) })
+}
+export const useDraftQuiz = (lessonId: string) => useQuizChange(lessonId, (v: { max_items: number; mode: QuizMode }) => post(`/lessons/${lessonId}/quiz`, v))
+export const useSaveQuestion = (lessonId: string) => useQuizChange(lessonId, ({ id, ...v }: QuestionIn & { id?: string }) =>
+  (id ? put(`/lesson-questions/${id}`, v) : post(`/lessons/${lessonId}/quiz/questions`, v)))
+export const useDecideQuestion = (lessonId: string) => useQuizChange(lessonId, (v: { id: string; action: 'approve' | 'reject' }) => post(`/lesson-questions/${v.id}/decision`, { action: v.action }))
+const voicePath = (lessonId: string, id: string) => `/lessons/${lessonId}/quiz/voices/${id}`
+export const useDropVoice = (lessonId: string) => useQuizChange(lessonId, (id: string) => api('DELETE', `${voicePath(lessonId, id)}/audio`))
+export const usePublishQuiz = (lessonId: string) => useQuizChange(lessonId, (on: boolean) => post(`/lessons/${lessonId}/quiz/publish`, { on }))
+export function useSetAliases(classId: string, studentId: string) {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: (aliases: string[]) => put<{ aliases: string[] }>(`/classes/${classId}/students/${studentId}/aliases`, { aliases }),
+    onSettled: () => { qc.invalidateQueries({ queryKey: ['students', classId] }); qc.invalidateQueries({ queryKey: ['day'] }); qc.invalidateQueries({ queryKey: ['people'] }) } })
+}
+export const useClassDays = (classId: string) => useQuery({ queryKey: ['days', classId], queryFn: () => get<ClassDays>(`/classes/${classId}/sessions`) })
+export const useClassDay = (id: string) => useQuery({ queryKey: ['day', id], queryFn: () => get<ClassDayDetail>(`/sessions/${id}`),
+  refetchInterval: (q) => (q.state.data?.lessons.some((l) => l.status === 'queued' || l.status === 'working') ? 4_000 : 15_000) })  // a video uploaded into the day joins it once the watcher finds it
+function useDayChange<V, R = unknown>(run: (v: V) => Promise<R>) {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: run, onSettled: () => { for (const k of ['days', 'day', 'lessons', 'class-assignments', 'assignments']) qc.invalidateQueries({ queryKey: [k] }) } })
+}
+export const useAddDay = (classId: string) => useDayChange((b: { title: string; held_on: string | null }) => post<ClassDay & { topic_problem: string | null }>(`/classes/${classId}/sessions`, b))
+export const useEditDay = () => useDayChange(({ id, ...b }: { id: string; title?: string; held_on?: string | null }) => api<ClassDay>('PATCH', `/sessions/${id}`, b))
+export const useDeleteDay = () => useDayChange((id: string) => api('DELETE', `/sessions/${id}`))
+export const usePlaceLesson = () => useDayChange((v: { id: string; session_id: string | null }) => put(`/lessons/${v.id}/session`, { session_id: v.session_id }))
+export const usePlaceAssignment = () => useDayChange((v: { id: string; session_id: string | null }) => put(`/assignments/${v.id}/session`, { session_id: v.session_id }))
+/** The roll of a lesson day (Q2): the class's students and their marks. */
+export const useAttendance = (sessionId: string) => useQuery({ queryKey: ['attendance', sessionId], queryFn: () => get<AttendanceRoll>(`/sessions/${sessionId}/attendance`) })
+export function useMarkAttendance(sessionId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (marks: { student_id: string; status: AttendanceStatus | null; note: string | null }[]) => put<AttendanceRoll>(`/sessions/${sessionId}/attendance`, { marks }),
+    onSuccess: (roll) => { qc.setQueryData(['attendance', sessionId], roll); void qc.invalidateQueries({ queryKey: ['day'] }); void qc.invalidateQueries({ queryKey: ['days'] }) },
+  })
+}
 export const useClassroomOptions = (classId: string, enabled = true) =>
   useQuery({ queryKey: ['classroom-options', classId], enabled, retry: false, queryFn: () => get<ClassroomOptions>(`/classes/${classId}/classroom-options`) })
 export function useUploadLesson() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (v: { file: File; language: string; classId?: string; onProgress?: (percent: number) => void }) => {
-      const ticket = await post<{ name: string; upload_url: string; chunk_bytes: number }>('/lessons/upload/session',
-        { name: v.file.name, size: v.file.size, language: v.language, ...(v.classId ? { class_id: v.classId } : {}) })
-      await uploadToDrive(v.file, ticket.upload_url, ticket.chunk_bytes, v.onProgress)  // the bytes go to Google, not through Cortex
+    mutationFn: async (v: { file: File; language: string; classId?: string; sessionId?: string; onProgress?: (percent: number) => void }) => {
+      const ticket = await post<UploadTicket>('/lessons/upload/session',
+        { name: v.file.name, size: v.file.size, language: v.language, ...(v.classId ? { class_id: v.classId } : {}), ...(v.sessionId ? { session_id: v.sessionId } : {}) })
+      await uploadParts(v.file, ticket, v.onProgress)  // the bytes go to Cortex's store, not through this server
+      await post('/lessons/upload/done', { upload_id: ticket.upload_id })  // checked, put together, and into the queue
       return { name: ticket.name }
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: ['lessons'] }),
+    onSettled: () => { for (const k of ['lessons', 'day', 'days']) qc.invalidateQueries({ queryKey: [k] }) },
   })
 }
+
+/** A document for a lesson day: sent straight to Cortex's store, then listed. */
+export function useUploadMaterial(dayId: string) {
+  return useDayChange(async (v: { file: File; onProgress?: (percent: number) => void }) => {
+    const ticket = await post<UploadTicket>(`/sessions/${dayId}/materials/upload`, { name: v.file.name, size: v.file.size })
+    await uploadParts(v.file, ticket, v.onProgress)
+    return post<DayMaterial>(`/sessions/${dayId}/materials`, { upload_id: ticket.upload_id })
+  })
+}
+export const useDeleteMaterial = (dayId: string) => useDayChange((id: string) => api('DELETE', `/sessions/${dayId}/materials/${id}`))
 
 export const useClasses = () => useQuery({ queryKey: ['classes'], queryFn: () => get<{ items: ClassItem[] }>('/classes') })
 function useClassChange<V, R>(run: (v: V) => Promise<R>) {
@@ -347,7 +483,7 @@ function useClassChange<V, R>(run: (v: V) => Promise<R>) {
   return useMutation({ mutationFn: run, onSuccess: () => { qc.invalidateQueries({ queryKey: ['classes'] }); qc.invalidateQueries({ queryKey: ['lessons'] }); qc.invalidateQueries({ queryKey: ['google'] }); qc.invalidateQueries({ queryKey: ['class-assignments'] }); qc.invalidateQueries({ queryKey: ['grading'] }) } })
 }
 export const useAddClass = () => useClassChange((b: { sandbox_id: string; account_id: string; name: string; folder: string; webhook_url?: string; classroom_account_id?: string; classroom_course_id?: string; classroom_course_name?: string; recap_mode?: RecapMode; classroom_new?: boolean; grade_sandbox_id?: string }) => post<NewClassResult>('/classes', b))
-export const useEditClass = () => useClassChange(({ id, ...b }: { id: string; name?: string; webhook_url?: string | null; active?: boolean; classroom_account_id?: string; classroom_course_id?: string; classroom_course_name?: string; recap_mode?: RecapMode; grading_mode?: GradingMode }) => api<ClassItem>('PATCH', `/classes/${id}`, b))
+export const useEditClass = () => useClassChange(({ id, ...b }: { id: string; name?: string; webhook_url?: string | null; active?: boolean; classroom_account_id?: string; classroom_course_id?: string; classroom_course_name?: string; recap_mode?: RecapMode; grading_mode?: GradingMode; student_sees_notes?: boolean }) => api<ClassItem>('PATCH', `/classes/${id}`, b))
 export const useRelinkClass = () => useClassChange((b: { id: string; account_id: string; folder: string }) => api<ClassItem>('POST', `/classes/${b.id}/relink`, { account_id: b.account_id, folder: b.folder }))
 export const useDeleteClass = () => useClassChange((id: string) => api<{ deleted: string }>('DELETE', `/classes/${id}`))
 export const useDeleteLesson = () => {
@@ -443,3 +579,81 @@ export const usePickerInfo = (classId?: string) =>
   useQuery({ queryKey: ['picker', classId ?? ''], retry: false, queryFn: () => get<PickerInfo>(`/google/picker${classId ? `?class_id=${classId}` : ''}`) })
 /** Asked each time the dialog opens: the token lives about an hour and is never kept. */
 export const usePickerToken = () => useMutation({ mutationFn: ({ accountId, classId }: { accountId: string; classId?: string }) => post<PickerToken>('/google/picker/token', { account_id: accountId, class_id: classId }) })
+
+/** Cài đặt AI of a page (the owner's): a change is the AI's from its next run, for every class. */
+export const useAiSettings = (page: AiPage, enabled: boolean) =>
+  useQuery({ queryKey: ['ai-settings', page], enabled, queryFn: () => get<AiSettings>(`/ai-settings/${page}`) })
+export function useTuneSkill(page: AiPage) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ name, ...v }: { name: string; body: string | null; limits: Record<string, number>; model: string | null; kinds?: QuestionKind[]; prefer?: QuestionKind[] }) =>
+      put<AiSkillSetting>(`/ai-settings/${page}/${name}`, v),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['ai-settings', page] }) })
+}
+export function useResetSkill(page: AiPage) {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: (name: string) => api<AiSkillSetting>('DELETE', `/ai-settings/${page}/${name}`),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['ai-settings', page] }) })
+}
+
+/* WP69 — ôn tập: the sets of a lesson day and the library they come from. */
+export const useDayPractice = (dayId: string) => useQuery({ queryKey: ['practice', 'day', dayId], queryFn: () => get<DayPractice>(`/sessions/${dayId}/practice`) })
+export const useQuestionSets = (q: string, enabled = true) =>
+  useQuery({ queryKey: ['practice', 'sets', q], enabled, placeholderData: keepPreviousData, queryFn: () => get<{ sets: QuestionSetRow[] }>(`/question-sets${q ? `?q=${encodeURIComponent(q)}` : ''}`) })
+function usePracticeChange<V, T = unknown>(fn: (v: V) => Promise<T>) {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: fn, onSettled: () => qc.invalidateQueries({ queryKey: ['practice'] }) })
+}
+export const useNewSet = () => usePracticeChange((v: { name: string; topic?: string | null }) => post<QuestionSetRow>('/question-sets', v))
+export const useCopySet = () => usePracticeChange((id: string) => post<QuestionSetRow>(`/question-sets/${id}/copy`, {}))
+export const useTieSet = (dayId: string) => usePracticeChange((setId: string) => post(`/sessions/${dayId}/practice/sets`, { set_id: setId }))
+export const useUntieSet = (dayId: string) => usePracticeChange((setId: string) => api('DELETE', `/sessions/${dayId}/practice/sets/${setId}`))
+export const useSaveSetQuestion = () => usePracticeChange(({ id, setId, spec }: { id?: string; setId: string; spec: QuestionSpec }) =>
+  (id ? put(`/practice-questions/${id}`, { spec }) : post(`/question-sets/${setId}/questions`, { spec })))
+export const useDropSetQuestion = () => usePracticeChange((id: string) => api('DELETE', `/practice-questions/${id}`))
+export const useQuestionToSet = () => usePracticeChange(({ id, setId }: { id: string; setId: string }) => post(`/lesson-questions/${id}/to-set`, { set_id: setId }))
+
+/* Lịch học. One key for everything it reads, so a change anywhere refreshes the week, the class's slots and the lists of days. */
+export const useTimetable = (first: string, last: string, classId: string) => useQuery({
+  queryKey: ['timetable', 'week', first, last, classId], placeholderData: keepPreviousData,
+  queryFn: () => get<Timetable>(`/schedule?${new URLSearchParams({ first, last, ...(classId ? { class_id: classId } : {}) })}`),
+})
+export const useClassSchedule = (classId: string) => useQuery({ queryKey: ['timetable', 'class', classId], retry: false, enabled: !!classId, queryFn: () => get<ClassSchedule>(`/classes/${classId}/schedule`) })
+function useTimetableChange<V, R>(fn: (v: V) => Promise<R>) {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: fn, onSuccess: () => { for (const k of ['timetable', 'days', 'day']) void qc.invalidateQueries({ queryKey: [k] }) } })
+}
+export const useWeeklySlots = () => useQuery({ queryKey: ['timetable', 'slots'], retry: false, queryFn: () => get<{ today: string; slots: WeeklySlot[] }>('/schedule-slots') })
+export interface NewSlot { key: number; weekday: number; start: string; minutes: string; place: string; from?: string; to?: string; replaces?: string }
+export interface ScheduleSave { classId: string; ended: string[]; added: NewSlot[]; from: string; to: string; onEnded?: (id: string) => void; onAdded?: (key: number) => void }
+/** Stops the slots taken out, then makes the new ones, one call each. Each that went through is reported at once, so a retry after a refusal sends only the rest. */
+export const useSaveSchedule = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ classId, ended, added, from, to, onEnded, onAdded }: ScheduleSave) => {
+      for (const id of ended) { await api('DELETE', `/classes/${classId}/schedule/${id}`); onEnded?.(id) }
+      for (const x of added) {
+        const [h, min] = x.start.split(':').map(Number)
+        await post(`/classes/${classId}/schedule`, { weekdays: [x.weekday], start_min: h * 60 + min, minutes: +x.minutes, place: x.place || null, valid_from: x.from || from || null, valid_to: x.to || to || null })
+        onAdded?.(x.key)
+      }
+    },
+    onSettled: () => { for (const k of ['timetable', 'days', 'day']) void qc.invalidateQueries({ queryKey: [k] }) },
+  })
+}
+export const useChangeLesson = () => useTimetableChange(({ classId, ...b }: { classId: string; slot_id: string; date: string; cancelled?: boolean; new_date?: string; start_min?: number; minutes?: number; place?: string | null; note?: string | null }) => put(`/classes/${classId}/schedule-changes`, b))
+/** The console's own bell (WP72). Asked again every half minute while the page is in front. */
+export function useNotices(person: string): NoticeSource {
+  const qc = useQueryClient()
+  const q = useQuery({ queryKey: ['notices'], queryFn: () => get<NoticeFeed>('/notices'), refetchInterval: 30_000 })
+  return {
+    side: 'staff', person, data: q.data?.items ? q.data : undefined, isError: q.isError, refetch: () => void q.refetch(),
+    read: (ids) => void post('/notices/read', { ids }).then(() => qc.invalidateQueries({ queryKey: ['notices'] })),
+    save: (v) => put('/push-subscription', v),
+    remove: (endpoint) => post('/push-subscription/remove', { endpoint }),
+  }
+}
+export const useSetPlace = () => useTimetableChange(({ classId, ...b }: { classId: string; slot_id?: string; date?: string; change_id?: string; place: string | null }) => put(`/classes/${classId}/schedule-place`, b))
+export const useAddMakeup = () => useTimetableChange(({ classId, ...b }: { classId: string; date: string; start_min: number; minutes: number; place: string | null; note: string | null }) => post(`/classes/${classId}/schedule-makeups`, b))
+export const useUndoChange = () => useTimetableChange((v: { classId: string; id: string }) => api('DELETE', `/classes/${v.classId}/schedule-changes/${v.id}`))
+export const useOpenLesson = () => useTimetableChange(({ classId, ...b }: { classId: string; slot_id?: string; date?: string; change_id?: string }) => post<{ session_id: string }>(`/classes/${classId}/schedule-open`, b))

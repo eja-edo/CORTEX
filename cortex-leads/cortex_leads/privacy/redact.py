@@ -40,16 +40,18 @@ def _fold(text: str) -> str:
 def _mask_names(text: str, known_names: list[str], repl) -> str:
     """Masks the full name and the given name (last token), optionally preceded by an honorific
     ("chị An", "a An"), ignoring case and diacritics. Known false positive: a given name that is
-    also a common word ("An") masks "an toàn" too; leaking a name is worse than over-masking."""
-    variants: dict[str, str] = {}  # folded variant -> folded full name (one placeholder per person)
-    for raw in known_names:
+    also a common word ("An") masks "an toàn" too; leaking a name is worse than over-masking.
+    `repl(match, owners)`: `owners` are the indexes in `known_names` the words can stand for; two people
+    with the same given name both own it, so whoever reads the placeholder cannot tell them apart."""
+    variants: dict[str, set[int]] = {}  # folded variant -> the known names it can be
+    for i, raw in enumerate(known_names):
         full = " ".join(_fold(raw or "").split())
         if len(full) < 2:
             continue
-        variants[full] = full
+        variants.setdefault(full, set()).add(i)
         given = full.split()[-1]
         if len(given) >= 2 and given not in _HONORIFICS:
-            variants.setdefault(given, full)
+            variants.setdefault(given, set()).add(i)
     if not variants:
         return text
     text = unicodedata.normalize("NFC", text)
@@ -59,7 +61,7 @@ def _mask_names(text: str, known_names: list[str], repl) -> str:
     for m in pat.finditer(folded):
         # repl() needs a match object over the original text; reuse the same span.
         orig = re.compile(re.escape(text[m.start():m.end()])).match(text, m.start())
-        out += [text[last:m.start()], repl(orig)]
+        out += [text[last:m.start()], repl(orig, frozenset(variants[" ".join(m.group(1).split())]))]
         last = m.end()
     return "".join(out) + text[last:]
 
@@ -68,6 +70,7 @@ def _mask_names(text: str, known_names: list[str], repl) -> str:
 class RedactResult:
     text: str
     mapping: dict[str, str] = field(default_factory=dict)  # placeholder -> original
+    who: dict[str, frozenset[int]] = field(default_factory=dict)  # NAME placeholder -> indexes in `known_names` it can be (empty: a name found otherwise)
 
 
 def redact(text: str, known_names: list[str] | None = None) -> RedactResult:
@@ -88,5 +91,14 @@ def redact(text: str, known_names: list[str] | None = None) -> RedactResult:
 
     text = _EMAIL.sub(sub("EMAIL"), text)
     text = _PHONE.sub(sub("PHONE"), text)
-    text = _mask_names(text, [*(known_names or []), *_self_named(text)], sub("NAME"))
-    return RedactResult(text, mapping)
+    known = list(known_names or [])
+    who: dict[str, frozenset[int]] = {}
+    name_sub = sub("NAME")
+
+    def _name(m: re.Match[str], owners: frozenset[int]) -> str:
+        placeholder = name_sub(m)
+        who[placeholder] = who.get(placeholder, frozenset()) | frozenset(i for i in owners if i < len(known))  # a self-introduced name owns nothing
+        return placeholder
+
+    text = _mask_names(text, [*known, *_self_named(text)], _name)
+    return RedactResult(text, mapping, who)

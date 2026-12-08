@@ -76,7 +76,7 @@ export function Tenants() {
         <Button onClick={() => setAll(true)}><CirclePause aria-hidden />Dừng tất cả</Button>
         <Button onClick={() => setAll(false)}><CirclePlay aria-hidden />Chạy lại tất cả</Button>
         <Button onClick={() => setCreating(true)}><Plus aria-hidden />Tạo doanh nghiệp</Button></>}>
-        {isPending ? <Loading /> : isError ? <ErrorBox onRetry={() => refetch()} /> : !data.items.length ? <Empty>Chưa có doanh nghiệp nào. Bấm «Tạo doanh nghiệp» để mở doanh nghiệp đầu tiên.</Empty> : (
+        {isPending ? <Loading /> : isError ? <ErrorBox onRetry={() => refetch()} /> : !data.items.length ? <Empty>Chưa có doanh nghiệp nào. Bấm Tạo doanh nghiệp để mở doanh nghiệp đầu tiên.</Empty> : (
           <div className="overflow-x-auto max-md:overflow-visible"><table className={`${TABLE} max-md:block`}>
             <thead className="max-md:hidden"><tr className={TH_ROW}>{['Doanh nghiệp', 'AI', 'Tài khoản', 'Hội thoại 7 ngày', 'Đăng nhập gần nhất', 'Tạo lúc'].map((x) => <th key={x} scope="col">{x}</th>)}</tr></thead>
             <tbody className="max-md:block">

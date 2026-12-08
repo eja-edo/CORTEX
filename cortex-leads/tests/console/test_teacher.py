@@ -31,8 +31,14 @@ PROPOSAL = {"criteria": [{"id": "dung_thi", "label": "Dùng đúng thì", "point
 CLASS_PERMS = perms.CLASS_WORK | {"classes.edit"}
 # Lists, and calls told the class in their body: `need()` with the narrowing written in the handler.
 NARROWS_ITSELF = {("GET", "/api/v1/classes"), ("GET", "/api/v1/lessons"), ("GET", "/api/v1/grading"), ("GET", "/api/v1/assignments"), ("POST", "/api/v1/assignments"),
-                  ("POST", "/api/v1/assignments/ai"), ("POST", "/api/v1/lessons/upload/session"), ("GET", "/api/v1/google/picker"), ("POST", "/api/v1/google/picker/token")}
-BUSINESS_WIDE = {("GET", "/api/v1/class-kinds"), ("GET", "/api/v1/class-kinds/{kind_id}/templates")}  # the shared templates: read by anyone who grades, of no one class
+                  ("POST", "/api/v1/assignments/ai"), ("POST", "/api/v1/lessons/upload/session"), ("POST", "/api/v1/lessons/upload/done"), ("GET", "/api/v1/google/picker"), ("POST", "/api/v1/google/picker/token"),
+                  ("GET", "/api/v1/students/overview"), ("GET", "/api/v1/students/people/{student_id}"), ("GET", "/api/v1/schedule"), ("GET", "/api/v1/schedule-slots")}
+BUSINESS_WIDE = {("GET", "/api/v1/class-kinds"), ("GET", "/api/v1/class-kinds/{kind_id}/templates"),
+                 # WP69 question sets: the business's, like the templates; one in use in another teacher's class is edited only with
+                 # templates.manage (console/practice.py `_may_edit`), and the classes it is used in are named only when they are the reader's
+                 ("GET", "/api/v1/question-sets"), ("POST", "/api/v1/question-sets"), ("GET", "/api/v1/question-sets/{set_id}"), ("PATCH", "/api/v1/question-sets/{set_id}"),
+                 ("POST", "/api/v1/question-sets/{set_id}/copy"), ("POST", "/api/v1/question-sets/{set_id}/questions"),
+                 ("PUT", "/api/v1/practice-questions/{pq_id}"), ("DELETE", "/api/v1/practice-questions/{pq_id}")}  # the shared templates: read by anyone who grades, of no one class
 
 
 class Bearer:
@@ -130,7 +136,7 @@ def fill(path, ids):
 
 
 def ids_of(room):
-    return {"class_id": room["class"].id, "assignment_id": room["work"].id, "draft_id": room["work"].id, "item_id": room["item"].id, "lesson_id": room["lesson"].id}
+    return {"class_id": room["class"].id, "assignment_id": room["work"].id, "draft_id": room["work"].id, "item_id": room["item"].id, "lesson_id": room["lesson"].id, "student_id": ZERO, "note_id": ZERO, "question_id": ZERO, "voice_id": ZERO, "session_id": ZERO, "material_id": ZERO, "set_id": ZERO, "slot_id": ZERO, "change_id": ZERO, "file_id": "f1"}
 
 
 async def test_what_is_in_another_class_answers_exactly_like_what_does_not_exist(app_client, world, school):
@@ -224,8 +230,11 @@ async def test_an_upload_goes_only_to_their_own_class(app_client, world, school,
     monkeypatch.setattr(lessons_screen, "live_skills_for", live)
     r = await app_client.post("/api/v1/lessons/upload/session", json={"name": "buoi.mp4", "size": 10, "class_id": str(school["b"]["class"].id)}, headers=h(csrf))
     none_said = await app_client.post("/api/v1/lessons/upload/session", json={"name": "buoi.mp4", "size": 10}, headers=h(csrf))
-    assert r.status_code == 409 and r.json()["detail"]["code"] == "NO_CLASS"
-    assert none_said.status_code == 409 and none_said.json()["detail"]["code"] == "NO_CLASS"
+    assert r.status_code == 422 and r.json()["detail"]["code"] == "BAD_CLASS"  # another class is not one of theirs
+    assert none_said.status_code == 201  # WP64: their own class takes it, with or without Google
+    async with tenant_session(world.t.id) as s:
+        (up,) = (await s.execute(select(m.MediaUpload))).scalars()
+    assert up.class_id == school["a"]["class"].id
 
 
 async def test_a_teacher_changes_their_class_but_does_not_rewire_it(app_client, world, school):

@@ -85,7 +85,7 @@ async def create_sandbox(body: NewSandbox, sess: Session = need(Perm.SANDBOXES_M
     async with tenant_session(tid) as s:
         name = _slug({n for (n,) in (await s.execute(select(m.Sandbox.name))).all()}, body.template)
         sb = await make_sandbox(s, tid, KINDS[body.template], name=name, title=body.title.strip(), sandbox_id=uuid7())
-        await audit(sess, s, "config", "sandbox.created", f"Tạo sandbox «{name}»", obj=("sandbox", str(sb.id), name),
+        await audit(sess, s, "config", "sandbox.created", f"Tạo sandbox {name}", obj=("sandbox", str(sb.id), name),
                     metadata={"template": body.template})
     return {"id": str(sb.id), "name": name}
 
@@ -116,7 +116,7 @@ async def set_reply_wait(sandbox_id: UUID, body: ReplyWait, sess: Session = need
         before, sb.reply_after_s = sb.reply_after_s, body.seconds
         if before != body.seconds:
             await audit(sess, s, "control", "reply_wait.changed",
-                        f"Thời gian chờ trước khi AI trả lời ở «{label_of(sb)}»: {wait_label(body.seconds) if body.seconds else 'theo kỹ năng'}",
+                        f"Thời gian chờ trước khi AI trả lời ở {label_of(sb)}: {wait_label(body.seconds) if body.seconds else 'theo kỹ năng'}",
                         obj=("sandbox", str(sb.id), label_of(sb)), metadata={"from": before, "to": body.seconds})
     return {"reply_after_s": body.seconds, "changed": before != body.seconds}
 
@@ -132,7 +132,7 @@ async def set_send_mode(sandbox_id: UUID, body: SendMode, sess: Session = need(P
             raise HTTPException(404, "sandbox not found")
         before, sb.send_mode = sb.send_mode, body.mode
         if before != body.mode:
-            await audit(sess, s, "control", "send_mode.changed", f"Chế độ gửi của «{label_of(sb)}»: {'tự gửi' if body.mode == 'auto' else 'duyệt tay'}",
+            await audit(sess, s, "control", "send_mode.changed", f"Chế độ gửi của {label_of(sb)}: {'tự gửi' if body.mode == 'auto' else 'duyệt tay'}",
                         obj=("sandbox", str(sb.id), label_of(sb)), metadata={"from": before, "to": body.mode})
     return {"send_mode": body.mode, "changed": before != body.mode}
 

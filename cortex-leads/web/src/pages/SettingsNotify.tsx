@@ -17,7 +17,7 @@ function Row({ t }: { t: NotifyTarget }) {
     <div role="row" className="row-sep flex flex-col gap-2 px-4 py-3.5 sm:px-6">
       <div className="flex flex-wrap items-center gap-3">
         <span className="min-w-0 flex-1 basis-48"><span className="flex items-center gap-2"><b className="truncate text-body">{t.label || KIND[t.kind]}</b><Badge>{KIND[t.kind]}</Badge></span>
-          <span className="mt-1 block truncate text-footnote text-ink-2">{t.sandbox ? `Chỉ của «${t.sandbox}»` : 'Chung cho cả doanh nghiệp'} · <span className="font-mono">{t.address}</span></span></span>
+          <span className="mt-1 block truncate text-footnote text-ink-2">{t.sandbox ? `Chỉ của ${t.sandbox}` : 'Chung cho cả doanh nghiệp'} · <span className="font-mono">{t.address}</span></span></span>
         <Button busy={test.isPending} onClick={() => test.mutate(t.id)}><Send aria-hidden />Gửi thử</Button>
         {ask ? <span className="flex w-full flex-wrap items-center gap-x-3 gap-y-2"><span className="min-w-0 flex-1 basis-48 text-footnote">Bỏ nơi nhận này?</span><EqualRow className="w-full sm:w-56"><Button variant="dangerSolid" busy={remove.isPending} onClick={() => remove.mutate(t.id)}>Bỏ</Button><Button onClick={() => setAsk(false)}>Không</Button></EqualRow></span>
           : <Button variant="danger" onClick={() => setAsk(true)}>Bỏ</Button>}

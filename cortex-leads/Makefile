@@ -7,7 +7,7 @@ setup:
 	$(PY) -m pip install -q -e '.[dev]'
 
 db-up:
-	docker compose up -d --wait pg
+	docker compose up -d --wait pg minio
 
 db-down:
 	docker compose down

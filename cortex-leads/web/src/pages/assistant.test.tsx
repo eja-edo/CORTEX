@@ -1,7 +1,10 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { OWNER, STAFF, fail, renderApp, server } from '../test/harness'
+
+// "Vận hành AI" is paused (DESIGN 2026-12-07); these pages are still tested as they will be the day it is turned back on
+vi.mock('../components/can', async (real) => ({ ...(await real<typeof import('../components/can')>()), AI_OPS_PAUSED: false }))
 
 const PROPOSALS = { items: [
   { id: 'p1', kind: 'tune_skill', signal: 'nhân viên bỏ nhiều nháp', sandbox: 'Chăm sóc khách', skill: 'hoi-lai-khach-im', change: { field: 'limits.max_touches', from: 3, to: 2 }, action: 'Thử bản mới của kỹ năng (chạy thử, chưa bật)', evidence: ['nháp đã xử lý: 5', 'bị bỏ: 4'], danger: false },
@@ -33,7 +36,7 @@ describe('AI tổng', () => {
   it('answers a click on a suggestion as if it had been typed', async () => {
     const s = base({ 'POST /assistant/chat': { reply: 'Có 12 khách đang bị bỏ rơi.', refused: false, verified: true } })
     renderApp('/assistant')
-    await userEvent.click(await screen.findByRole('button', { name: 'Có bao nhiêu khách đang bị bỏ rơi?' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Kỹ năng nào nên tắt?' }))
     expect(await screen.findByText('Có 12 khách đang bị bỏ rơi.')).toBeInTheDocument()
     expect(s.posted('/assistant/chat')).toHaveLength(1)
   })
@@ -49,7 +52,7 @@ describe('AI tổng', () => {
   it('warns when an answer carried no verifiable figures', async () => {
     base({ 'POST /assistant/chat': { reply: 'Mình chưa trả lời chắc chắn được câu này từ số liệu hiện có.', refused: false, verified: false } })
     renderApp('/assistant')
-    await userEvent.click(await screen.findByRole('button', { name: 'Nhân viên bỏ bao nhiêu nháp?' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Kỹ năng nào chạy nhiều nhất?' }))
     expect(await screen.findByText('Câu này chưa có số liệu để kiểm chứng.')).toBeInTheDocument()
   })
 

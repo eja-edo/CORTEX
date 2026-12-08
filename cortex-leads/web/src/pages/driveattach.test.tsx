@@ -2,7 +2,10 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PickerInfo } from '../api/types'
-import { OWNER, CLASS_STAFF, TEACHER, fail, renderApp, server } from '../test/harness'
+import { OWNER, CLASS_STAFF, TEACHER, fail, renderApp, dayRoutes, server as serve } from '../test/harness'
+
+/** The work is opened inside lesson day `d1` (WP56), which holds these drafts. */
+const server = (table: Record<string, unknown>) => serve({ ...dayRoutes({ drafts: [] }), ...table })
 
 const picker = vi.hoisted(() => ({ open: vi.fn() }))
 vi.mock('../components/drivePicker', async (orig) => ({ ...(await orig<typeof import('../components/drivePicker')>()), openDrivePicker: picker.open }))
@@ -22,7 +25,7 @@ const compose = async (session = CLASS_STAFF, extra: Record<string, unknown> = {
   const s = server({ 'GET /session': session, 'GET /classes': { items: [CLASS_G] }, 'GET /lessons?class_id=c1': { items: [], limit: 100, can_upload: false, max_mb: 1, classes: [] },
     'GET /classes/c1/assignments': { class: { id: 'c1', name: 'Tiếng Anh A1', grading_mode: 'review' }, items: [] }, 'GET /assignments': { items: [], sources: [{ id: 'c1', label: 'Tiếng Anh A1' }] },
     'GET /classes/c1/classroom-options': { topics: [], students: [], problems: {} }, 'GET /class-kinds': { items: [] }, 'GET /google/picker': INFO(), 'POST /google/picker/token': TOKEN, ...extra })
-  renderApp('/classes/c1?tab=assignments')
+  renderApp('/classes/c1/sessions/d1?tab=assignments')
   await userEvent.click(await screen.findByRole('button', { name: /Soạn bài tập/ }, { timeout: 5000 }))
   return s
 }

@@ -2,7 +2,7 @@
 others, and that is decided here, once, for all of the console:
 
 - An endpoint whose address points at something of a class says so: `need_class("perm")` finds the class behind `{class_id}`, `{assignment_id}`,
-  `{draft_id}`, `{item_id}` or `{lesson_id}` before the handler runs.
+  `{draft_id}`, `{item_id}`, `{note_id}`, `{question_id}`, `{session_id}` or `{lesson_id}` before the handler runs.
 - An endpoint that lists, or that is told the class in its body, keeps `need("perm")` and narrows itself with `my_classes` / `ensure_class`.
 
 `tests/console/test_teacher.py` fails on an endpoint that uses a class permission and has said neither. What is out of reach answers exactly like
@@ -20,6 +20,7 @@ from cortex_leads.db import models as m
 from cortex_leads.db.session import tenant_session
 
 ALL = Perm.CLASSES_ALL
+CLASS_KEYS = {"class_id", "lesson_id", "note_id", "session_id", "item_id", "assignment_id", "draft_id", "student_id", "question_id"}
 
 
 async def my_classes(s: Any, sess: Session) -> set[UUID] | None:
@@ -43,14 +44,20 @@ async def ensure_class(s: Any, sess: Session, class_id: UUID) -> None:
 
 async def _class_behind(s: Any, params: dict[str, str]) -> UUID | None:
     """The class of what the address names. None: it names nothing that exists."""
-    try:
-        ids = {k: UUID(v) for k, v in params.items()}
+    try:  # only the ids that name something of a class; another part of the address (a Drive file's id) is not one
+        ids = {k: UUID(v) for k, v in params.items() if k in CLASS_KEYS}
     except ValueError:  # not an id at all: the framework turns that down for everyone, this only must not fall over first
         return None
     if "class_id" in ids:
         return ids["class_id"]
     if "lesson_id" in ids:
         q = select(m.Lesson.class_id).where(m.Lesson.id == ids["lesson_id"])
+    elif "session_id" in ids:
+        q = select(m.ClassSession.class_id).where(m.ClassSession.id == ids["session_id"])
+    elif "note_id" in ids:
+        q = select(m.LessonNote.class_id).where(m.LessonNote.id == ids["note_id"])
+    elif "question_id" in ids:
+        q = select(m.LessonQuestion.class_id).where(m.LessonQuestion.id == ids["question_id"])
     elif "item_id" in ids:
         q = select(m.Assignment.class_id).join(m.GradeItem, m.GradeItem.assignment_id == m.Assignment.id).where(m.GradeItem.id == ids["item_id"])
     elif "assignment_id" in ids or "draft_id" in ids:

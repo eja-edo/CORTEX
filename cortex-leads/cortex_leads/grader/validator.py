@@ -64,24 +64,24 @@ def check(proposal: Proposal, guide: Guide, content: str) -> dict[str, Any]:
     seen: dict[str, Any] = {}
     for s in proposal.criteria:
         if s.id not in by_id:
-            problems.append(f"Tiêu chí «{s.id}» không có trong thang điểm, đã bỏ qua.")
+            problems.append(f"Tiêu chí {s.id} không có trong thang điểm, đã bỏ qua.")
         elif s.id in seen:
-            problems.append(f"Tiêu chí «{s.id}» được chấm hai lần, giữ lần đầu.")
+            problems.append(f"Tiêu chí {s.id} được chấm hai lần, giữ lần đầu.")
         else:
             seen[s.id] = s
     rows, total = [], 0.0
     for c in guide.criteria:
         s = seen.get(c.id)
         if s is None:
-            problems.append(f"Tiêu chí «{c.label}» chưa được chấm, tạm 0 điểm.")
+            problems.append(f"Tiêu chí {c.label} chưa được chấm, tạm 0 điểm.")
             rows.append({"id": c.id, "label": c.label, "points": c.points, "score": 0.0, "proposed": None, "quote": "", "comment": "",
                          "verified": False})
             continue
         score, verified = min(s.score, c.points), True
         if s.score > c.points:
-            problems.append(f"Tiêu chí «{c.label}»: điểm đề xuất {_fmt(s.score)} vượt tối đa {_fmt(c.points)}, đã đưa về mức tối đa.")
+            problems.append(f"Tiêu chí {c.label}: điểm đề xuất {_fmt(s.score)} vượt tối đa {_fmt(c.points)}, đã đưa về mức tối đa.")
         if score > 0 and not quote_is_there(s.quote, content):
-            problems.append(f"Tiêu chí «{c.label}»: trích dẫn không có trong bài của học sinh, điểm đề xuất {_fmt(s.score)} đặt lại 0.")
+            problems.append(f"Tiêu chí {c.label}: trích dẫn không có trong bài của học sinh, điểm đề xuất {_fmt(s.score)} đặt lại 0.")
             score, verified = 0.0, False
         score = round(score, 2)
         total += score

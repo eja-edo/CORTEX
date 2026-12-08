@@ -2,7 +2,10 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AssignmentList, GradeDetail, GradeItem, GradeList } from '../api/types'
-import { OWNER, CLASS_STAFF, renderApp, server } from '../test/harness'
+import { OWNER, CLASS_STAFF, renderApp, dayRoutes, server as serve } from '../test/harness'
+
+/** The work is opened inside lesson day `d1` (WP56), which holds these drafts. */
+const server = (table: Record<string, unknown>) => serve({ ...dayRoutes({ drafts: ['d1'], works: ['m1', 'a1'] }), ...table })
 
 const picker = vi.hoisted(() => ({ open: vi.fn() }))
 vi.mock('../components/drivePicker', async (orig) => ({ ...(await orig<typeof import('../components/drivePicker')>()), openDrivePicker: picker.open }))
@@ -12,9 +15,9 @@ const ITEM: GradeItem = { id: 'g1', class_id: 'c1', assignment_id: 'a1', work_ti
   flags: [], problems: 1, reason: null, written: false, created_at: '2026-10-22T02:00:00Z' }
 const LIST: GradeList = { limit: 100, counts: { pending: 0, proposed: 2, approved: 0, rejected: 0, skipped: 1, failed: 0, waiting: 0 },
   items: [ITEM, { ...ITEM, id: 'g2', student: 'Trần Bảo Châu', flags: ['CONTENT_ADDRESSES_THE_GRADER'], problems: 2 }] }
-const DETAIL: GradeDetail = { ...ITEM, content_kind: ['text'], content: 'She has finished her homework. We have never been to Paris.',
+const DETAIL: GradeDetail = { ...ITEM, attachments: [], by_hand: true, link: null, content_kind: ['text'], content: 'She has finished her homework. We have never been to Paris.',
   guide: { title: 'Viết 5 câu', max_points: 10, answer_key: null, criteria: [{ id: 'dung_thi', label: 'Dùng đúng thì', points: 6, descriptor: '' }, { id: 'du_so_cau', label: 'Đủ 5 câu', points: 4, descriptor: '' }] },
-  proposal: { total: 9, max_points: 10, feedback: 'Em làm tốt.', concerns: ['Bài ngắn'], problems: ['Tiêu chí «Đủ 5 câu»: trích dẫn không có trong bài, điểm đề xuất 4 đặt lại 0.'], flags: [],
+  proposal: { total: 9, max_points: 10, feedback: 'Em làm tốt.', concerns: ['Bài ngắn'], problems: ['Tiêu chí Đủ 5 câu: trích dẫn không có trong bài, điểm đề xuất 4 đặt lại 0.'], flags: [],
     criteria: [{ id: 'dung_thi', label: 'Dùng đúng thì', points: 6, score: 5, proposed: 5, quote: 'She has finished', comment: '', verified: true },
                { id: 'du_so_cau', label: 'Đủ 5 câu', points: 4, score: 0, proposed: 4, quote: 'five sentences', comment: '', verified: false }] },
   final: null, decided_by: null, decided_at: null }
@@ -45,7 +48,7 @@ describe('Bài nộp của một bài tập', () => {
     expect(screen.getByText('Bài có câu xin điểm')).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: /Chờ duyệt/ })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Viết 5 câu' })).toBeInTheDocument()
-    expect(screen.getByText('Cortex tạo · ghi điểm được')).toBeInTheDocument()
+    expect(screen.getByText('Cortex ghi điểm')).toBeInTheDocument()
   })
 
   it('shows the work, the guide, each mark with its quote, and says when a quote is not in the work', async () => {
@@ -161,7 +164,7 @@ const DRAFTS: AssignmentList = { sources: [{ id: 'c1', label: 'Tiếng Anh A1' }
 const CLASS_G = { id: 'c1', name: 'Tiếng Anh A1', sandbox_id: 'sb2', sandbox: 'Tổng kết', grader_sandbox_id: 'sb1', account: 'Cô Lan', account_id: 'g1', linked: true, active: true, since: '2026-10-20T02:00:00Z', folder: 'x', folder_url: null,
   owned: false, can_upload: false, webhook: null, has_webhook: false, lessons: { done: 0, failed: 0, waiting: 0, held: 0 }, classroom: { course_id: '111', course: 'Tiếng Anh A1', account_id: 'g1' },
   policy: { recap_mode: 'review' as const, grading_mode: 'review' as const, assignment_post_mode: 'manual' as const }, can_grade: true, grading: { assignments: 2, to_review: 0, pending: 0, waiting: 0, done: 0 } }
-const TAB = '/classes/c1?tab=assignments'
+const TAB = '/classes/c1/sessions/d1?tab=assignments'
 const OPTIONS = { topics: [{ id: 't1', name: 'Tuần 1' }], students: [{ id: 'u1', name: 'Nguyễn Minh An' }, { id: 'u2', name: 'Trần Bảo Châu' }], problems: {} }
 const tab = (extra: Record<string, unknown> = {}, session = CLASS_STAFF) => server({ 'GET /session': session, 'GET /classes': { items: [CLASS_G] }, 'GET /lessons?class_id=c1': { items: [], limit: 100, can_upload: false, max_mb: 1, classes: [] },
   'GET /classes/c1/assignments': { class: { id: 'c1', name: 'Tiếng Anh A1', grading_mode: 'review' }, items: [{ id: 'd1', title: 'Viết 5 câu về em', state: 'draft', ours: true, posting: 'draft', topic: null, scheduled: null, assignees: null, gradable: true, max_points: 10, due: null, created_at: '2026-10-22T02:00:00Z', submissions: 0,
@@ -174,8 +177,8 @@ describe('Bài tập của lớp', () => {
     renderApp(TAB)
     await userEvent.click(await screen.findByText('Viết 5 câu về em'))
     expect(await screen.findByText(/Chưa có gì trên Classroom/)).toBeInTheDocument()
-    expect(screen.getByText(/Đúng thì: 6 điểm/)).toBeInTheDocument()
-    expect(screen.getByText('Bài nói: tiếng Anh')).toBeInTheDocument()
+    expect(screen.getByText('Đúng thì')).toBeInTheDocument()
+    expect(screen.getByText('Tiếng Anh')).toBeInTheDocument()
     expect(screen.getByText('Phiếu bài tập')).toBeInTheDocument()  // what will be attached
     expect(screen.getByText(/Mỗi học sinh một bản sao/)).toBeInTheDocument()
     expect(screen.getAllByText('AI soạn').length).toBeGreaterThan(0)
@@ -288,15 +291,34 @@ describe('Bài tập của lớp', () => {
     await userEvent.click(screen.getByRole('radio', { name: /Hẹn giờ/ }))
     expect(screen.getByRole('button', { name: 'Lưu bản nháp' })).toBeDisabled()  // a schedule needs its time
     await userEvent.type(screen.getByLabelText('Giờ đăng'), '2030-01-05T08:00')
-    await userEvent.type(screen.getByLabelText('Chủ đề trong Classroom'), 'Tuần 1')
+    expect(screen.queryByLabelText('Chủ đề trong Classroom')).toBeNull()  // inside a lesson day the topic is the day's
     await userEvent.click(screen.getByRole('radio', { name: 'Chỉ một số học sinh' }))
     expect(screen.getByRole('button', { name: 'Lưu bản nháp' })).toBeDisabled()  // some students, but none picked
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Trần Bảo Châu' }))
     await userEvent.click(screen.getByRole('button', { name: 'Lưu bản nháp' }))
     await waitFor(() => expect(s.posted('/assignments').length).toBe(1))
     const body = s.posted('/assignments')[0].body as Record<string, unknown>
-    expect(body).toMatchObject({ topic_name: 'Tuần 1', assignees: [{ id: 'u2', name: 'Trần Bảo Châu' }], publish: true })
+    expect(body).toMatchObject({ topic_name: 'Buổi 5', session_id: 'd1', assignees: [{ id: 'u2', name: 'Trần Bảo Châu' }], publish: true })
     expect(String(body.scheduled)).toMatch(/^2030-01-05T/)
+  })
+
+  it('posts a new assignment straight to Classroom in one click: saved, then approved as the form says', async () => {
+    const s = tab({ 'POST /assignments': { ...DRAFTS.items[0], id: 'd2' }, 'POST /assignments/d2/decision': { status: 'created' } }, OWNER)
+    renderApp(TAB)
+    await userEvent.click(await screen.findByRole('button', { name: /Soạn bài tập/ }))
+    await userEvent.type(await screen.findByLabelText('Tiêu đề'), 'Bài mới')
+    await userEvent.type(screen.getByLabelText('Đề bài'), 'Làm bài tập trang 45 và nộp trên Classroom.')
+    await userEvent.type(screen.getByLabelText('Tiêu chí 1'), 'Đúng')
+    await userEvent.type(screen.getByLabelText('Điểm tiêu chí 1'), '10')
+    await userEvent.type(screen.getByLabelText('Hạn nộp'), '2030-01-09T21:00')
+    await userEvent.click(screen.getByRole('button', { name: 'Đăng' }))
+    await waitFor(() => expect(s.posted('/assignments/d2/decision').length).toBe(1))
+    const decision = s.posted('/assignments/d2/decision')[0].body as Record<string, unknown>
+    expect(decision).toMatchObject({ action: 'approve', publish: true, scheduled: null })
+    expect(String(decision.due)).toMatch(/^2030-01-09T/)
+    await userEvent.click(await screen.findByRole('button', { name: /Soạn bài tập/ }))
+    await userEvent.click(screen.getByRole('radio', { name: /Hẹn giờ/ }))
+    expect(screen.getByRole('button', { name: 'Hẹn giờ đăng' })).toBeDisabled()  // the button says what it will do, and waits for the time
   })
 
   it('shows where work stands in Classroom and shows a Classroom draft to the students on request', async () => {

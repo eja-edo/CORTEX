@@ -1,7 +1,10 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { OWNER, fail, renderApp, server } from '../test/harness'
+
+// "Vận hành AI" is paused (DESIGN 2026-12-07); these pages are still tested as they will be the day it is turned back on
+vi.mock('../components/can', async (real) => ({ ...(await real<typeof import('../components/can')>()), AI_OPS_PAUSED: false }))
 
 const OPTIONS = {
   templates: [{ id: 'khach_im', label: 'Hỏi lại khách im' }, { id: 'dung_hen', label: 'Nhắc đúng hẹn' }], intents: [{ id: 'hoi_gia', label: 'Hỏi giá' }], has_sandbox: true,
@@ -82,6 +85,6 @@ describe('Tạo kỹ năng', () => {
   it('tells the owner to create a sandbox first when there is none', async () => {
     server({ 'GET /session': OWNER, 'GET /skills/form-options': { ...OPTIONS, has_sandbox: false } })
     renderApp('/skills/new')
-    expect(await screen.findByText(/Thiếu việc «Chăm sóc khách» của AI/)).toBeInTheDocument()
+    expect(await screen.findByText(/Thiếu việc Chăm sóc khách của AI/)).toBeInTheDocument()
   })
 })

@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Chính sách quyền riêng tư · Cortex{% endblock %}
+{% block body %}
+<h1>Chính sách quyền riêng tư</h1>
+<p class="meta">Cập nhật lần cuối: {{ updated }} · Phiên bản {{ version }}</p>
+
+<p>Chính sách này cho biết Cortex thu những dữ liệu gì, dùng vào việc gì, gửi cho ai, giữ trong bao lâu, và bạn có những quyền gì. {% if operator != "Cortex" %}Cortex do <strong>{{ operator }}</strong> vận hành (gọi là "chúng tôi").{% else %}Bên vận hành Cortex được gọi là "chúng tôi".{% endif %}</p>
+
+<h2>1. Vai trò của chúng tôi và của trung tâm</h2>
+<p>Cortex là phần mềm mà trung tâm dạy học (gọi là "trung tâm") dùng để quản lý lớp. Với dữ liệu của giáo viên, học viên và phụ huynh, <strong>trung tâm là bên quyết định</strong> dữ liệu được thu và dùng vào việc gì (bên kiểm soát dữ liệu). <strong>Chúng tôi là bên xử lý dữ liệu thay cho trung tâm</strong>, chỉ theo những gì trung tâm cài đặt.</p>
+<p>Vì vậy, trung tâm có trách nhiệm thông báo cho học viên rằng buổi học được ghi lại và xử lý bằng AI, và xin đồng ý của học viên, hoặc của cha mẹ, người giám hộ nếu học viên chưa thành niên, trước khi đưa dữ liệu của họ vào Cortex.</p>
+
+<h2>2. Dữ liệu chúng tôi xử lý</h2>
+<h3>Tài khoản của nhân viên trung tâm</h3>
+<ul>
+  <li>Họ tên, email, vai trò, mật khẩu. Mật khẩu chỉ lưu dạng băm, không ai đọc lại được.</li>
+  <li>Lịch sử đăng nhập và nhật ký thao tác: thời điểm, địa chỉ IP, trình duyệt, việc đã làm. Dùng để bảo mật và để chủ trung tâm biết ai đã làm gì.</li>
+</ul>
+<h3>Dữ liệu lớp học</h3>
+<ul>
+  <li><strong>Danh sách học viên:</strong> tên, email Google, lấy từ Google Classroom hoặc do trung tâm nhập.</li>
+  <li><strong>Bản ghi buổi học</strong> (video hoặc âm thanh, có thể chứa hình ảnh và giọng nói của giáo viên và học viên), bản chép lời, bản tổng kết, câu hỏi ôn tập, tài liệu buổi học.</li>
+  <li><strong>Bài tập và bài nộp:</strong> đề bài, bài làm (chữ, tệp, ảnh, ghi âm), điểm, nhận xét.</li>
+  <li><strong>Điểm danh</strong> và ghi chú của giáo viên.</li>
+</ul>
+<h3>Dữ liệu từ cổng học viên</h3>
+<ul>
+  <li>Tên, email và mã tài khoản Google khi học viên đăng nhập. Cortex không nhận mật khẩu Google.</li>
+  <li>Mức xem bài giảng (đã xem tới đâu, bao lâu), câu trả lời cho câu hỏi trong video, kể cả câu trả lời bằng giọng nói.</li>
+</ul>
+<h3>Cookie</h3>
+<p>Cortex chỉ dùng cookie cần cho việc đăng nhập. Không dùng cookie quảng cáo, không dùng công cụ theo dõi hay phân tích của bên thứ ba.</p>
+
+<h2>3. Dữ liệu từ Google</h2>
+<p>Khi trung tâm kết nối tài khoản Google, Cortex chỉ xin những quyền cần cho tính năng trung tâm bật. Mỗi quyền dùng vào việc sau:</p>
+<table>
+  <thead><tr><th>Quyền</th><th>Dùng để</th></tr></thead>
+  <tbody>
+    <tr><td>Xem khoá học và danh sách lớp trên Classroom</td><td>Ghép lớp trong Cortex với khoá học, lấy danh sách học viên</td></tr>
+    <tr><td>Quản lý bài tập và điểm trên Classroom</td><td>Đăng bài tập giáo viên đã duyệt, đọc bài nộp, ghi điểm giáo viên đã duyệt</td></tr>
+    <tr><td>Đăng thông báo trên Classroom</td><td>Đăng bản tổng kết buổi học lên bảng tin của lớp</td></tr>
+    <tr><td>Tạo khoá học, quản lý chủ đề trên Classroom</td><td>Chỉ khi trung tâm chọn tạo khoá học mới, hoặc xếp bài tập theo chủ đề</td></tr>
+    <tr><td>Xem tệp trên Google Drive</td><td>Đọc tệp học viên đính kèm khi nộp bài, và bản ghi trong thư mục Drive mà trung tâm chỉ định cho lớp</td></tr>
+    <tr><td>Tệp Drive do Cortex tạo hoặc bạn chọn</td><td>Lưu và mở những tệp Cortex tạo ra, hoặc tệp bạn tự chọn trong hộp chọn tệp của Google</td></tr>
+    <tr><td>Tên, email, ảnh hồ sơ (học viên)</td><td>Cho học viên đăng nhập cổng học viên</td></tr>
+  </tbody>
+</table>
+<p>Mã truy cập Google được mã hoá khi lưu. Trung tâm có thể ngắt kết nối bất cứ lúc nào trong Cortex, hoặc thu hồi quyền tại <a href="https://myaccount.google.com/permissions">trang quản lý quyền của tài khoản Google</a>.</p>
+<div class="note">
+  <p>Việc Cortex dùng và chuyển cho ứng dụng khác bất kỳ thông tin nào nhận từ API của Google tuân thủ Chính sách dữ liệu người dùng của Dịch vụ API Google, gồm cả các yêu cầu về Sử dụng có giới hạn (Limited Use). Cụ thể: Cortex chỉ dùng dữ liệu từ Google để cung cấp các tính năng mô tả ở đây; không dùng để quảng cáo; không bán; không để người khác đọc, trừ khi bạn cho phép, khi cần để bảo mật hoặc khi pháp luật yêu cầu; và không dùng để huấn luyện mô hình AI tổng quát.</p>
+  <p lang="en">Cortex's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+</div>
+
+<h2>4. Dữ liệu được dùng vào việc gì</h2>
+<ul>
+  <li>Chép lời bản ghi; viết tổng kết, bài tập, câu hỏi ôn tập; gợi ý điểm và nhận xét để giáo viên duyệt.</li>
+  <li>Cho giáo viên và học viên xem lại bài giảng, bài tập, kết quả.</li>
+  <li>Đăng bản tổng kết lên Google Classroom của lớp, và gửi thông báo hoặc bản tổng kết tới kênh nội bộ mà trung tâm tự cài đặt (ví dụ Mezon, Telegram, email).</li>
+  <li>Bảo mật, phát hiện lạm dụng, sửa lỗi.</li>
+</ul>
+<p>Chúng tôi <strong>không</strong> dùng dữ liệu để quảng cáo, <strong>không</strong> bán dữ liệu, và <strong>không</strong> tự huấn luyện mô hình AI bằng dữ liệu của bạn.</p>
+
+<h2>5. AI trong Cortex</h2>
+<ul>
+  <li>Trước khi gửi chữ (bản chép lời, bài làm, đề bài) cho mô hình AI, Cortex che tên, số điện thoại và email. Tên tệp không bao giờ được gửi.</li>
+  <li><strong>Giọng nói thì không che được.</strong> {% if local_speech %}Hiện nay việc chép lời chạy ngay trên máy chủ của Cortex, âm thanh không gửi cho bên nào khác.{% else %}Để chép lời, âm thanh của bản ghi và của câu trả lời bằng giọng nói được gửi nguyên trạng tới dịch vụ chép lời nêu ở mục 6.{% endif %}</li>
+  <li>Nội dung do AI viết có thể sai. Điểm chỉ ghi lên Classroom khi giáo viên duyệt, trừ khi chủ trung tâm tự bật chế độ tự ghi điểm. Nội dung AI viết cho học viên được ghi rõ là do AI viết.</li>
+</ul>
+
+<h2>6. Ai xử lý dữ liệu thay chúng tôi</h2>
+<p>Danh sách dưới đây được lấy từ cấu hình đang chạy của Cortex:</p>
+{% if processors %}
+<table>
+  <thead><tr><th>Bên xử lý</th><th>Việc</th><th>Nhận được</th></tr></thead>
+  <tbody>
+  {% for p in processors %}<tr><td>{{ p.name }}</td><td>{{ p.does }}</td><td>{{ p.gets }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>Hiện chưa có bên nào ngoài máy chủ của Cortex.</p>
+{% endif %}
+<p>Ngoài ra là Google, nơi trung tâm tự kết nối tài khoản (mục 3). Máy chủ của Cortex và các bên trên <strong>có thể đặt ngoài Việt Nam</strong>, nên dữ liệu có thể được chuyển ra nước ngoài để xử lý. Chúng tôi không chia sẻ dữ liệu với bên nào khác, trừ khi pháp luật buộc phải cung cấp cho cơ quan có thẩm quyền.</p>
+
+<h2>7. Giữ dữ liệu trong bao lâu</h2>
+<ul>
+  <li><strong>Tệp gốc của video bài giảng:</strong> tự xoá {{ keep_days }} ngày sau khi Cortex đã làm xong bản để xem, phần âm thanh và bản chép lời. Hai bản này được giữ lại.</li>
+  <li><strong>Bản ghi, âm thanh, bản chép lời, tổng kết:</strong> giữ tới khi giáo viên xoá buổi học. Xoá buổi học là xoá cả tệp ghi, âm thanh và chữ.</li>
+  <li><strong>Dữ liệu lớp học và tài khoản:</strong> giữ trong thời gian trung tâm dùng Cortex. Khi trung tâm ngừng dùng và yêu cầu, chúng tôi xoá dữ liệu của trung tâm, trừ phần pháp luật buộc phải giữ.</li>
+  <li><strong>Nhật ký thao tác:</strong> giữ trong thời gian trung tâm dùng Cortex, để bảo mật và đối chiếu.</li>
+</ul>
+
+<h2>8. Bảo vệ dữ liệu</h2>
+<ul>
+  <li>Dữ liệu của mỗi trung tâm được tách riêng ngay ở tầng cơ sở dữ liệu. Giáo viên chỉ thấy lớp mình được giao.</li>
+  <li>Mật khẩu được băm. Mã truy cập Google và các khoá kết nối được mã hoá. Có xác thực 2 lớp cho tài khoản nhân viên.</li>
+  <li>Mọi thao tác quan trọng được ghi nhật ký.</li>
+  <li>Nếu xảy ra sự cố lộ dữ liệu, chúng tôi báo cho trung tâm sớm nhất có thể và báo cơ quan có thẩm quyền theo quy định.</li>
+</ul>
+
+<h2>9. Quyền của bạn</h2>
+<p>Theo pháp luật Việt Nam về bảo vệ dữ liệu cá nhân, bạn có quyền được biết, xem, sửa, xoá dữ liệu của mình, rút lại đồng ý, và phản đối hoặc yêu cầu hạn chế việc xử lý. Vì trung tâm là bên quyết định dữ liệu, học viên và phụ huynh nên gửi yêu cầu cho trung tâm trước. Chúng tôi sẽ giúp trung tâm thực hiện. {% if contact %}Bạn cũng có thể liên hệ trực tiếp với chúng tôi qua <a href="mailto:{{ contact }}">{{ contact }}</a>.{% endif %}</p>
+
+<h2>10. Trẻ em</h2>
+<p>Học viên có thể là trẻ em hoặc người chưa thành niên. Cortex chỉ nhận dữ liệu của các em qua trung tâm. Trung tâm phải có đồng ý của cha mẹ hoặc người giám hộ theo quy định trước khi ghi lại buổi học có các em, hoặc tạo tài khoản cổng học viên cho các em. Nếu bạn là phụ huynh và cho rằng dữ liệu của con mình đang được xử lý mà chưa có đồng ý, hãy báo cho trung tâm{% if contact %} hoặc cho chúng tôi{% endif %}.</p>
+
+<h2>11. Thay đổi chính sách</h2>
+<p>Khi chính sách thay đổi, ngày cập nhật và số phiên bản ở đầu trang sẽ thay đổi. Với thay đổi quan trọng, chúng tôi thông báo cho trung tâm trước khi áp dụng.</p>
+
+<h2>12. Liên hệ</h2>
+<p>{{ operator }}{% if contact %} · <a href="mailto:{{ contact }}">{{ contact }}</a>{% else %}: hãy liên hệ qua trung tâm đang dùng Cortex.{% endif %}</p>
+{% endblock %}

@@ -62,7 +62,7 @@ export function SourceNew() {
           <div role="radiogroup" aria-label="Việc của AI" className="flex flex-col gap-2">
             {attachable.map((s, i) => <label key={s.id} className="flex flex-wrap items-center gap-x-2 text-footnote"><input type="radio" className="size-[18px] accent-accent" name="sandbox" checked={(sandbox || attachable[0].id) === s.id || (!sandbox && i === 0)} onChange={() => setSandbox(s.id)} />{s.title}<span className="text-caption text-ink-2">Không nói chuyện với khách</span></label>)}
             {sources.data.blocked.map((s) => <p key={s.id} className="flex flex-wrap items-center gap-x-2 text-footnote text-ink-2"><Lock className="size-4" aria-hidden />{s.title}<span className="text-caption">Có nói chuyện với khách: không gắn được. Dữ liệu ngoài là thứ không đáng tin.</span></p>)}
-            {attachable.length === 0 && <Notice tone="warn">Thiếu việc «Báo cáo cho chủ» của AI. Nhờ người hỗ trợ kỹ thuật thêm.</Notice>}
+            {attachable.length === 0 && <Notice tone="warn">Thiếu việc Báo cáo cho chủ của AI. Nhờ người hỗ trợ kỹ thuật thêm.</Notice>}
           </div>
         </Step>
         {create.isError && <Notice tone="bad">{explain(create.error)}</Notice>}

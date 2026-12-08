@@ -46,6 +46,7 @@ class FakeClassroom:
         self._sessions: dict[str, dict] = {}
         self.write_refused_in: str | None = None  # a folder id in which new files are refused, like a narrow sign-in in a folder it did not make
         self.drive_refuses: str | None = None     # "storage" | "scope" | "auth": make the next uploads fail like Google would
+        self.copy_refuses = False                 # a file Google cannot turn into a document of its own
         self.course_refuses = False               # a teacher Google does not let make courses: creating one is 403
         self.activate_refuses = False             # an account Google lets create a course but not move it to ACTIVE
         self._n = 0
@@ -70,6 +71,7 @@ class FakeClassroom:
         sid = self._id("s")
         course = self.work[work_id]["_course"]
         sub: dict[str, Any] = {"id": sid, "userId": user_id, "state": state, "updateTime": "2026-10-22T08:00:00Z", "_work": work_id,
+                               "submissionHistory": [{"stateHistory": {"state": "TURNED_IN", "stateTimestamp": "2026-10-22T08:00:00Z"}}],
                                "alternateLink": f"https://classroom.google.com/c/{course}/a/{work_id}/submissions/by-status/and-sort-name/all"}
         if answer is not None:
             sub["shortAnswerSubmission"] = {"answer": answer}
@@ -79,6 +81,13 @@ class FakeClassroom:
             sub["assignmentSubmission"] = {"attachments": [{"driveFile": {"id": fid, "title": file[2] if file else "Bài làm"}}]}
         self.subs[sid] = sub
         return sid
+
+    def hand_in_again(self, sid: str, *, at: str, answer: str) -> None:
+        """The student takes the work back, changes the answer and hands it in once more."""
+        sub = self.subs[sid]
+        sub.update(state="TURNED_IN", updateTime=at, shortAnswerSubmission={"answer": answer})
+        sub.pop("assignmentSubmission", None)
+        sub["submissionHistory"].append({"stateHistory": {"state": "TURNED_IN", "stateTimestamp": at}})
 
     # -- the API -----------------------------------------------------------------------------
     def _json(self, status: int, body: Any) -> httpx.Response:
@@ -113,8 +122,15 @@ class FakeClassroom:
             if len(sess["bytes"]) < sess["total"]:
                 return httpx.Response(308, headers={"range": f"bytes=0-{len(sess['bytes']) - 1}"})
             fid = self._id("up")
-            self.uploaded[fid] = {"name": sess["meta"].get("name"), "parents": sess["meta"].get("parents"), "bytes": sess["bytes"], "mime": sess["meta"].get("mimeType")}
+            self.uploaded[fid] = {"name": sess["meta"].get("name"), "parents": sess["meta"].get("parents"), "bytes": sess["bytes"], "mime": sess["meta"].get("mimeType"),
+                                  "properties": sess["meta"].get("properties") or {}}
             return self._json(200, {"id": fid, "webViewLink": f"https://drive.google.com/file/d/{fid}/view"})
+        if (m := re.fullmatch(r"/drive/v3/files/(\w+)/copy", path)) and req.method == "POST":  # files.copy, turning it into a Google document
+            if m[1] not in self.uploaded or self.copy_refuses:
+                return self._json(404 if m[1] not in self.uploaded else 400, {})
+            fid = self._id("copy")
+            self.files[fid] = {"mimeType": body["mimeType"], "bytes": b"%PDF-copy of " + bytes(self.uploaded[m[1]]["bytes"])}
+            return self._json(200, {"id": fid})
         if path == "/drive/v3/files" and req.method == "POST":  # files.create: a folder
             refused = self._drive_refusal()
             if refused:
@@ -140,6 +156,10 @@ class FakeClassroom:
         if m := re.fullmatch(r"/drive/v3/files/(\w+)(/export)?", path):
             if m[1] in self.folders:
                 return self._json(200, {"id": m[1], "trashed": self.folders[m[1]]["trashed"]})
+            if m[1] in self.uploaded and "parents" in (q.get("fields") or [""])[0]:  # files.get of a finished upload: where it is, what it carries
+                u = self.uploaded[m[1]]
+                return self._json(200, {"id": m[1], "name": u["name"], "parents": u["parents"] or [], "properties": u.get("properties") or {}, "size": str(len(u["bytes"])),
+                                        "mimeType": u["mime"], "trashed": m[1] in self.trashed})
             f = self.files.get(m[1])
             if f is None and m[1] in self.uploaded:  # something Cortex put there: readable like any file
                 u = self.uploaded[m[1]]

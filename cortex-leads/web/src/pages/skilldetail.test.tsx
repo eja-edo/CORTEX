@@ -1,15 +1,18 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { SkillDetail } from '../api/types'
 import { SHADOW, SKILLS } from '../test/fixtures'
 import { OWNER, STAFF, renderApp, server } from '../test/harness'
 
+// "Vận hành AI" is paused (DESIGN 2026-12-07); these pages are still tested as they will be the day it is turned back on
+vi.mock('../components/can', async (real) => ({ ...(await real<typeof import('../components/can')>()), AI_OPS_PAUSED: false }))
+
 const FORM = { template: 'khach_im' as const, slug: 'nhac-gia', description: 'Hỏi lại khách đã hỏi giá rồi im quá nửa ngày', instructions: 'Nhắc nhẹ, nêu đúng một lợi ích của khoá khách quan tâm.',
   after_hours: 4, intent: 'hoi_gia', max_touches: 1, never_say: ['chốt ngay hôm nay'], must_handoff: ['bảo hành'] }
 const DETAIL: SkillDetail = { ...SHADOW, id: 's2', status: 'draft', runs: 0, form: FORM, never_say_count: 27, limits: { min_gap: '24h', expires_after: '14d' },
-  history: [{ id: 'e2', at: new Date().toISOString(), actor: 'staff:owner', summary: 'Sửa kỹ năng «tuy-chinh-nhac-gia»', restorable: true,
-    changes: [{ field: 'max_touches', before: 2, after: 1 }] }, { id: 'e1', at: '2026-10-18T02:05:00Z', actor: 'staff:owner', summary: 'Tạo kỹ năng «tuy-chinh-nhac-gia»', restorable: false, changes: [] }] }
+  history: [{ id: 'e2', at: new Date().toISOString(), actor: 'staff:owner', summary: 'Sửa kỹ năng tuy-chinh-nhac-gia', restorable: true,
+    changes: [{ field: 'max_touches', before: 2, after: 1 }] }, { id: 'e1', at: '2026-10-18T02:05:00Z', actor: 'staff:owner', summary: 'Tạo kỹ năng tuy-chinh-nhac-gia', restorable: false, changes: [] }] }
 const OPTIONS = { templates: [{ id: 'khach_im', label: 'Hỏi lại khách im' }, { id: 'dung_hen', label: 'Nhắc đúng hẹn' }], intents: [{ id: 'hoi_gia', label: 'Hỏi giá' }], has_sandbox: true, locked: ['Tự gửi tin cho khách'], always: 'Luật chung.' }
 
 describe('Chi tiết kỹ năng', () => {

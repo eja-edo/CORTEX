@@ -208,12 +208,16 @@ def test_a9_one_send_path_tool_outbox_worker():
               "/api/v1/sandboxes/{sandbox_id}", "/api/v1/sandboxes/{sandbox_id}/send-mode", "/api/v1/sandboxes/{sandbox_id}/reply-wait", "/api/v1/sandboxes/{sandbox_id}/tools/{tool}", "/api/v1/sandboxes/{sandbox_id}/tools/{tool}/{state}",
               "/api/v1/skills/{skill_id}/revert", "/api/v1/sources", "/api/v1/sources/mcp/describe", "/api/v1/sources/{source_id}", "/api/v1/sources/{source_id}/review",
               "/api/v1/sources/{source_id}/sandbox", "/api/v1/sources/{source_id}/{verb}", "/api/v1/tools",
-              "/api/v1/session/password", "/api/v1/session/sessions", "/api/v1/session/sessions/{session_id}/revoke", "/api/v1/session/logout-all",
+              "/api/v1/terms/accept", "/api/v1/session/password", "/api/v1/session/sessions", "/api/v1/session/sessions/{session_id}/revoke", "/api/v1/session/logout-all",
               "/api/v1/team", "/api/v1/team/{user_id}", "/api/v1/team/{user_id}/send-link", "/api/v1/team/{user_id}/end-sessions",
               "/api/v1/audit", "/api/v1/audit/export", "/api/v1/audit/verify", "/api/v1/audit/{event_id}",
-              "/api/v1/lessons", "/api/v1/lessons/{lesson_id}", "/api/v1/lessons/upload/session", "/api/v1/lessons/{lesson_id}/media", "/api/v1/grading", "/api/v1/grading/{item_id}", "/api/v1/grading/{item_id}/decision",
+              "/api/v1/lessons", "/api/v1/lessons/{lesson_id}", "/api/v1/lessons/upload/session", "/api/v1/lessons/upload/done", "/api/v1/sessions/{session_id}/materials/upload", "/api/v1/sessions/{session_id}/materials", "/api/v1/sessions/{session_id}/materials/{material_id}/file", "/api/v1/sessions/{session_id}/materials/{material_id}", "/api/student/materials/{material_id}/file", "/api/v1/students", "/api/v1/students/{login_id}/classes", "/api/v1/students/{login_id}", "/api/v1/students/{login_id}/send-mail", "/api/v1/lessons/{lesson_id}/media", "/api/v1/grading", "/api/v1/grading/{item_id}", "/api/v1/grading/{item_id}/decision",
               "/api/v1/assignments", "/api/v1/assignments/ai", "/api/v1/assignments/{draft_id}/decision",
               "/api/v1/assignments/{assignment_id}", "/api/v1/assignments/{assignment_id}/publish", "/api/v1/classes/{class_id}/classroom-options",
+              "/api/v1/classes/{class_id}/students", "/api/v1/classes/{class_id}/students/{student_id}", "/api/v1/classes/{class_id}/students/sync",
+              "/api/v1/classes/{class_id}/students/{student_id}/aliases", "/api/v1/lessons/{lesson_id}/student-notes", "/api/v1/lesson-notes/{note_id}", "/api/v1/sessions/{session_id}/student-notes", "/api/v1/lessons/{lesson_id}/student-notes/redo", "/api/v1/lesson-notes/{note_id}/decision",
+              "/api/v1/classes/{class_id}/sessions", "/api/v1/sessions/{session_id}", "/api/v1/lessons/{lesson_id}/session", "/api/v1/assignments/{assignment_id}/session",
+              "/api/v1/grading/{item_id}/read", "/api/v1/grading/{item_id}/files/{file_id}", "/api/v1/grading/{item_id}/manual",
               "/api/v1/google/accounts", "/api/v1/google/accounts/connect", "/api/v1/google/accounts/{account_id}/revoke", "/api/v1/google/accounts/{account_id}/courses",
               "/api/v1/google/callback", "/api/v1/google/classroom-sources", "/api/v1/classes", "/api/v1/classes/{class_id}",
               "/api/v1/google/accounts/{account_id}/folders", "/api/v1/google/lesson-sources", "/api/v1/google/sources/{kind}/{source_id}/active",
@@ -239,6 +243,30 @@ def test_a9_one_send_path_tool_outbox_worker():
               "/api/admin/tenants/{tenant_id}/owners", "/api/admin/tenants/{tenant_id}/users/{user_id}/send-link",
               "/api/admin/tenants/{tenant_id}/users/{user_id}/mfa/reset", "/api/admin/tenants/{tenant_id}/users/{user_id}/end-sessions",
               "/api/admin/tenants/{tenant_id}/users/{user_id}"}
+    # WP58 student page: a student reads their own classes, work and approved remarks; nothing here sends anything to anyone
+    known |= {"/api/student/auth/start", "/api/student/auth/callback", "/api/student/auth/choices", "/api/student/auth/choose", "/api/student/session",
+              "/api/student/classes", "/api/student/classes/{class_id}", "/api/student/lessons/{lesson_id}/media", "/api/student/lessons/{lesson_id}/progress", "/api/v1/classes/{class_id}/students/{student_id}/portal"}
+    # WP61 questions inside a recording: shown on the student page and marked by code; nothing here sends anything to anyone
+    known |= {"/api/v1/lessons/{lesson_id}/quiz", "/api/v1/lessons/{lesson_id}/quiz/questions", "/api/v1/lessons/{lesson_id}/quiz/publish",
+              "/api/v1/lessons/{lesson_id}/quiz/results", "/api/v1/lesson-questions/{question_id}", "/api/v1/lesson-questions/{question_id}/decision",
+              "/api/v1/lessons/{lesson_id}/quiz/voices/{voice_id}/audio",
+              "/api/student/lessons/{lesson_id}/questions/{question_id}/voice", "/api/student/lessons/{lesson_id}/quiz", "/api/student/lessons/{lesson_id}/questions/{question_id}/answer"}
+    # Cài đặt AI of a page: the owner tunes a skill's instructions and numbers; nothing here sends anything to anyone
+    known |= {"/api/v1/ai-settings/{page}", "/api/v1/ai-settings/{page}/{name}"}
+    # Q2 roll call: a teacher marks who was at a lesson day; kept in Cortex, sent to no one
+    known |= {"/api/v1/sessions/{session_id}/attendance", "/api/student/attendance"}
+    # Hồ sơ học sinh: reads what is already counted, sends nothing
+    known |= {"/api/v1/students/overview", "/api/v1/students/people/{student_id}"}
+    # WP69 practice: question sets a teacher writes, a daily round a student answers; kept in Cortex, sent to no one
+    known |= {"/api/v1/question-sets", "/api/v1/question-sets/{set_id}", "/api/v1/question-sets/{set_id}/copy", "/api/v1/question-sets/{set_id}/questions",
+              "/api/v1/practice-questions/{pq_id}", "/api/v1/sessions/{session_id}/practice", "/api/v1/sessions/{session_id}/practice/sets",
+              "/api/v1/sessions/{session_id}/practice/sets/{set_id}", "/api/v1/lesson-questions/{question_id}/to-set",
+              "/api/student/practice", "/api/student/practice/{class_id}", "/api/student/practice/rounds/{round_id}/items/{n}/answer",
+              "/api/student/practice/rounds/{round_id}/items/{n}/voice"}
+    # Lịch học (Q3): the timetable of a class, its changes and the student's view of it; kept in Cortex, sent to no one
+    known |= {"/api/v1/schedule", "/api/v1/schedule-slots", "/api/v1/classes/{class_id}/schedule", "/api/v1/classes/{class_id}/schedule/{slot_id}",
+              "/api/v1/classes/{class_id}/schedule-changes", "/api/v1/classes/{class_id}/schedule-changes/{change_id}",
+              "/api/v1/classes/{class_id}/schedule-makeups", "/api/v1/classes/{class_id}/schedule-open", "/api/student/schedule"}
     assert {p for p in create_app().openapi()["paths"] if not p.startswith("/staff")} == known
 
     # Network libraries are imported only by the LLM provider, the outbound worker (customers, A9) and the

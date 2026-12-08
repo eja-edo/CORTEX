@@ -135,7 +135,7 @@ describe('the owner gives classes', () => {
     renderApp('/team')
     await userEvent.click(await screen.findByRole('button', { name: 'Tạo tài khoản' }))
     const dlg = within(await screen.findByRole('dialog'))
-    expect(dlg.queryByText('Lớp phụ trách')).toBeNull()
+    expect(await dlg.findByText('Lớp phụ trách')).toBeInTheDocument()  // a teacher is the default, so the class picker is there from the start
     await userEvent.type(dlg.getByLabelText('Họ tên'), 'Cô Mới')
     await userEvent.type(dlg.getByLabelText('Email'), 'moi@trungtam.vn')
     await userEvent.selectOptions(dlg.getByLabelText('Vai trò'), 'teacher')
@@ -146,7 +146,7 @@ describe('the owner gives classes', () => {
     expect(s.posted('/team')[0].body).toEqual({ email: 'moi@trungtam.vn', name: 'Cô Mới', role: 'teacher' })
   })
 
-  it('removes a class with the × on its chip and empties the list with «Bỏ chọn»', async () => {
+  it('removes a class with the × on its chip and empties the list with Bỏ chọn', async () => {
     const s = page(U({ classes: [{ id: 'c1', name: 'Lớp A1' }, { id: 'c2', name: 'Lớp B2' }] }), { 'PUT /team/u1/classes': U({}) })
     renderApp('/team')
     await userEvent.click(await screen.findByRole('button', { name: 'Sửa' }))

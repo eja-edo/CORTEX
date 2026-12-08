@@ -62,7 +62,7 @@ def test_a_score_above_its_points_is_cut_to_the_points():
 def test_missing_unknown_and_repeated_criteria_are_named():
     r = check(prop(("dung_thi", 3, "She has finished"), ("dung_thi", 6, "She has finished"), ("bia_ra", 5, "five years")), GUIDE, WORK)
     text = " ".join(r["problems"])
-    assert "«bia_ra» không có trong thang điểm" in text and "hai lần" in text and "chưa được chấm" in text
+    assert "bia_ra không có trong thang điểm" in text and "hai lần" in text and "chưa được chấm" in text
     assert r["criteria"][0]["score"] == 3 and r["total"] == 3
 
 
@@ -96,5 +96,5 @@ def test_a_proposal_with_a_negative_score_is_not_even_parsed():
 
 def test_a_number_the_teacher_wrote_in_the_guide_is_allowed_in_the_feedback():
     r = check(prop(("dung_thi", 5, "She has finished"), ("du_so_cau", 1, "We have never"), ("chinh_ta", 2, "five years"),
-                   feedback="Em viết đủ 5 câu như yêu cầu."), GUIDE, WORK)  # "5 câu" is in the criterion «Đủ 5 câu»
+                   feedback="Em viết đủ 5 câu như yêu cầu."), GUIDE, WORK)  # "5 câu" is in the criterion Đủ 5 câu
     assert r["feedback"].startswith("Em viết đủ 5 câu") and r["problems"] == []

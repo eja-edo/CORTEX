@@ -57,15 +57,16 @@ export type Audience = { topic: string; students: { id: string; name: string }[]
 export const EVERYONE: Audience = { topic: '', students: [], some: false }
 
 /** Which topic the work is filed under (an existing one or a new name) and whether the whole class gets it or only some students. */
-export function AudienceFields({ options, value, onChange }: { options?: ClassroomOptions; value: Audience; onChange: (v: Audience) => void }) {
+export function AudienceFields({ options, value, onChange, fixedTopic }: { options?: ClassroomOptions; value: Audience; onChange: (v: Audience) => void; fixedTopic?: string }) {
   const set = (p: Partial<Audience>) => onChange({ ...value, ...p })
   const list = options?.students ?? []
   return (
     <div className="flex flex-col gap-3">
       <Label>Chủ đề</Label>
-      <input aria-label="Chủ đề trong Classroom" list="classroom-topics" placeholder="Chọn hoặc gõ tên chủ đề mới (tuỳ chọn)" value={value.topic} onChange={(e) => set({ topic: e.target.value })} className={field} />
+      {fixedTopic ? <p className="text-subhead">{fixedTopic}<span className="block text-footnote text-ink-2">Bài của buổi học nằm trong chủ đề của buổi trên Classroom.</span></p>
+        : <input aria-label="Chủ đề trong Classroom" list="classroom-topics" placeholder="Chọn hoặc gõ tên chủ đề mới (tuỳ chọn)" value={value.topic} onChange={(e) => set({ topic: e.target.value })} className={field} />}
       <datalist id="classroom-topics">{options?.topics.map((t) => <option key={t.id} value={t.name} />)}</datalist>
-      {options?.problems.topics && <p className="text-footnote text-ink-2">Chưa lấy được danh sách chủ đề từ Classroom{options.problems.topics === 'PERMISSION_DENIED' ? ' (tài khoản đã nối chưa cấp quyền chủ đề: hãy kết nối lại Google)' : ''}. Vẫn gõ được tên chủ đề.</p>}
+      {!fixedTopic && options?.problems.topics && <p className="text-footnote text-ink-2">Chưa lấy được danh sách chủ đề từ Classroom{options.problems.topics === 'PERMISSION_DENIED' ? ' (tài khoản đã nối chưa cấp quyền chủ đề: hãy kết nối lại Google)' : ''}. Vẫn gõ được tên chủ đề.</p>}
       <Label>Giao cho</Label>
       <div role="radiogroup" aria-label="Giao cho" className="flex flex-col gap-1.5">
         <Choice name="audience" checked={!value.some} onChange={() => set({ some: false, students: [] })}>Cả lớp</Choice>
@@ -74,7 +75,7 @@ export function AudienceFields({ options, value, onChange }: { options?: Classro
       {value.some && <ul aria-label="Chọn học sinh" className="flex max-h-52 flex-col overflow-y-auto rounded-menu bg-fill p-1 text-subhead">
         {list.map((s) => {
           const on = value.students.some((x) => x.id === s.id)
-          return <li key={s.id}><label className="flex min-h-11 items-center gap-2.5 rounded-[8px] px-3 hover:bg-fill-2"><input type="checkbox" className="size-4 accent-accent" checked={on} onChange={() => set({ students: on ? value.students.filter((x) => x.id !== s.id) : [...value.students, s] })} />{s.name || s.id}</label></li>
+          return <li key={s.id}><label className="flex min-h-11 items-center gap-2.5 rounded-field px-3 hover:bg-fill-2"><input type="checkbox" className="size-4 accent-accent" checked={on} onChange={() => set({ students: on ? value.students.filter((x) => x.id !== s.id) : [...value.students, s] })} />{s.name || s.id}</label></li>
         })}</ul>}
       {value.some && value.students.length === 0 && <p className="px-4 text-footnote text-bad">Chọn ít nhất một học sinh, hoặc giao cho cả lớp.</p>}
       {options?.problems.students && <p className="text-footnote text-ink-2">Chưa lấy được danh sách học sinh từ Classroom.</p>}

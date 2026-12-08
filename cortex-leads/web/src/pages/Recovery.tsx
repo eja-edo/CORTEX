@@ -6,15 +6,30 @@ import { useForgot, useRecovery, useResetPassword } from '../api/hooks'
 import { Button, Field, Notice, fieldCls } from '../components/ui'
 
 /** The card every signed-out page sits in: the app wash behind, a 34px sheet, the Cortex mark above the title. Login uses it too. */
-export function AuthFrame({ title, sub, children }: { title: string; sub: string; children: ReactNode }) {
+/** The public pages a sign-in agrees to (WP67): served by the API outside /app, so plain links, opened beside the form. */
+export function LegalLine() {
+  const a = 'underline hover:text-ink'
+  return (
+    <p className="mt-4 text-center text-caption text-ink-2">
+      Khi đăng nhập, bạn đồng ý với <a href="/terms" target="_blank" rel="noreferrer" className={a}>Điều khoản sử dụng</a> và{' '}
+      <a href="/privacy" target="_blank" rel="noreferrer" className={a}>Chính sách quyền riêng tư</a> của Cortex.
+    </p>
+  )
+}
+
+/** `legal`: false only on the platform admin's own sign-in, which is not a user of the service. */
+export function AuthFrame({ title, sub, children, legal = true, wide }: { title: string; sub: string; children: ReactNode; legal?: boolean; wide?: boolean }) {
   return (
     <div className="flex h-full items-center justify-center overflow-y-auto p-4 sm:p-6">
-      <div className="my-auto w-full max-w-sm animate-rise-in rounded-sheet bg-surface p-6 shadow-(--shadow-lift) sm:p-8">
-        <div className="mb-7 flex flex-col items-center gap-3 text-center">
-          <span className="glass-tint flex size-14 items-center justify-center rounded-menu" aria-hidden><Brain className="size-7" /></span>
-          <div><h1 className="text-large-title">{title}</h1><p className="mt-1 text-subhead text-ink-2">{sub}</p></div>
+      <div className={`my-auto w-full ${wide ? 'max-w-lg' : 'max-w-sm'} animate-rise-in`}>
+        <div className="rounded-sheet bg-surface p-6 shadow-(--shadow-lift) sm:p-8">
+          <div className="mb-7 flex flex-col items-center gap-3 text-center">
+            <span className="glass-tint flex size-14 items-center justify-center rounded-menu" aria-hidden><Brain className="size-7" /></span>
+            <div><h1 className="text-large-title">{title}</h1><p className="mt-1 text-subhead text-ink-2">{sub}</p></div>
+          </div>
+          {children}
         </div>
-        {children}
+        {legal && <LegalLine />}
       </div>
     </div>
   )

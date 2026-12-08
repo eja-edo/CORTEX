@@ -22,8 +22,8 @@ function Chips({ label, hint, values, onChange }: { label: string; hint: string;
     <div className="flex flex-col gap-1.5">
       <span className="text-footnote text-ink-2">{label}</span>
       <div className="flex flex-wrap items-center gap-2">
-        {values.map((v) => <span key={v} className="inline-flex h-7 items-center gap-1 rounded-full bg-accent-soft pr-0.5 pl-3 text-footnote font-semibold text-accent">{v}
-          <button type="button" aria-label={`Bỏ ${v}`} onClick={() => onChange(values.filter((x) => x !== v))} className="press grid size-6 place-items-center rounded-full hover:bg-accent/15"><X className="size-3.5" /></button></span>)}
+        {values.map((v) => <span key={v} className="inline-flex h-btn-sm items-center gap-1 rounded-field bg-accent-soft pr-0.5 pl-2 text-footnote font-medium text-accent">{v}
+          <button type="button" aria-label={`Bỏ ${v}`} onClick={() => onChange(values.filter((x) => x !== v))} className="press grid size-5 place-items-center rounded-[4px] hover:bg-accent/15"><X className="size-3.5" /></button></span>)}
         <input aria-label={label} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add() } }} onBlur={add}
           placeholder="Gõ rồi Enter" className={`${fieldCls} min-w-32 flex-1`} />
       </div>
@@ -60,7 +60,7 @@ function Editor({ id, initial, status, sandbox }: { id?: string; initial: SkillS
 
   if (opts.isPending) return <Loading />
   if (opts.isError) return <ErrorBox onRetry={() => opts.refetch()} />
-  if (!opts.data.has_sandbox) return <div className="p-4 sm:p-8"><Notice tone="warn">Thiếu việc «Chăm sóc khách» của AI. Nhờ người hỗ trợ kỹ thuật thêm.</Notice></div>
+  if (!opts.data.has_sandbox) return <div className="p-4 sm:p-8"><Notice tone="warn">Thiếu việc Chăm sóc khách của AI. Nhờ người hỗ trợ kỹ thuật thêm.</Notice></div>
   const errors = preview.data?.errors ?? []
   const sum = preview.data?.summary
   const editing = !!id

@@ -176,6 +176,6 @@ async def switch_tool(sandbox_id: UUID, tool: str, state: Literal["on", "off"], 
         after = sorted({*before, tool} if state == "off" else set(before) - {tool})
         if after != before:
             sb.tools_off = after
-            await audit(sess, s, "config", f"tool.{state}", f"{'Tắt' if state == 'off' else 'Bật'} công cụ «{CATALOG.get(tool, (tool,))[0]}» cho sandbox «{label_of(sb)}»",
+            await audit(sess, s, "config", f"tool.{state}", f"{'Tắt' if state == 'off' else 'Bật'} công cụ {CATALOG.get(tool, (tool,))[0]} cho sandbox {label_of(sb)}",
                         obj=("sandbox", str(sb.id), label_of(sb)), metadata={"tool": tool, "tools_off_before": before, "tools_off_after": after})
     return {"tool": tool, "on": state == "on"}

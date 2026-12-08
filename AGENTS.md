@@ -7,6 +7,10 @@
 > 2. Nó đưa tới cổng đó bằng cách nào?
 > 3. Bằng chứng nào trong `docs/customers/` cho thấy cần làm?
 >
+> ⏸ **Từ 2026-11-23 mảng tư vấn khách hàng (`customer_care`, Hộp thư) tạm dừng**, trọng tâm là quản lý lớp học và trợ giảng (DESIGN, nhật ký 2026-11-23). Đừng làm tính năng mới cho tư vấn; console ẩn nó bằng cờ `CARE_PAUSED` ở `web/src/components/can.ts`.
+>
+> ⏸ **Từ 2026-12-07 nhóm "Vận hành AI" tạm dừng** (trang Kỹ năng, Công cụ & kết nối, AI tổng, chi tiết sandbox và API `console/skills|tools|sources|assistant|sandboxes`): sửa skill dùng cửa sổ Cài đặt AI (`/ai-settings`). Máy chủ chỉ gắn các API đó khi `CL_AI_OPS_API=true`; console ẩn bằng cờ `AI_OPS_PAUSED` ở `web/src/components/can.ts`.
+>
 > **L3 đã bỏ ngày 2026-10-17:** code ngoài v0 được phép xây theo roadmap T1/T2, nhưng mỗi gói việc vẫn qua L1 và L7. **Trượt G1 (2026-10-23) thì dừng mọi code mới.** Nhóm C (an toàn/pháp lý) vẫn bắt buộc trước khi chạm dữ liệu khách thật.
 
 ## Repo này chứa gì

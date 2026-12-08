@@ -54,6 +54,12 @@ def trigger_text(manifest: dict[str, Any], intents: dict[str, Any] | None = None
         return "Tới ngày khách đã hẹn"
     if on == "lesson.recorded":
         return "Có bản ghi buổi học mới"
+    if on == "lesson.student_notes":
+        return "Buổi học tổng kết xong, đọc lại để tìm nhận xét riêng"
+    if on == "lesson.voice":
+        return "Học sinh trả lời bằng ghi âm"
+    if on == "lesson.quiz":
+        return "Giáo viên nhờ soạn câu hỏi trong video"
     if on == "submission.turned_in":
         return "Học sinh nộp bài trên Classroom"
     if on == "assignment.requested":
@@ -154,7 +160,7 @@ async def skill_detail(skill_id: UUID, sess: Session = need(Perm.SKILLS_READ)) -
             asked = (await s.execute(select(m.Message.text).where(m.Message.conversation_id == d.conversation_id,
                      m.Message.sender_role == "customer").order_by(m.Message.occurred_at.desc()).limit(1))).scalar_one_or_none()
             trial.append({"asked": (asked or "")[:200], "text": d.text, "blocked": d.status == "blocked"})
-        await audit(sess, s, "view", "skill.viewed", f"Xem kỹ năng «{r.name}»", obj=("skill", str(r.id), r.name),
+        await audit(sess, s, "view", "skill.viewed", f"Xem kỹ năng {r.name}", obj=("skill", str(r.id), r.name),
                     once_within=VIEW_ONCE)
     man = r.manifest
     history = []
@@ -199,7 +205,7 @@ async def create_skill(spec: FormSpec, sess: Session = need(Perm.SKILLS_DRAFT)) 
         if errs := await preview(s, sb.id, spec):
             raise HTTPException(422, {"errors": errs})
         row = await save_draft(s, sess.caller.tenant_id, sb.id, spec)
-        await audit(sess, s, "config", "skill.created", f"Tạo kỹ năng «{row.name}»", obj=("skill", str(row.id), row.name),
+        await audit(sess, s, "config", "skill.created", f"Tạo kỹ năng {row.name}", obj=("skill", str(row.id), row.name),
                     metadata={"version": row.version, "spec": spec.model_dump(mode="json")})
         return {"id": str(row.id), "name": row.name, "version": row.version}
 
@@ -232,7 +238,7 @@ async def _edit(skill_id: UUID, spec: FormSpec | None, sess: Session, revert_eve
         except SkillError as e:
             raise HTTPException(422, {"errors": [str(e)]}) from None
         after = r.form_spec or {}
-        await audit(sess, s, "config", "skill.edited", f"{'Khôi phục' if revert_event else 'Sửa'} kỹ năng «{r.name}»", obj=("skill", str(r.id), r.name),
+        await audit(sess, s, "config", "skill.edited", f"{'Khôi phục' if revert_event else 'Sửa'} kỹ năng {r.name}", obj=("skill", str(r.id), r.name),
                     changes=diff(before, after), metadata={"version": r.version, "status": r.status, "before_spec": before,
                                                           **({"restored_from": str(revert_event)} if revert_event else {})})
         return {"id": str(r.id), "name": r.name, "version": r.version, "status": r.status}
@@ -265,7 +271,7 @@ async def trial_read(skill_id: UUID, sess: Session = need(Perm.SKILLS_MANAGE)) -
         _, drafts, _, _ = await trial_gate(s, r)
         if drafts == 0:
             raise HTTPException(409, {"code": "NO_TRIAL_DRAFTS", "message": TRIAL_WAIT_TEXT["drafts"]})
-        await audit(sess, s, "config", TRIAL_READ, f"Đã đọc nháp thử của kỹ năng «{r.name}»", obj=("skill", str(r.id), r.name),
+        await audit(sess, s, "config", TRIAL_READ, f"Đã đọc nháp thử của kỹ năng {r.name}", obj=("skill", str(r.id), r.name),
                     metadata={"version": r.version, "drafts": drafts})
         return await _gate(s, r)
 
@@ -300,7 +306,7 @@ async def skill_verb(skill_id: UUID, verb: Literal["trial", "live", "off", "agai
                 await retire(s, r.sandbox_id, r.name, r.version)
         except SkillError as e:
             raise HTTPException(409, {"code": "SKILL_RULE", "message": str(e)}) from None
-        await audit(sess, s, "config", f"skill.{verb}", f"Kỹ năng «{r.name}»: {VERB_TEXT[verb]}", obj=("skill", str(r.id), r.name),
+        await audit(sess, s, "config", f"skill.{verb}", f"Kỹ năng {r.name}: {VERB_TEXT[verb]}", obj=("skill", str(r.id), r.name),
                     metadata={"version": r.version, "status_after": r.status})
         status = r.status
     return {"status": status}

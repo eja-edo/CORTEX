@@ -5,7 +5,7 @@ import shutil
 import struct
 import subprocess
 import wave
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
@@ -13,6 +13,7 @@ from sqlalchemy import select
 from support import h, sign_in
 
 from cortex_leads.config import get_settings
+from cortex_leads.connectors.object_store import memory_store
 from cortex_leads.db import models as m
 from cortex_leads.db.session import tenant_session
 from cortex_leads.lessons import job, uploads
@@ -103,50 +104,72 @@ def fc(monkeypatch):
     return fake
 
 
-async def test_the_ticket_opens_an_upload_into_the_watched_folder_and_nothing_passes_through_cortex(app_client, world, api_key_factory, lab, drive, fc):
-    csrf = await as_(app_client, world, api_key_factory)
-    r = await ask(app_client, csrf, size=123456)
-    assert r.status_code == 201
-    (session,) = fc._sessions.values()
-    body = r.json()
-    assert body["name"] == "Lớp A1 - buổi 6.wav" and body["upload_url"].startswith("http://fake.drive/upload/session/") and body["chunk_bytes"] == 8 * 1024 * 1024
-    assert session["meta"]["parents"] == ["watched1"] and session["meta"]["properties"] == {"cortex_language": "en"}  # fixed here, not by the browser
-    assert session["total"] == 123456 and session["origin"] == ORIGIN  # Google is told the one page that will send the bytes, from settings
-    assert not fc.uploaded and list(fc.folders) == ["watched1"]  # no byte has been sent and no new folder was made
+@pytest.fixture
+def store():
+    """Cortex's store for these tests: the in-process one (CL_STORAGE_ENDPOINT=memory:// in .env.test), emptied."""
+    st = memory_store()
+    st.objects.clear()
+    st.uploads.clear()
+    return st
+
+
+def send(store, ticket, data: bytes) -> None:
+    """What the browser does with a ticket: each part of the file to its URL."""
+    size = ticket["part_bytes"]
+    for p in ticket["parts"]:
+        upload_ref = p["url"].rsplit("uploadId=", 1)[1]
+        store.put_part(upload_ref, p["n"], data[(p["n"] - 1) * size:p["n"] * size])
+
+
+async def uploads_made(world) -> list[m.MediaUpload]:
     async with tenant_session(world.t.id) as s:
-        assert (await s.execute(select(m.Lesson))).first() is None  # the watcher alone makes lessons: one pipeline
+        return list((await s.execute(select(m.MediaUpload).order_by(m.MediaUpload.created_at))).scalars())
+
+
+async def test_the_ticket_opens_an_upload_into_cortexs_store_and_nothing_passes_through_this_server(app_client, world, api_key_factory, lab, drive, store):
+    csrf = await as_(app_client, world, api_key_factory)
+    r = await ask(app_client, csrf, size=40 * 1024 * 1024)
+    assert r.status_code == 201, r.text
+    body = r.json()
+    (up,) = await uploads_made(world)
+    assert body["name"] == "Lớp A1 - buổi 6.wav" and body["upload_id"] == str(up.id) and body["part_bytes"] == 16 * 1024 * 1024
+    assert [p["n"] for p in body["parts"]] == [1, 2, 3]  # 40 MB in 16 MB parts
+    assert up.object_key == f"t/{world.t.id}/class/{drive.id}/lessons/{up.id}/original.wav"  # chosen here: tenant, class, a fresh id; never the person's file name
+    assert (up.language, up.size, up.kind, up.content_type) == ("en", 40 * 1024 * 1024, "lesson", "audio/wav")
+    assert up.upload_ref in store.uploads and not store.objects  # an upload is open, no byte has arrived
+    async with tenant_session(world.t.id) as s:
+        assert (await s.execute(select(m.Lesson))).first() is None  # nothing is a lesson before the upload is finished
     trail = str((await app_client.get("/api/v1/audit")).json()["items"])
-    assert "Bắt đầu tải lên bản ghi" in trail and body["upload_url"] not in trail  # the ticket itself is never written down
+    assert "Bắt đầu tải lên bản ghi" in trail and body["parts"][0]["url"] not in trail  # the signed URLs are never written down
 
 
 @pytest.mark.parametrize("name,size,status,code", [("ghi.exe", 10, 415, "BAD_TYPE"), ("ghi.txt", 10, 415, "BAD_TYPE"), ("ghi.wav", 0, 422, "EMPTY")])
-async def test_what_cannot_be_a_recording_gets_no_ticket(app_client, world, api_key_factory, lab, drive, fc, name, size, status, code):
+async def test_what_cannot_be_a_recording_gets_no_ticket(app_client, world, api_key_factory, lab, drive, store, name, size, status, code):
     r = await ask(app_client, await as_(app_client, world, api_key_factory), name=name, size=size)
-    assert r.status_code == status and r.json()["detail"]["code"] == code and not fc._sessions
+    assert r.status_code == status and r.json()["detail"]["code"] == code and not store.uploads
 
 
-async def test_a_size_over_the_limit_or_an_unknown_language_gets_no_ticket(app_client, world, api_key_factory, lab, drive, fc, monkeypatch):
+async def test_a_size_over_the_limit_or_an_unknown_language_gets_no_ticket(app_client, world, api_key_factory, lab, drive, store, monkeypatch):
     monkeypatch.setattr(uploads, "max_bytes", lambda: 1000)
     csrf = await as_(app_client, world, api_key_factory)
     r = await ask(app_client, csrf, size=1001)
     assert r.status_code == 413 and r.json()["detail"]["code"] == "TOO_LARGE"
-    assert (await ask(app_client, csrf, size=10, language="klingon")).status_code == 422 and not fc._sessions
+    assert (await ask(app_client, csrf, size=10, language="klingon")).status_code == 422 and not store.uploads
 
 
-async def test_a_page_that_is_not_the_console_gets_no_ticket_and_an_unset_address_uses_the_one_asked(app_client, world, api_key_factory, lab, drive, fc, monkeypatch):
+async def test_a_page_that_is_not_the_console_gets_no_ticket_and_an_unset_address_uses_the_one_asked(app_client, world, api_key_factory, lab, drive, store, monkeypatch):
     csrf = await as_(app_client, world, api_key_factory)
     r = await ask(app_client, csrf, headers={"Origin": "https://evil.example"})
     assert r.status_code == 403 and r.json()["detail"]["code"] == "BAD_ORIGIN"
     assert (await ask(app_client, csrf, headers={"Origin": ORIGIN})).status_code == 201
     monkeypatch.setenv("CL_PUBLIC_BASE_URL", "")  # unset (and a developer's own .env must not fill it in)
     get_settings.cache_clear()
-    assert (await ask(app_client, csrf)).status_code == 201  # running locally: the address the console was opened at
-    assert [x["origin"] for x in fc._sessions.values()][-1] == "http://test"
+    assert (await ask(app_client, csrf, headers={"Origin": "http://test"})).status_code == 201  # running locally: the address the console was opened at
 
 
-async def test_it_needs_a_running_sandbox_with_its_skill_and_a_connected_drive(app_client, world, api_key_factory, lab, fc):
+async def test_it_needs_a_running_sandbox_with_its_skill_and_a_class(app_client, world, api_key_factory, lab, store):
     csrf = await as_(app_client, world, api_key_factory)
-    r = await ask(app_client, csrf)  # no drive connected yet
+    r = await ask(app_client, csrf)  # no class yet
     assert r.status_code == 409 and r.json()["detail"]["code"] == "NO_CLASS"
     assert (await app_client.get("/api/v1/lessons")).json()["can_upload"] is False
     async with tenant_session(world.t.id) as s:
@@ -155,51 +178,57 @@ async def test_it_needs_a_running_sandbox_with_its_skill_and_a_connected_drive(a
     assert (await ask(app_client, csrf)).json()["detail"]["code"] == "NO_SKILL"
 
 
+async def test_a_class_needs_no_google_sign_in_to_take_a_recording(app_client, world, api_key_factory, lab, drive, account, store):
+    """WP64: the 502 of 2026-11-30 (a Google sign-in that ran out) can no longer stop an upload, nor its playback."""
+    async with tenant_session(world.t.id) as s:
+        (await s.get(m.GoogleAccount, account.id)).status = "revoked"
+    cls = drive
+    csrf = await as_(app_client, world, api_key_factory)
+    assert (await app_client.get("/api/v1/lessons")).json()["can_upload"] is True
+    ticket = (await ask(app_client, csrf, size=10, class_id=str(cls.id))).json()
+    send(store, ticket, b"0123456789")
+    r = await app_client.post("/api/v1/lessons/upload/done", json={"upload_id": ticket["upload_id"]}, headers=h(csrf))
+    assert r.status_code == 201 and r.json()["has_media"] is True and r.json()["storage"] == "store"
+    media = await app_client.get(f"/api/v1/lessons/{r.json()['id']}/media", headers={"Range": "bytes=2-4"})
+    assert media.status_code == 206 and media.content == b"234" and "no-store" in media.headers["cache-control"]
+
+
+async def test_without_a_store_nothing_can_be_uploaded(app_client, world, api_key_factory, lab, drive, monkeypatch):
+    monkeypatch.setenv("CL_STORAGE_ENDPOINT", "")
+    get_settings.cache_clear()
+    csrf = await as_(app_client, world, api_key_factory)
+    assert (await app_client.get("/api/v1/lessons")).json()["can_upload"] is False
+    r = await ask(app_client, csrf)
+    assert r.status_code == 409 and r.json()["detail"]["code"] == "STORE_UNCONFIGURED" and r.json()["detail"]["message"]
+
+
 async def test_without_a_lesson_sandbox_there_is_no_upload(app_client, world, api_key_factory):
     r = await ask(app_client, await as_(app_client, world, api_key_factory))
     assert r.status_code == 409 and r.json()["detail"]["code"] == "NO_SANDBOX"
     assert (await app_client.get("/api/v1/lessons")).json()["can_upload"] is False
 
 
-async def test_a_class_that_is_not_this_sandboxes_or_is_switched_off_gets_no_ticket(app_client, world, api_key_factory, lab, drive, fc):
+async def test_a_class_that_is_not_this_sandboxes_or_is_switched_off_gets_no_ticket(app_client, world, api_key_factory, lab, drive, store):
     from uuid import uuid4
     csrf = await as_(app_client, world, api_key_factory)
     r = await ask(app_client, csrf, class_id=str(uuid4()))
     assert r.status_code == 422 and r.json()["detail"]["code"] == "BAD_CLASS"
     async with tenant_session(world.t.id) as s:
         (await s.get(m.Class, drive.id)).active = False
-    assert (await ask(app_client, csrf, class_id=str(drive.id))).status_code == 409 and not fc._sessions
+    assert (await ask(app_client, csrf, class_id=str(drive.id))).status_code == 409 and not store.uploads
 
 
-@pytest.mark.parametrize("refusal,status,code", [("storage", 507, "DRIVE_STORAGE_FULL"), ("scope", 502, "DRIVE_PERMISSION_DENIED"), ("auth", 502, "DRIVE_UNAUTHENTICATED")])
-async def test_when_drive_refuses_the_ticket_says_why(app_client, world, api_key_factory, lab, drive, fc, refusal, status, code):
-    fc.drive_refuses = refusal
-    r = await ask(app_client, await as_(app_client, world, api_key_factory))
-    assert r.status_code == status and r.json()["detail"]["code"] == code and r.json()["detail"]["message"]
-
-
-async def test_one_person_and_one_business_can_only_start_so_many_a_day(app_client, world, api_key_factory, lab, drive, fc, monkeypatch):
+async def test_one_person_and_one_business_can_only_start_so_many_a_day(app_client, world, api_key_factory, lab, drive, store, monkeypatch):
     monkeypatch.setenv("CL_UPLOAD_PER_USER_DAY", "2")
     get_settings.cache_clear()
     csrf = await as_(app_client, world, api_key_factory)
     assert [(await ask(app_client, csrf)).status_code for _ in range(3)] == [201, 201, 429]
-    assert len(fc._sessions) == 2  # the refused one never reached Google
+    assert len(store.uploads) == 2  # the refused one never reached the store
     monkeypatch.setenv("CL_UPLOAD_PER_USER_DAY", "50")
     monkeypatch.setenv("CL_UPLOAD_PER_TENANT_DAY", "2")
     get_settings.cache_clear()
     r = await ask(app_client, csrf)
     assert r.status_code == 429 and r.json()["detail"]["code"] == "TOO_MANY"
-
-
-async def test_a_class_folder_deleted_in_drive_is_made_again_and_stays_the_class(app_client, world, api_key_factory, lab, drive, fc):
-    csrf = await as_(app_client, world, api_key_factory)
-    fc.folders["watched1"]["trashed"] = True  # the teacher threw the folder away
-    for _ in range(2):
-        assert (await ask(app_client, csrf)).status_code == 201
-    assert len(fc.folders) == 2 and len(fc._sessions) == 2  # made again once, then found again
-    async with tenant_session(world.t.id) as s:
-        row = await s.get(m.Class, drive.id)
-        assert row.source_ref != "watched1" and row.source_ref in fc.folders and row.name == "Lớp A1"
 
 
 # --- the one pipeline: whatever lands in the watched folder is found, summarised and played from there -----------------
@@ -262,8 +291,7 @@ async def test_a_recording_in_the_drive_plays_with_ranges_through_cortex_and_onl
     data = wav_bytes(tmp_path, 2)
     fc.files["fileA"] = {"mimeType": "audio/wav", "bytes": data}
     lesson = await seed(m.Lesson(tenant_id=world.t.id, sandbox_id=lab.id, class_id=watched.id, file_id="fileA", name="Lớp A1.wav", status="done"))
-    monkeypatch.setattr("cortex_leads.console.lessons.open_uploader", uploader_for(fc))
-    pass  # the account fixture holds a real encrypted sign-in
+    monkeypatch.setattr("cortex_leads.lessons.files.open_uploader", uploader_for(fc))  # an older recording, not copied into the store yet
     await as_(app_client, world, api_key_factory)
     url = f"/api/v1/lessons/{lesson.id}/media"
     full = await app_client.get(url)
@@ -283,8 +311,7 @@ async def test_a_recording_in_the_drive_plays_with_ranges_through_cortex_and_onl
 
 async def test_a_file_gone_from_the_drive_is_said_so(app_client, world, api_key_factory, lab, watched, fc, monkeypatch, seed):
     lesson = await seed(m.Lesson(tenant_id=world.t.id, sandbox_id=lab.id, class_id=watched.id, file_id="nope", name="x.wav", status="done"))
-    monkeypatch.setattr("cortex_leads.console.lessons.open_uploader", uploader_for(fc))
-    pass  # the account fixture holds a real encrypted sign-in
+    monkeypatch.setattr("cortex_leads.lessons.files.open_uploader", uploader_for(fc))  # an older recording, not copied into the store yet
     await as_(app_client, world, api_key_factory)
     r = await app_client.get(f"/api/v1/lessons/{lesson.id}/media")
     assert r.status_code == 404 and r.json()["detail"]["code"] == "NOT_FOUND"
@@ -353,12 +380,251 @@ async def test_a_recording_in_a_read_only_folder_is_not_deleted_from_here(app_cl
     assert r.status_code == 409 and r.json()["detail"]["code"] == "READ_ONLY" and not fc.trashed
 
 
-async def test_a_console_opened_as_localhost_is_the_same_page_as_127_0_0_1_and_nothing_else_is(app_client, world, api_key_factory, lab, drive, fc, monkeypatch):
+async def test_a_console_opened_as_localhost_is_the_same_page_as_127_0_0_1_and_nothing_else_is(app_client, world, api_key_factory, lab, drive, store, monkeypatch):
     monkeypatch.setenv("CL_PUBLIC_BASE_URL", "http://127.0.0.1:8200")
     get_settings.cache_clear()
     csrf = await as_(app_client, world, api_key_factory)
     assert (await ask(app_client, csrf, headers={"Origin": "http://localhost:8200"})).status_code == 201
-    assert list(fc._sessions.values())[-1]["origin"] == "http://localhost:8200"  # Google lets exactly the spelling the browser used
     for evil in ("http://localhost:9999", "https://localhost:8200", "http://evil.example:8200"):
         r = await ask(app_client, csrf, headers={"Origin": evil})
         assert r.status_code == 403 and r.json()["detail"]["code"] == "BAD_ORIGIN", evil
+
+
+# --- WP59/WP64: finished = checked, put together, listed at once and in the queue ------------------------------------------------
+async def test_a_finished_upload_is_listed_at_once_in_its_lesson_day_and_queued(app_client, world, api_key_factory, lab, drive, store, seed):
+    day = await seed(m.ClassSession(tenant_id=world.t.id, class_id=drive.id, title="Buổi 6"))
+    csrf = await as_(app_client, world, api_key_factory)
+    data = bytes(range(256)) * 80
+    ticket = (await ask(app_client, csrf, size=len(data), class_id=str(drive.id), session_id=str(day.id))).json()
+    send(store, ticket, data)
+    r = await app_client.post("/api/v1/lessons/upload/done", json={"upload_id": ticket["upload_id"]}, headers=h(csrf))
+    assert r.status_code == 201, r.text
+    d = r.json()
+    assert (d["status"], d["status_label"], d["session_id"], d["new"], d["origin"]) == ("queued", "Đang chờ xử lý", str(day.id), True, "Tải lên")
+    (up,) = await uploads_made(world)
+    assert store.objects[up.object_key][0] == data and up.done_at is not None and not store.uploads
+    async with tenant_session(world.t.id) as s:
+        (lesson,) = (await s.execute(select(m.Lesson))).scalars()
+        assert (lesson.object_key, lesson.file_id, lesson.language, lesson.status) == (up.object_key, up.object_key, "en", "queued")
+    again = await app_client.post("/api/v1/lessons/upload/done", json={"upload_id": ticket["upload_id"]}, headers=h(csrf))
+    assert again.status_code == 201 and again.json()["new"] is False  # asked twice: one lesson
+    async with tenant_session(world.t.id) as s:
+        assert len((await s.execute(select(m.Lesson))).scalars().all()) == 1
+
+
+async def test_an_upload_with_parts_missing_or_of_another_size_is_not_taken(app_client, world, api_key_factory, lab, drive, store):
+    csrf = await as_(app_client, world, api_key_factory)
+    ticket = (await ask(app_client, csrf, size=20 * 1024 * 1024)).json()  # two parts
+    send(store, {**ticket, "parts": ticket["parts"][:1]}, b"x" * (20 * 1024 * 1024))  # only the first arrived
+    r = await app_client.post("/api/v1/lessons/upload/done", json={"upload_id": ticket["upload_id"]}, headers=h(csrf))
+    assert r.status_code == 409 and r.json()["detail"]["code"] == "STORE_INCOMPLETE"
+    send(store, ticket, b"x" * (20 * 1024 * 1024 + 7))  # every part, but more than was declared
+    assert (await app_client.post("/api/v1/lessons/upload/done", json={"upload_id": ticket["upload_id"]}, headers=h(csrf))).status_code == 409
+    async with tenant_session(world.t.id) as s:
+        assert (await s.execute(select(m.Lesson))).first() is None and not store.objects
+
+
+async def test_someone_elses_upload_cannot_be_finished_by_you(app_client, world, api_key_factory, lab, drive, store, tenant_factory):
+    from uuid import uuid4
+    csrf = await as_(app_client, world, api_key_factory)
+    ticket = (await ask(app_client, csrf, size=10)).json()
+    send(store, ticket, b"0123456789")
+    other = await tenant_factory("Khác")
+    csrf2 = await as_(app_client, type("W", (), {"t": other})(), api_key_factory)
+    assert (await app_client.post("/api/v1/lessons/upload/done", json={"upload_id": ticket["upload_id"]}, headers=h(csrf2))).status_code == 404
+    assert (await app_client.post("/api/v1/lessons/upload/done", json={"upload_id": str(uuid4())}, headers=h(csrf2))).status_code == 404
+    assert not store.objects
+
+
+async def test_deleting_an_uploaded_recording_removes_its_files_from_the_store(app_client, world, api_key_factory, lab, drive, store, seed):
+    key = f"t/{world.t.id}/class/{drive.id}/lessons/x/original.mp4"
+    store.objects[key] = (b"v", "video/mp4")
+    store.objects[key.replace("original.mp4", "play.mp4")] = (b"p", "video/mp4")
+    lesson = await seed(m.Lesson(tenant_id=world.t.id, sandbox_id=lab.id, class_id=drive.id, file_id=key, object_key=key,
+                                 play_key=key.replace("original.mp4", "play.mp4"), name="buổi 7.mp4", status="done"))
+    csrf = await as_(app_client, world, api_key_factory)
+    assert (await app_client.get(f"/api/v1/lessons/{lesson.id}/media")).content == b"p"  # the player's version, once there is one
+    r = await app_client.delete(f"/api/v1/lessons/{lesson.id}", headers=h(csrf))
+    assert r.status_code == 200 and not store.objects
+
+
+async def test_while_it_is_worked_on_the_page_is_told_the_step(app_client, world, api_key_factory, lab, drive, seed, monkeypatch):
+    lesson = await seed(m.Lesson(tenant_id=world.t.id, sandbox_id=lab.id, class_id=drive.id, file_id="f-busy", name="Đang làm.mp4", status="working", stage="transcribing"))
+    await as_(app_client, world, api_key_factory)
+    d = (await app_client.get(f"/api/v1/lessons/{lesson.id}")).json()
+    assert (d["status"], d["stage"], d["status_label"]) == ("working", "transcribing", "Đang chép lời")
+    async with tenant_session(world.t.id) as s:
+        (await s.get(m.Lesson, lesson.id)).stage = "summarizing"
+    assert (await app_client.get(f"/api/v1/lessons/{lesson.id}")).json()["status_label"] == "Đang viết tổng kết"
+    async with tenant_session(world.t.id) as s:
+        row = await s.get(m.Lesson, lesson.id)
+        row.status = "done"
+    d = (await app_client.get(f"/api/v1/lessons/{lesson.id}")).json()
+    assert d["stage"] is None and d["status_label"] == "Xong"  # an old step is never shown once it is done
+
+
+# --- WP64: the worker makes the player's version, and copies a recording found in Drive into the store ---------------------------------------
+async def _codecs(path) -> tuple[str | None, str | None]:
+    from cortex_leads.media.video import streams
+    have = await streams(path)
+    return have["video"], have["audio"]
+
+
+async def _clip(tmp_path, name: str, vcodec: list[str], acodec: list[str]):
+    out = tmp_path / name
+    await asyncio.to_thread(subprocess.run, ["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=s=160x120:d=2", "-f", "lavfi", "-i", "sine=f=440:d=2",
+                                             *vcodec, *acodec, "-shortest", str(out)], check=True)
+    return out
+
+
+async def _height(path) -> int:
+    from cortex_leads.media.video import _probe
+    return int(next(st for st in (await _probe(path))["streams"] if st["codec_type"] == "video")["height"])
+
+
+async def _process_one(world, lab, now, speech=None, source=None):
+    from cortex_leads.skills.registry import live_skills_for
+    async with tenant_session(world.t.id) as s:
+        sandbox = await s.get(m.Sandbox, lab.id)
+        skill = (await live_skills_for(s, lab.id, job.EVENT))[0]
+        (lesson,) = await job.claim(s, sandbox, now)
+    gateway = LLMGateway(FakeProvider([LLMResult(content=json.dumps(RECAP, ensure_ascii=False), tokens_in=10, tokens_out=10, model="f")] * 3))
+    return await job.process(world.t.id, lab.id, lesson, source, speech or Speech(), gateway, now, skill)
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="needs ffmpeg")
+@pytest.mark.parametrize("size,vcodec,acodec,height", [("160x120", ["-c:v", "mpeg4"], ["-c:a", "libmp3lame"], 120), ("160x120", ["-c:v", "libx264"], ["-c:a", "aac"], 120),
+                                                        ("1920x1080", ["-c:v", "libx264"], ["-c:a", "aac"], 720)], ids=["encoded", "rewrapped", "phone-1080p"])
+async def test_an_uploaded_video_gets_its_words_first_and_its_player_version_after(app_client, world, api_key_factory, lab, drive, store, seed, tmp_path, size, vcodec, acodec, height):
+    """WP66: the words do not wait for an encode. The sound is kept as speech.ogg; the `media` loop then makes the player's version, at most 720p."""
+    from cortex_leads.lessons import media_job
+    out = tmp_path / "in.mp4"
+    await asyncio.to_thread(subprocess.run, ["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", f"testsrc=s={size}:d=2", "-f", "lavfi", "-i", "sine=f=440:d=2",
+                                             *vcodec, *acodec, "-shortest", str(out)], check=True)
+    key = f"t/{world.t.id}/class/{drive.id}/lessons/u1/original.mp4"
+    store.objects[key] = (out.read_bytes(), "video/mp4")
+    await seed(m.Lesson(tenant_id=world.t.id, sandbox_id=lab.id, class_id=drive.id, file_id=key, object_key=key, name="buổi 8.mp4"))
+    now = datetime(2030, 2, 1, tzinfo=UTC)
+    speech = Speech()
+    assert await _process_one(world, lab, now, speech)  # no folder needed: the file is in the store
+    async with tenant_session(world.t.id) as s:
+        row = (await s.execute(select(m.Lesson))).scalar_one()
+    assert row.status == "done" and speech.languages and row.play_key is None  # the words are out; no encode held them up
+    assert row.audio_key == key.replace("original.mp4", "speech.ogg") and store.objects[row.audio_key][1] == "audio/ogg"
+    assert await media_job.media_once(now) == 1
+    async with tenant_session(world.t.id) as s:
+        row = (await s.execute(select(m.Lesson))).scalar_one()
+    assert row.play_key == key.replace("original.mp4", "play.mp4") and row.play_claimed_at is None
+    (tmp_path / "play.mp4").write_bytes(store.objects[row.play_key][0])
+    assert await _codecs(tmp_path / "play.mp4") == ("h264", "aac") and await _height(tmp_path / "play.mp4") == height
+    assert await media_job.media_once(now) == 0  # made once
+    await as_(app_client, world, api_key_factory)
+    played = await app_client.get(f"/api/v1/lessons/{row.id}/media", headers={"Range": "bytes=4-11"})
+    assert played.status_code == 206 and played.content == b"ftypisom"  # the player's mp4, index first
+
+
+async def test_the_player_version_waits_for_the_words(world, lab, drive, store, seed):
+    from cortex_leads.lessons import media_job
+    key = f"t/{world.t.id}/class/{drive.id}/lessons/u4/original.mp4"
+    store.objects[key] = (b"not yet", "video/mp4")
+    lesson = await seed(m.Lesson(tenant_id=world.t.id, sandbox_id=lab.id, class_id=drive.id, file_id=key, object_key=key, name="buổi 9.mp4"))
+    assert await media_job.media_once(datetime(2030, 2, 1, tzinfo=UTC)) == 0
+    async with tenant_session(world.t.id) as s:
+        assert (await s.get(m.Lesson, lesson.id)).play_tries == 0  # not even tried: the words come first
+
+
+async def test_a_video_that_cannot_be_made_playable_is_tried_three_times_then_plays_as_it_is(world, lab, drive, store, seed):
+    from cortex_leads.lessons import media_job
+    key = f"t/{world.t.id}/class/{drive.id}/lessons/u5/original.mp4"
+    store.objects[key] = (b"broken", "video/mp4")
+    lesson = await seed(m.Lesson(tenant_id=world.t.id, sandbox_id=lab.id, class_id=drive.id, file_id=key, object_key=key, name="hỏng.mp4", status="done"))
+    for _ in range(4):
+        assert await media_job.media_once(datetime(2030, 2, 1, tzinfo=UTC)) == 0
+    async with tenant_session(world.t.id) as s:
+        row = await s.get(m.Lesson, lesson.id)
+    assert (row.play_tries, row.play_key, row.play_claimed_at) == (media_job.MAX_TRIES, None, None) and key in store.objects
+
+
+async def test_a_videos_original_leaves_the_store_once_nothing_needs_it(app_client, world, api_key_factory, lab, drive, store, seed):
+    """WP66: a video was kept twice (original + a near copy for the player). After KEEP_ORIGINAL_DAYS, with its player's version, its sound and
+    its words kept, the original goes; a sound-only recording keeps its original, which is what plays."""
+    from cortex_leads.lessons import media_job
+    now = datetime(2030, 2, 10, tzinfo=UTC)
+    base = f"t/{world.t.id}/class/{drive.id}/lessons"
+    for name in ("old/original.mp4", "old/play.mp4", "old/speech.ogg", "new/original.mp4", "new/play.mp4", "new/speech.ogg", "voice/original.wav", "voice/speech.ogg"):
+        store.objects[f"{base}/{name}"] = (name.encode(), "application/octet-stream")
+
+    def lesson(folder, name, play=True, days=8):
+        key = f"{base}/{folder}/original.{name.rsplit('.', 1)[1]}"
+        return seed(m.Lesson(tenant_id=world.t.id, sandbox_id=lab.id, class_id=drive.id, file_id=key, object_key=key, name=name, status="done",
+                             transcript=TRANSCRIPT, play_key=f"{base}/{folder}/play.mp4" if play else None, audio_key=f"{base}/{folder}/speech.ogg",
+                             finished_at=now - timedelta(days=days)))
+    old, new, voice = await lesson("old", "a.mp4"), await lesson("new", "b.mp4", days=1), await lesson("voice", "c.wav", play=False)
+    await media_job.media_once(now)
+    assert f"{base}/old/original.mp4" not in store.objects and f"{base}/old/play.mp4" in store.objects and f"{base}/old/speech.ogg" in store.objects
+    assert f"{base}/new/original.mp4" in store.objects and f"{base}/voice/original.wav" in store.objects  # too recent; the only playable file
+    async with tenant_session(world.t.id) as s:
+        row = await s.get(m.Lesson, old.id)
+        assert row.original_removed_at == now and row.object_key == f"{base}/old/original.mp4"  # still its name
+        assert job.kept_file(row) == f"{base}/old/speech.ogg"  # any later reading starts from the sound
+        assert (await s.get(m.Lesson, new.id)).original_removed_at is None and (await s.get(m.Lesson, voice.id)).original_removed_at is None
+    csrf = await as_(app_client, world, api_key_factory)
+    assert (await app_client.get(f"/api/v1/lessons/{old.id}/media")).content == b"old/play.mp4"  # it still plays
+    assert (await app_client.delete(f"/api/v1/lessons/{voice.id}", headers=h(csrf))).status_code == 200
+    assert not any(k.startswith(f"{base}/voice/") for k in store.objects)  # deleting a lesson takes its kept sound too
+
+
+async def test_a_retry_reads_the_kept_sound_not_the_video(world, lab, drive, store, seed):
+    """The sound was kept before the speech model failed: the next try downloads those few MB. The original is not even there any more."""
+    key = f"t/{world.t.id}/class/{drive.id}/lessons/u6/original.mp4"
+    store.objects[key.replace("original.mp4", "speech.ogg")] = (b"opus sound", "audio/ogg")
+    await seed(m.Lesson(tenant_id=world.t.id, sandbox_id=lab.id, class_id=drive.id, file_id=key, object_key=key, name="buổi 10.mp4",
+                        audio_key=key.replace("original.mp4", "speech.ogg")))
+    assert key not in store.objects
+    assert await _process_one(world, lab, datetime(2030, 2, 1, tzinfo=UTC))
+    async with tenant_session(world.t.id) as s:
+        assert (await s.execute(select(m.Lesson))).scalar_one().status == "done"
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="needs ffmpeg")
+async def test_a_recording_found_in_the_drive_folder_is_copied_into_the_store_once(app_client, world, api_key_factory, lab, watched, store, tmp_path):
+    from cortex_leads.connectors.lesson_sources import RemoteFile
+    from cortex_leads.skills.registry import live_skills_for
+    now = datetime(2030, 2, 1, tzinfo=UTC)
+    source = Listing([RemoteFile("meet1", "Meet.wav", datetime(2030, 1, 1, tzinfo=UTC))], wav_bytes(tmp_path, 2))
+    async with tenant_session(world.t.id) as s:
+        sandbox = await s.get(m.Sandbox, lab.id)
+        await job.discover(s, sandbox, watched, source, now)
+        skill = (await live_skills_for(s, lab.id, job.EVENT))[0]
+        (lesson,) = await job.claim(s, sandbox, now)
+    gateway = LLMGateway(FakeProvider([LLMResult(content=json.dumps(RECAP, ensure_ascii=False), tokens_in=10, tokens_out=10, model="f")] * 3))
+    assert await job.process(world.t.id, lab.id, lesson, source, Speech(), gateway, now, skill)
+    async with tenant_session(world.t.id) as s:
+        row = (await s.execute(select(m.Lesson))).scalar_one()
+    assert row.file_id == "meet1" and row.object_key == f"t/{world.t.id}/class/{watched.id}/lessons/{row.id}/original.wav"
+    assert store.objects[row.object_key][0] == wav_bytes(tmp_path, 2) and row.play_key is None  # sound only: played as it is
+    await as_(app_client, world, api_key_factory)
+    assert (await app_client.get(f"/api/v1/lessons/{row.id}/media")).content == store.objects[row.object_key][0]  # Drive no longer asked
+
+
+async def test_a_finished_recording_still_in_drive_is_copied_over_once_the_sign_in_works(app_client, world, api_key_factory, lab, watched, account, store, seed, monkeypatch, tmp_path):
+    """The 502 of 2026-11-30: a lesson finished before WP64 plays from Drive. Once the class's Google sign-in works it is copied into the store,
+    and from then on it plays without Google."""
+    from cortex_leads.lessons import files_job
+    data = wav_bytes(tmp_path, 1)
+    monkeypatch.setattr(job, "open_source", lambda cls, client: Listing([], data))
+    lesson = await seed(m.Lesson(tenant_id=world.t.id, sandbox_id=lab.id, class_id=watched.id, file_id="old1", name="buổi cũ.wav", status="done"))
+    async with tenant_session(world.t.id) as s:
+        (await s.get(m.GoogleAccount, account.id)).status = "revoked"
+    await files_job.files_once(datetime.now(UTC))
+    assert not store.objects  # the sign-in does not work: it waits
+    async with tenant_session(world.t.id) as s:
+        (await s.get(m.GoogleAccount, account.id)).status = "active"
+    await files_job.files_once(datetime.now(UTC))
+    async with tenant_session(world.t.id) as s:
+        row = await s.get(m.Lesson, lesson.id)
+    assert row.object_key == f"t/{world.t.id}/class/{watched.id}/lessons/{lesson.id}/original.wav" and store.objects[row.object_key][0] == data
+    monkeypatch.setattr(job, "open_source", lambda cls, client: (_ for _ in ()).throw(AssertionError("Drive asked again")))
+    await files_job.files_once(datetime.now(UTC))  # nothing left to copy: Drive is not asked
+    await as_(app_client, world, api_key_factory)
+    assert (await app_client.get(f"/api/v1/lessons/{lesson.id}/media")).content == data

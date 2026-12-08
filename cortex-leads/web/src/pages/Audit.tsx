@@ -5,44 +5,16 @@ import { explain } from '../api/client'
 import { auditQueryString, useAudit, useAuditEvent, useAuditVerify, useSession } from '../api/hooks'
 import type { AuditItem, AuditQuery } from '../api/types'
 import { DateRange, type Range } from '../components/DateRange'
+import { Pager } from '../components/Pager'
 import { Time } from '../components/Time'
 import { full } from '../components/format'
-import { Badge, Button, Empty, ErrorBox, Loading, Notice, Field, Page, STACK_CELL, STACK_ROW, TABLE, TD, TH_ROW, TR, fieldCls, type Tone, buttonCls, fieldSmCls } from '../components/ui'
+import { Badge, Button, Empty, ErrorBox, Loading, Notice, Field, Page, STACK_CELL, STACK_ROW, TABLE, TD, TH_ROW, TR, fieldCls, type Tone, buttonCls } from '../components/ui'
 import { Role } from '../api/enums'
 
 const RESULT: Record<AuditItem['result'], { label: string; tone: Tone }> = {
   success: { label: 'Thành công', tone: 'ok' },
   denied: { label: 'Bị từ chối', tone: 'warn' },
   failed: { label: 'Thất bại', tone: 'bad' },
-}
-const SIZES = [10, 20, 50, 100]
-
-/** 1 … 4 [5] 6 … 20: the pages around the current one, always the first and the last. */
-export function pageList(page: number, pages: number): (number | '…')[] {
-  const keep = [...new Set([1, page - 1, page, page + 1, pages])].filter((n) => n >= 1 && n <= pages).sort((a, b) => a - b)
-  return keep.flatMap((n, i) => (i > 0 && n - keep[i - 1] > 1 ? ['…' as const, n] : [n]))
-}
-
-export function Pager({ page, pages, total, size, onPage, onSize }: { page: number; pages: number; total: number; size: number; onPage: (p: number) => void; onSize: (s: number) => void }) {
-  const from = total ? (page - 1) * size + 1 : 0
-  const to = Math.min(page * size, total)
-  return (
-    <nav aria-label="Phân trang" className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t-[0.5px] border-line py-3 text-footnote text-ink-2">
-      <span>Hiển thị {from}–{to} / {total} dòng</span>
-      <div className="flex items-center gap-1.5">
-        <Button type="button" size="sm" variant="ghost" disabled={page <= 1} onClick={() => onPage(page - 1)}>Trước</Button>
-        {pageList(page, pages).map((n, i) => n === '…'
-          ? <span key={`g${i}`} aria-hidden className="px-1 text-ink-2">…</span>
-          : <Button key={n} type="button" size="sm" variant={n === page ? 'tinted' : 'ghost'} className="min-w-7" aria-current={n === page ? 'page' : undefined} aria-label={`Trang ${n}`} onClick={() => onPage(n)}>{n}</Button>)}
-        <Button type="button" size="sm" variant="ghost" disabled={page >= pages} onClick={() => onPage(page + 1)}>Sau</Button>
-      </div>
-      <label className="flex items-center gap-2">Số dòng mỗi trang
-        <select value={size} onChange={(e) => onSize(Number(e.target.value))} className={fieldSmCls}>
-          {SIZES.map((s) => <option key={s} value={s}>{s}</option>)}
-        </select>
-      </label>
-    </nav>
-  )
 }
 
 function Detail({ id, onClose }: { id: string; onClose: () => void }) {

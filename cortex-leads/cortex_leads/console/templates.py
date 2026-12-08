@@ -59,7 +59,7 @@ async def create_kind(body: KindIn, sess: Session = need("templates.manage")) ->
         k = m.ClassKind(id=uuid7(), tenant_id=sess.caller.tenant_id, name=name)
         s.add(k)
         await s.flush()
-        await audit(sess, s, "config", "class_kind.created", f"Thêm loại lớp «{name}»", obj=("class_kind", str(k.id), name))
+        await audit(sess, s, "config", "class_kind.created", f"Thêm loại lớp {name}", obj=("class_kind", str(k.id), name))
         return {"id": str(k.id), "name": name, "templates": 0}
 
 
@@ -73,7 +73,7 @@ async def rename_kind(kind_id: UUID, body: KindIn, sess: Session = need("templat
         if (await s.execute(select(m.ClassKind.id).where(m.ClassKind.name == name, m.ClassKind.id != k.id))).first():
             raise _name_taken()
         old, k.name = k.name, name
-        await audit(sess, s, "config", "class_kind.renamed", f"Đổi tên loại lớp «{old}» thành «{name}»", obj=("class_kind", str(k.id), name))
+        await audit(sess, s, "config", "class_kind.renamed", f"Đổi tên loại lớp {old} thành {name}", obj=("class_kind", str(k.id), name))
         return {"id": str(k.id), "name": name}
 
 
@@ -87,7 +87,7 @@ async def delete_kind(kind_id: UUID, sess: Session = need("templates.manage")) -
         name = k.name
         gone = (await s.execute(delete(m.AssignmentTemplate).where(m.AssignmentTemplate.kind_id == k.id))).rowcount
         await s.delete(k)
-        await audit(sess, s, "config", "class_kind.deleted", f"Xoá loại lớp «{name}»", obj=("class_kind", str(kind_id), name),
+        await audit(sess, s, "config", "class_kind.deleted", f"Xoá loại lớp {name}", obj=("class_kind", str(kind_id), name),
                     metadata={"templates": gone})
         return {"deleted": str(kind_id), "templates": gone}
 
@@ -151,7 +151,7 @@ async def create_template(kind_id: UUID, body: TemplateIn, sess: Session = need(
         t = m.AssignmentTemplate(id=uuid7(), tenant_id=sess.caller.tenant_id, kind_id=k.id, created_by=sess.actor, **vals)
         s.add(t)
         await s.flush()
-        await audit(sess, s, "config", "assignment_template.created", f"Thêm bài tập mẫu «{t.name}» cho loại lớp «{k.name}»", obj=("assignment_template", str(t.id), t.name))
+        await audit(sess, s, "config", "assignment_template.created", f"Thêm bài tập mẫu {t.name} cho loại lớp {k.name}", obj=("assignment_template", str(t.id), t.name))
         return _item(t)
 
 
@@ -168,7 +168,7 @@ async def replace_template(template_id: UUID, body: TemplateIn, sess: Session = 
             raise _name_taken()
         for k, v in vals.items():
             setattr(t, k, v)
-        await audit(sess, s, "config", "assignment_template.edited", f"Sửa bài tập mẫu «{t.name}»", obj=("assignment_template", str(t.id), t.name))
+        await audit(sess, s, "config", "assignment_template.edited", f"Sửa bài tập mẫu {t.name}", obj=("assignment_template", str(t.id), t.name))
         return _item(t)
 
 
@@ -180,5 +180,5 @@ async def delete_template(template_id: UUID, sess: Session = need("templates.man
             raise HTTPException(404, {"code": "NOT_FOUND", "message": "Không có bài tập mẫu này"})
         name = t.name
         await s.delete(t)
-        await audit(sess, s, "config", "assignment_template.deleted", f"Xoá bài tập mẫu «{name}»", obj=("assignment_template", str(template_id), name))
+        await audit(sess, s, "config", "assignment_template.deleted", f"Xoá bài tập mẫu {name}", obj=("assignment_template", str(template_id), name))
         return {"deleted": str(template_id)}

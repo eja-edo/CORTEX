@@ -1,4 +1,5 @@
 """WP33: submissions in, suggested grades out, a teacher decides, and only then does anything reach Classroom."""
+import asyncio
 import json
 from datetime import UTC, datetime, timedelta
 
@@ -919,3 +920,81 @@ async def test_a_google_refusal_when_changing_work_leaves_our_record_as_it_was(l
     with pytest.raises(DecisionRefused) as e:
         await assignments.update(t.id, draft_id, {"title": "Khác"}, by="x", client_factory=factory, now=NOW)
     assert e.value.code == "NOT_OURS" and (await row_of(t, draft_id)).title == "Viết 5 câu về em"
+
+
+# --- handed in again, and the row while the model thinks -------------------------------------
+LATER = "2026-10-22T10:00:00Z"
+AGAIN = answer({"dung_thi": (4, "I have seen the sea")})
+
+
+async def one_item(lab, **kw):
+    await only_submission(lab, **kw)
+    sid = next(k for k, v in lab[3].subs.items() if v["userId"] == "u1" and v["_work"] in {w["id"] for w in lab[3].work.values() if w["associatedWithDeveloper"]})
+    return sid
+
+
+async def test_a_skipped_submission_handed_in_again_is_graded(lab):
+    t, *_ = lab
+    sid = await one_item(lab, file=("image/png", b"x", "anh.png"))
+    await run(lab, llm()[0])
+    assert (await rows(t, m.GradeItem))[0].status == "skipped"
+    lab[3].hand_in_again(sid, at=LATER, answer="I have seen the sea")
+    assert await run(lab, llm(AGAIN)[0], NOW + timedelta(hours=2)) == 1
+    (item,) = await rows(t, m.GradeItem)
+    assert (item.status, item.error, item.proposal["total"], item.content, item.previous) == ("proposed", None, 4, "I have seen the sea", [])
+
+
+async def test_handed_in_again_after_a_decision_keeps_it_and_waits_for_a_person_even_in_auto_write(lab):
+    t, *_ = lab
+    await set_mode(t, "auto_write")
+    sid = await one_item(lab, answer="She has finished her homework. They have just arrived. I have lived in Hanoi")
+    await run(lab, llm(GOOD)[0])
+    (item,) = await rows(t, m.GradeItem)
+    assert (item.status, item.decided_by) == ("approved", "auto")
+    lab[3].hand_in_again(sid, at=LATER, answer="I have seen the sea")
+    clean = answer({"dung_thi": (4, "I have seen the sea"), "du_so_cau": (1, "I have seen the sea"), "chinh_ta": (2, "I have seen the sea")})
+    assert await run(lab, llm(clean)[0], NOW + timedelta(hours=2)) == 1
+    (item,) = await rows(t, m.GradeItem)
+    assert (item.status, item.decided_by, item.final, item.written_at) == ("proposed", None, None, None)
+    assert item.previous[0]["status"] == "approved" and item.previous[0]["final"]["total"] == 9 and item.previous[0]["written"] is True
+    assert [n.kind for n in await rows(t, m.Notification)] == ["grading"]
+
+
+async def test_the_same_hand_in_is_not_graded_twice_and_an_older_row_learns_its_time(lab):
+    t, *_ = lab
+    await one_item(lab, answer="I have lived in Hanoi")
+    await run(lab, llm(AGAIN)[0])
+    async with tenant_session(t.id) as s:  # a row from before the column existed
+        await s.execute(update(m.GradeItem).values(handed_in_at=None))
+    gateway, provider = llm(AGAIN)
+    assert await run(lab, gateway, NOW + timedelta(hours=2)) == 0 and not provider.calls
+    assert (await rows(t, m.GradeItem))[0].handed_in_at is not None
+
+
+async def test_while_the_model_thinks_a_teacher_is_told_busy_at_once(lab):
+    t, *_ = lab
+    await one_item(lab, answer="I have lived in Hanoi")
+    said: list[str] = []
+
+    class Slow(FakeProvider):
+        async def complete(self, *a, **k):
+            item = (await rows(t, m.GradeItem))[0]
+            try:
+                await asyncio.wait_for(decide(t.id, item.id, action="approve", by="staff:x", manual=True,
+                                              scores={"dung_thi": 1, "du_so_cau": 1, "chinh_ta": 1}), 5)
+            except DecisionRefused as e:
+                said.append(e.code)
+            return await super().complete(*a, **k)
+
+    provider = Slow([LLMResult(content=json.dumps(AGAIN), tokens_in=1, tokens_out=1, model="fake")])
+    assert await run(lab, LLMGateway(provider, retry_delay_s=0)) == 1
+    assert said == ["BUSY"]
+
+
+async def test_a_model_that_never_answers_in_shape_still_leaves_its_run_and_tokens(lab):
+    t, *_ = lab
+    await one_item(lab, answer="I have lived in Hanoi")
+    assert await run(lab, llm("x", "x")[0]) == 0
+    (run_row,) = await rows(t, m.TriggerRun)
+    assert (run_row.status, run_row.tokens_in) == ("blocked", 200)
+    assert (await rows(t, m.GradeItem))[0].error == "BAD_SHAPE"

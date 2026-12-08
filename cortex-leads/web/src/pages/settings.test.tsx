@@ -160,7 +160,7 @@ describe('Kênh nhắn tin', () => {
   it('does not ask which sandbox when there is only one, and says where the messages will go', async () => {
     server({ 'GET /session': OWNER, 'GET /settings/channels': CHANNELS })
     renderApp('/settings?tab=channels')
-    expect(await screen.findByText(/Tin của khách sẽ đi vào «Chăm sóc khách»/)).toBeInTheDocument()
+    expect(await screen.findByText(/Tin của khách sẽ đi vào Chăm sóc khách/)).toBeInTheDocument()
     expect(screen.queryByLabelText('Đưa tin vào')).toBeNull()
   })
 
@@ -200,53 +200,20 @@ describe('Kênh nhắn tin', () => {
   it('sends the person to create a sandbox first when there is none', async () => {
     server({ 'GET /session': OWNER, 'GET /settings/channels': { ...CHANNELS, items: [], sandboxes: [] } })
     renderApp('/settings?tab=channels')
-    expect(await screen.findByText(/Thiếu việc «Chăm sóc khách» của AI/)).toBeInTheDocument()
+    expect(await screen.findByText(/Thiếu việc Chăm sóc khách của AI/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Tạo kênh/ })).toBeDisabled()
   })
 })
 
 describe('AI', () => {
-  it('gathers the send mode, the emergency stop and what the skills forbid, and changes the mode through the existing endpoint', async () => {
-    const s = server({ 'GET /session': OWNER, 'GET /settings/ai': AI, 'POST /sandboxes/sb1/send-mode': { send_mode: 'auto', changed: true } })
+  it('keeps the state, the emergency stop and the skills while "Vận hành AI" is paused, and nothing that calls its API', async () => {
+    server({ 'GET /session': OWNER, 'GET /settings/ai': AI })
     renderApp('/settings?tab=ai')
-    expect(await screen.findByText('cam kết đậu')).toBeInTheDocument()
-    expect(screen.getByText('hoàn tiền')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Dừng AI' })).toBeInTheDocument()
     expect(screen.getByText(/Trợ lý AI của Trung tâm Minh Khai/, { selector: 'b' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Duyệt tay' })).toHaveAttribute('aria-pressed', 'true')
-    await userEvent.click(screen.getByRole('button', { name: 'Tự gửi' }))
-    expect(s.posted('/sandboxes/sb1/send-mode')).toHaveLength(0) // a question first: this is the only place that writes the mode
-    const group = screen.getByRole('group', { name: 'Xác nhận bật tự gửi' })
-    expect(within(group).getByText(/không ai duyệt/)).toBeInTheDocument()
-    await userEvent.click(within(group).getByRole('button', { name: 'Không' }))
-    expect(s.posted('/sandboxes/sb1/send-mode')).toHaveLength(0)
-    await userEvent.click(screen.getByRole('button', { name: 'Tự gửi' }))
-    await userEvent.click(within(screen.getByRole('group', { name: 'Xác nhận bật tự gửi' })).getByRole('button', { name: 'Bật tự gửi' }))
-    await waitFor(() => expect(s.posted('/sandboxes/sb1/send-mode')[0].body).toEqual({ mode: 'auto' }))
-  })
-
-  it('lets the owner set how long the AI waits for the customer to finish, and give it back to the skill', async () => {
-    const s = server({ 'GET /session': OWNER, 'GET /settings/ai': AI, 'POST /sandboxes/sb1/reply-wait': { reply_after_s: 120, changed: true } })
-    renderApp('/settings?tab=ai')
-    const box = await screen.findByLabelText('Chờ khách nhắn xong')
-    expect(box).toHaveValue('')
-    expect(within(box).getByRole('option', { name: 'Theo kỹ năng (30 giây)' })).toBeInTheDocument()
-    await userEvent.selectOptions(box, '2 phút')
-    await waitFor(() => expect(s.posted('/sandboxes/sb1/reply-wait')[0].body).toEqual({ seconds: 120 }))
-    await userEvent.selectOptions(box, 'Theo kỹ năng (30 giây)')
-    await waitFor(() => expect(s.posted('/sandboxes/sb1/reply-wait')[1].body).toEqual({ seconds: null }))
-  })
-
-  it('shows a wait set elsewhere even when it is not one of the usual choices', async () => {
-    server({ 'GET /session': OWNER, 'GET /settings/ai': { ...AI, sandboxes: [{ ...AI.sandboxes[0], reply_after_s: 90 }] } })
-    renderApp('/settings?tab=ai')
-    expect(await screen.findByLabelText('Chờ khách nhắn xong')).toHaveDisplayValue('1 phút 30 giây')
-  })
-
-  it('goes back to manual in one click, with no question', async () => {
-    const s = server({ 'GET /session': OWNER, 'GET /settings/ai': { ...AI, sandboxes: [{ ...AI.sandboxes[0], send_mode: 'auto' }] }, 'POST /sandboxes/sb1/send-mode': { send_mode: 'manual', changed: true } })
-    renderApp('/settings?tab=ai')
-    await userEvent.click(await screen.findByRole('button', { name: 'Duyệt tay' }))
-    await waitFor(() => expect(s.posted('/sandboxes/sb1/send-mode')[0].body).toEqual({ mode: 'manual' }))
+    expect(screen.queryByRole('button', { name: 'Duyệt tay' })).toBeNull()  // the send mode is a /sandboxes call: paused (DESIGN 2026-12-07)
+    expect(screen.queryByLabelText('Chờ khách nhắn xong')).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Chi tiết →' })).toBeNull()
   })
 
   it('asks before stopping the AI, says the queued messages will be cancelled, and Hủy changes nothing', async () => {
@@ -277,9 +244,9 @@ describe('AI', () => {
 
 describe('no Bắt đầu page', () => {
   it('has no Bắt đầu in the menu, and its old address goes where the person starts', async () => {
-    server({ 'GET /session': OWNER, 'GET /conversations?filter=need_human': { items: [], counts: { need_human: 0, waiting: 0, silent: 0, all: 0 } } })
+    server({ 'GET /session': OWNER, 'GET /classes': { items: [] }, 'GET /lessons': { items: [], limit: 100, can_upload: false, max_mb: 1, classes: [] } })
     renderApp('/start')
-    expect(await screen.findByRole('heading', { name: 'Hộp thư' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Lớp học' })).toBeInTheDocument()  // customer care is paused: the owner starts at their classes
     expect(within(screen.getByRole('navigation', { name: 'Điều hướng chính' })).queryByRole('link', { name: 'Bắt đầu' })).toBeNull()
   })
 })

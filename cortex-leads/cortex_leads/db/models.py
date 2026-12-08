@@ -12,6 +12,7 @@ from sqlalchemy import (
     CheckConstraint,
     Date,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -72,6 +73,9 @@ class Tenant(Base):
     timezone: Mapped[str] = mapped_column(Text, server_default="Asia/Ho_Chi_Minh")
     status: Mapped[str] = mapped_column(Text, server_default="active")
     ai_name: Mapped[str | None] = mapped_column(Text)  # the name the AI introduces itself by (WP39); empty = the business's own name
+    terms_version: Mapped[str | None] = mapped_column(Text)  # WP67: the POLICY_VERSION the owner agreed to for the business; None = never
+    terms_accepted_at: Mapped[datetime | None]
+    terms_accepted_by: Mapped[str | None] = mapped_column(Text)  # the actor (`staff:<ref>`) who agreed, as the audit log names them
     created_at: Mapped[datetime] = created()
     __table_args__ = (_enum("status", "active", "paused"),)
 
@@ -283,6 +287,47 @@ class SkillVersion(Base):
             postgresql_where=sql_text("status = 'live'"),
         ),
     )
+
+
+class SkillTuning(Base):
+    """A business's own change to a shipped skill, made from the page that uses it (0065): `body` replaces the shipped instructions when set,
+    `limits` overrides a few numbers within the bounds `skills.tuning` allows. The shipped version row is never touched."""
+
+    __tablename__ = "skill_tuning"
+    id: Mapped[UUID] = pk()
+    tenant_id: Mapped[UUID] = tid()
+    sandbox_id: Mapped[UUID] = mapped_column(ForeignKey("sandbox.id"))
+    skill_name: Mapped[str] = mapped_column(Text)
+    body: Mapped[str | None] = mapped_column(Text)
+    limits: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=sql_text("'{}'::jsonb"))
+    model: Mapped[str | None] = mapped_column(Text)  # 0066: one of the operator's cleared models; None = the default
+    choices: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=sql_text("'{}'::jsonb"))  # 0069: picks that are not numbers (`skills.tuning.KIND_SKILL`)
+    based_on_version: Mapped[int] = mapped_column(Integer)
+    updated_by: Mapped[str] = mapped_column(Text)
+    updated_at: Mapped[datetime] = created()
+    __table_args__ = (UniqueConstraint("tenant_id", "sandbox_id", "skill_name"),)
+
+class MediaUpload(Base):
+    """One upload into Cortex's store that a signed-in person opened (WP64): the bucket's multipart upload, where it goes, what was declared.
+    Finishing it is the only way a file in the bucket becomes a lesson or a document; the worker aborts one left unfinished."""
+
+    __tablename__ = "media_upload"
+    id: Mapped[UUID] = pk()
+    tenant_id: Mapped[UUID] = tid()
+    kind: Mapped[str] = mapped_column(Text)  # lesson | material
+    class_id: Mapped[UUID] = mapped_column(ForeignKey("class.id", ondelete="CASCADE"))
+    session_id: Mapped[UUID | None] = mapped_column(ForeignKey("class_session.id", ondelete="SET NULL"))
+    object_key: Mapped[str] = mapped_column(Text)
+    upload_ref: Mapped[str] = mapped_column(Text)  # the bucket's upload id
+    name: Mapped[str] = mapped_column(Text)
+    size: Mapped[int] = mapped_column(BigInteger)
+    content_type: Mapped[str] = mapped_column(Text)
+    language: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = created()
+    done_at: Mapped[datetime | None]
+    aborted_at: Mapped[datetime | None]
+    __table_args__ = (UniqueConstraint("tenant_id", "object_key"), _enum("kind", "lesson", "material"))
 
 
 class FollowupJob(Base):
@@ -511,6 +556,55 @@ class Notification(Base):
     )
 
 
+class Notice(Base):
+    """One thing one person is told about a class: a line in their bell, and a push to their browsers if they turned that on (WP72).
+    Exactly one of `user_id` (console) and `login_id` (student page). `data` holds dates and `start_min`, never a sentence: the words are
+    written when read (`notify/inbox.py`)."""
+
+    __tablename__ = "notice"
+    id: Mapped[UUID] = pk()
+    tenant_id: Mapped[UUID] = tid()
+    user_id: Mapped[UUID | None] = mapped_column(ForeignKey("app_user.id", ondelete="CASCADE"))
+    login_id: Mapped[UUID | None] = mapped_column(ForeignKey("student_login.id", ondelete="CASCADE"))
+    class_id: Mapped[UUID] = mapped_column(ForeignKey("class.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(Text)
+    data: Mapped[dict[str, Any]]
+    dedupe_key: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = created()
+    read_at: Mapped[datetime | None]
+    push_status: Mapped[str] = mapped_column(Text, server_default="queued")
+    push_attempts: Mapped[int] = mapped_column(Integer, server_default="0")
+    not_before: Mapped[datetime | None]
+    expires_at: Mapped[datetime]  # after this a push is no longer worth sending
+    __table_args__ = (
+        _enum("kind", "schedule", "reminder"),
+        _enum("push_status", "queued", "sent", "failed", "skipped"),
+        CheckConstraint("(user_id IS NULL) <> (login_id IS NULL)", name="one_person"),
+        UniqueConstraint("tenant_id", "dedupe_key"),
+        Index("ix_notice_user", "tenant_id", "user_id", "created_at"),
+        Index("ix_notice_login", "tenant_id", "login_id", "created_at"),
+        Index("ix_notice_pick", "tenant_id", "push_status", "not_before"),
+    )
+
+
+class PushSubscription(Base):
+    """A browser that asked to be pushed to. It is good only while the sign-in that made it is: the console's `auth_session` not ended, the
+    student's `token_version` unchanged."""
+
+    __tablename__ = "push_subscription"
+    id: Mapped[UUID] = pk()
+    tenant_id: Mapped[UUID] = tid()
+    user_id: Mapped[UUID | None] = mapped_column(ForeignKey("app_user.id", ondelete="CASCADE"))
+    session_id: Mapped[UUID | None] = mapped_column(ForeignKey("auth_session.id", ondelete="CASCADE"))
+    login_id: Mapped[UUID | None] = mapped_column(ForeignKey("student_login.id", ondelete="CASCADE"))
+    login_version: Mapped[int | None] = mapped_column(Integer)
+    endpoint: Mapped[str] = mapped_column(Text)
+    p256dh: Mapped[str] = mapped_column(Text)
+    auth: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = created()
+    __table_args__ = (CheckConstraint("(user_id IS NULL) <> (login_id IS NULL)", name="one_person"),)
+
+
 class Booking(Base):
     """A trial-class seat (WP18). The slot is a catalog row; one confirmed booking per conversation."""
 
@@ -597,6 +691,7 @@ class Class(Base):
     source_ref: Mapped[str | None] = mapped_column(Text)  # folder id, or a path on the worker's disk
     drive_account_id: Mapped[UUID | None] = mapped_column(ForeignKey("google_account.id"))  # reads the Drive folder
     owned: Mapped[bool] = mapped_column(Boolean, server_default=sql_text("false"))  # the folder was made by Cortex
+    materials_folder_id: Mapped[str | None] = mapped_column(Text)  # inside it, the documents of its lesson days (WP62)
     source_secret_enc: Mapped[bytes | None] = mapped_column(LargeBinary)  # None when `drive_account_id` holds the sign-in
     notify_target_id: Mapped[UUID | None] = mapped_column(ForeignKey("notify_target.id"))  # the class's own team channel for its recaps
     classroom_account_id: Mapped[UUID | None] = mapped_column(ForeignKey("google_account.id"))  # who acts in Classroom (posts recaps, reads work)
@@ -608,6 +703,8 @@ class Class(Base):
     recap_mode: Mapped[str] = mapped_column(Text, server_default="review")
     grading_mode: Mapped[str] = mapped_column(Text, server_default="review")
     assignment_post_mode: Mapped[str] = mapped_column(Text, server_default="manual")  # reserved: posting assignments by itself is not built
+    student_sees_notes: Mapped[bool] = mapped_column(Boolean, server_default=sql_text("true"))  # a teacher's approved remarks show on the student's own page
+    quiz_setup: Mapped[dict[str, Any] | None] = mapped_column(JSONB)  # 0067: the last way questions were drafted for this class {kinds, prefer, mode, max_items}, offered again
     drive_account: Mapped["GoogleAccount | None"] = relationship(lazy="joined", foreign_keys=[drive_account_id])
     classroom_account: Mapped["GoogleAccount | None"] = relationship(lazy="joined", foreign_keys=[classroom_account_id])
     __table_args__ = (
@@ -683,6 +780,7 @@ class Assignment(Base):
     topic_name: Mapped[str | None] = mapped_column(Text)
     scheduled_at: Mapped[datetime | None]  # Classroom publishes the work itself at this time (it sits in Classroom as a draft until then)
     assignees: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)  # [{id, name}] when only some students get it; None = the whole class
+    session_id: Mapped[UUID | None] = mapped_column(ForeignKey("class_session.id", ondelete="SET NULL"))  # the lesson day it belongs to (WP56); None: not sorted yet
     error: Mapped[str | None] = mapped_column(Text)
     created_by: Mapped[str | None] = mapped_column(Text)
     decided_by: Mapped[str | None] = mapped_column(Text)
@@ -748,19 +846,31 @@ class Lesson(Base):
     file_id: Mapped[str] = mapped_column(Text)
     name: Mapped[str] = mapped_column(Text)
     language: Mapped[str | None] = mapped_column(Text)  # vi | en | auto, chosen at upload; None: the settings' default
+    session_id: Mapped[UUID | None] = mapped_column(ForeignKey("class_session.id", ondelete="SET NULL"))  # the lesson day it belongs to (WP56); None: not sorted yet
     drive_target_id: Mapped[UUID | None] = mapped_column(ForeignKey("drive_target.id"))  # set: the recording goes to that Drive, and the local copy is dropped
     drive_file_id: Mapped[str | None] = mapped_column(Text)
     drive_url: Mapped[str | None] = mapped_column(Text)
+    object_key: Mapped[str | None] = mapped_column(Text)  # WP64: the recording in Cortex's store (uploaded there, or copied from the Drive folder)
+    play_key: Mapped[str | None] = mapped_column(Text)  # WP64: the version made for the player (H.264/AAC mp4 that starts at once); None = play the original
+    audio_key: Mapped[str | None] = mapped_column(Text)  # WP66: the sound the speech model hears (opus, ≈ 11 MB an hour): every later reading starts here
+    play_tries: Mapped[int] = mapped_column(Integer, server_default="0")  # WP66: tries at the player's version (the `media` loop); it gives up after a few
+    play_claimed_at: Mapped[datetime | None]  # WP66: a `media` worker is making the player's version since then
+    original_removed_at: Mapped[datetime | None]  # WP66: the original left the store (the player's version, sound and words stay); `object_key` still names it
     status: Mapped[str] = mapped_column(Text, server_default="queued")
+    stage: Mapped[str | None] = mapped_column(Text)  # while working (WP59): transcribing | summarizing, for the page to say where it is
     attempts: Mapped[int] = mapped_column(Integer, server_default="0")
     claimed_at: Mapped[datetime | None]
     transcript: Mapped[str | None] = mapped_column(Text)
+    segments: Mapped[list[Any] | None] = mapped_column(JSONB)  # [[start s, end s, sentence]] (WP61); None: transcribed before times were kept; empty: the speech model gives none
     notes: Mapped[dict[str, Any] | None] = mapped_column(JSONB)  # what each piece of a long transcript yielded (WP32): a retry skips them
     recap: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     error: Mapped[str | None] = mapped_column(Text)
     classroom_post_id: Mapped[str | None] = mapped_column(Text)  # the announcement made in the class's Classroom course; set once, so a recap is never posted twice
     classroom_error: Mapped[str | None] = mapped_column(Text)  # why the last post failed (a short code)
     classroom_attempts: Mapped[int] = mapped_column(Integer, server_default="0")
+    notes_done_at: Mapped[datetime | None]  # what the teacher said to each student was read out (WP55), even when it was nothing
+    notes_attempts: Mapped[int] = mapped_column(Integer, server_default="0")
+    notes_error: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = created()
     finished_at: Mapped[datetime | None]
     __table_args__ = (
@@ -782,6 +892,8 @@ class GradeItem(Base):
     sandbox_id: Mapped[UUID] = mapped_column(ForeignKey("sandbox.id"))
     assignment_id: Mapped[UUID] = mapped_column(ForeignKey("assignment.id"))
     submission_id: Mapped[str] = mapped_column(Text)
+    handed_in_at: Mapped[datetime | None]  # when the student handed in what this row holds; a later hand-in is graded again
+    previous: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, server_default=sql_text("'[]'::jsonb"))  # decisions on earlier hand-ins: {status, final, decided_by, decided_at, written}
     student_ref: Mapped[str] = mapped_column(Text)
     student_name: Mapped[str | None] = mapped_column(Text)
     link: Mapped[str | None] = mapped_column(Text)  # the submission in Classroom, for the teacher
@@ -790,6 +902,7 @@ class GradeItem(Base):
     claimed_at: Mapped[datetime | None]
     content: Mapped[str | None] = mapped_column(Text)
     content_kind: Mapped[str | None] = mapped_column(Text)  # what it was read from: text, pdf, docx, audio, video (comma separated)
+    attachments: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, server_default=sql_text("'[]'::jsonb"))  # what the student attached, for a teacher to open (WP57): {id, kind, mime, size, title} or {kind: link, url, title}; titles often hold the child's name: never to a model or a log
     proposal: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     final: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     error: Mapped[str | None] = mapped_column(Text)
@@ -806,6 +919,419 @@ class GradeItem(Base):
         Index("ix_grade_item_pick", "tenant_id", "status", "created_at"),
         Index("ix_grade_item_assignment", "tenant_id", "assignment_id", "status"),
     )
+
+
+class ClassSession(Base):
+    """A lesson day of a class (buổi học, WP56): the recordings of that day (one or several videos) and the work given for it. A teacher
+    makes it; nothing is sorted into one by guessing. It is a topic in the class's Classroom course (`topic_id`) when the class has one:
+    the work posted for the day is filed there, and work a teacher makes in Classroom under that topic belongs to the day too."""
+
+    __tablename__ = "class_session"
+    id: Mapped[UUID] = pk()
+    tenant_id: Mapped[UUID] = tid()
+    class_id: Mapped[UUID] = mapped_column(ForeignKey("class.id", ondelete="CASCADE"))
+    title: Mapped[str] = mapped_column(Text)
+    held_on: Mapped[date | None] = mapped_column(Date)
+    topic_id: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = created()
+    # Where in the timetable this day came from (0077): a weekly slot and the date it fell on before any move, or the change that added it (a makeup).
+    slot_id: Mapped[UUID | None] = mapped_column(ForeignKey("class_schedule.id", ondelete="SET NULL"))
+    slot_date: Mapped[date | None] = mapped_column(Date)
+    change_id: Mapped[UUID | None] = mapped_column(ForeignKey("schedule_change.id", ondelete="SET NULL"))
+    __table_args__ = (Index("ix_class_session_class", "tenant_id", "class_id", "held_on"),
+                      Index("uq_class_session_slot", "tenant_id", "slot_id", "slot_date", unique=True, postgresql_where=sql_text("slot_id IS NOT NULL")),
+                      Index("uq_class_session_change", "tenant_id", "change_id", unique=True, postgresql_where=sql_text("change_id IS NOT NULL")))
+
+
+class ClassSchedule(Base):
+    """One weekly slot of a class's timetable (lịch học, Q3). `weekday` 0 = Monday; `start_min` is minutes after midnight in the business's
+    time zone, never text (§5.13). The occurrences are worked out when asked (`timetable/occurrences.py`), not stored; a lesson day
+    (`class_session`) is made when one starts or when a teacher opens it. `made_through`: the last date the worker has made a day for, so a
+    day a teacher deleted is not made again."""
+
+    __tablename__ = "class_schedule"
+    id: Mapped[UUID] = pk()
+    tenant_id: Mapped[UUID] = tid()
+    class_id: Mapped[UUID] = mapped_column(ForeignKey("class.id", ondelete="CASCADE"))
+    weekday: Mapped[int] = mapped_column(SmallInteger)
+    start_min: Mapped[int] = mapped_column(SmallInteger)
+    minutes: Mapped[int] = mapped_column(SmallInteger)
+    place: Mapped[str | None] = mapped_column(Text)  # a room, or a link the teacher pasted
+    valid_from: Mapped[date] = mapped_column(Date)
+    valid_to: Mapped[date | None] = mapped_column(Date)  # the last date it may fall on; None: until ended
+    made_through: Mapped[date | None] = mapped_column(Date)
+    created_by: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = created()
+    __table_args__ = (Index("ix_class_schedule_class", "tenant_id", "class_id"),)
+
+
+class ScheduleChange(Base):
+    """What differs from the weekly timetable on one date. With a slot: that date's lesson is off (`cancelled`) or takes place as the `new_*`
+    columns say. Without a slot: an added lesson (học bù). `note` is what students read about it. `made`: the worker has made its lesson day."""
+
+    __tablename__ = "schedule_change"
+    id: Mapped[UUID] = pk()
+    tenant_id: Mapped[UUID] = tid()
+    class_id: Mapped[UUID] = mapped_column(ForeignKey("class.id", ondelete="CASCADE"))
+    slot_id: Mapped[UUID | None] = mapped_column(ForeignKey("class_schedule.id", ondelete="CASCADE"))
+    on_date: Mapped[date | None] = mapped_column(Date)  # the date the slot fell on; None for a makeup
+    cancelled: Mapped[bool] = mapped_column(Boolean, server_default=sql_text("false"))
+    new_date: Mapped[date | None] = mapped_column(Date)  # None only when cancelled
+    new_start_min: Mapped[int | None] = mapped_column(SmallInteger)
+    new_minutes: Mapped[int | None] = mapped_column(SmallInteger)
+    new_place: Mapped[str | None] = mapped_column(Text)
+    note: Mapped[str | None] = mapped_column(Text)
+    made: Mapped[bool] = mapped_column(Boolean, server_default=sql_text("false"))
+    created_by: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = created()
+    __table_args__ = (UniqueConstraint("tenant_id", "slot_id", "on_date"), Index("ix_schedule_change_class", "tenant_id", "class_id"))
+
+
+class ClassMaterial(Base):
+    """A document of a lesson day (WP62) that the class's students read in Cortex. The file is the teacher's, in the class's Drive;
+    `preview_file_id` is the Google copy of an Office file that is read as a PDF. No model ever sees it."""
+
+    __tablename__ = "class_material"
+    id: Mapped[UUID] = pk()
+    tenant_id: Mapped[UUID] = tid()
+    class_id: Mapped[UUID] = mapped_column(ForeignKey("class.id", ondelete="CASCADE"))
+    session_id: Mapped[UUID] = mapped_column(ForeignKey("class_session.id", ondelete="CASCADE"))
+    file_id: Mapped[str] = mapped_column(Text)  # the Drive file of an older document; for one in Cortex's store (WP64), its object key
+    preview_file_id: Mapped[str | None] = mapped_column(Text)
+    object_key: Mapped[str | None] = mapped_column(Text)  # WP64: the file in Cortex's store; None = an older document still in Drive
+    preview_key: Mapped[str | None] = mapped_column(Text)  # WP64: the PDF the worker made of a Word/PowerPoint/Excel file
+    name: Mapped[str] = mapped_column(Text)
+    size: Mapped[int] = mapped_column(BigInteger, server_default="0")
+    created_by: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = created()
+    status: Mapped[str] = mapped_column(Text, server_default="done")  # queued: waits for its PDF (work/queue.py); done also when there is none to make
+    attempts: Mapped[int] = mapped_column(Integer, server_default="0")
+    claimed_at: Mapped[datetime | None]
+    error: Mapped[str | None] = mapped_column(Text)
+    finished_at: Mapped[datetime | None]
+    __table_args__ = (UniqueConstraint("tenant_id", "class_id", "file_id"), Index("ix_class_material_session", "tenant_id", "session_id", "created_at"),
+                      _enum("status", "queued", "working", "done", "failed"))
+
+
+class Student(Base):
+    """One student of a class, as Classroom's roster has them (bảng theo dõi học sinh, giai đoạn 1). Copied from Classroom when a person asks
+    for it, never typed here: `user_ref` is Classroom's userId, the same as `grade_item.student_ref`. `active` false: no longer on the roster,
+    kept so that the work they did still has a name. A child's name: under RLS, never in a log, never sent to a model."""
+
+    __tablename__ = "student"
+    id: Mapped[UUID] = pk()
+    tenant_id: Mapped[UUID] = tid()
+    class_id: Mapped[UUID] = mapped_column(ForeignKey("class.id", ondelete="CASCADE"))
+    user_ref: Mapped[str | None] = mapped_column(Text)  # None: added in Cortex (WP60) and not signed in yet; set from Google's id at the first sign-in
+    name: Mapped[str | None] = mapped_column(Text)
+    active: Mapped[bool] = mapped_column(Boolean, server_default=sql_text("true"))
+    aliases: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=sql_text("'{}'"))  # what the teacher calls them in class (a nickname), typed by a teacher (WP55)
+    origin: Mapped[str] = mapped_column(Text, server_default="classroom")  # classroom: copied from the roster; cortex: given this class in Cortex (WP60), never switched off by a sync
+    login_id: Mapped[UUID | None] = mapped_column(ForeignKey("student_login.id", ondelete="SET NULL"))  # the student's account, when Cortex knows it
+    synced_at: Mapped[datetime]
+    created_at: Mapped[datetime] = created()
+    __table_args__ = (UniqueConstraint("tenant_id", "class_id", "user_ref"),)
+
+
+class Attendance(Base):
+    """Điểm danh tay (Q2): whether one student was at one lesson day, as a teacher marked it. No row: not marked. Typed only by a person,
+    never guessed; nothing here goes to Classroom (it has no roll call) or to a model."""
+
+    __tablename__ = "attendance"
+    id: Mapped[UUID] = pk()
+    tenant_id: Mapped[UUID] = tid()
+    class_id: Mapped[UUID] = mapped_column(ForeignKey("class.id", ondelete="CASCADE"))
+    session_id: Mapped[UUID] = mapped_column(ForeignKey("class_session.id", ondelete="CASCADE"))
+    student_id: Mapped[UUID] = mapped_column(ForeignKey("student.id", ondelete="CASCADE"))
+    status: Mapped[str] = mapped_column(Text)
+    note: Mapped[str | None] = mapped_column(Text)
+    marked_by: Mapped[str | None] = mapped_column(Text)
+    marked_at: Mapped[datetime] = created()
+    __table_args__ = (UniqueConstraint("tenant_id", "session_id", "student_id"), Index("ix_attendance_class", "tenant_id", "class_id", "student_id"),
+                      _enum("status", "present", "late", "absent", "excused"))
+
+
+class QuestionSet(Base):
+    """A set of practice questions of the business (WP69, docs/PHIEU-ontap.md): tied to any number of lesson days of any classes
+    (`session_question_set`), so a set written once serves every class that teaches the same thing. Archived, not deleted."""
+
+    __tablename__ = "question_set"
+    id: Mapped[UUID] = pk()
+    tenant_id: Mapped[UUID] = tid()
+    name: Mapped[str] = mapped_column(Text)
+    topic: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = created()
+    archived_at: Mapped[datetime | None]
+
+
+class PracticeQuestion(Base):
+    """One practice question of a set. `spec` is a `lessons.questions.Spec` (with the answer: never sent to a student as it is). Each edit raises
+    `version`; an answer keeps the spec it was asked with, so an edit never changes a past result. Archived, not deleted."""
+
+    __tablename__ = "practice_question"
+    id: Mapped[UUID] = pk()
+    tenant_id: Mapped[UUID] = tid()
+    set_id: Mapped[UUID] = mapped_column(ForeignKey("question_set.id", ondelete="CASCADE"))
+    spec: Mapped[dict[str, Any]]
+    origin: Mapped[str] = mapped_column(Text)
+    from_question_id: Mapped[UUID | None] = mapped_column(ForeignKey("lesson_question.id", ondelete="SET NULL"))
+    position: Mapped[int] = mapped_column(Integer, server_default="0")
+    version: Mapped[int] = mapped_column(Integer, server_default="1")
+    created_by: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = created()
+    updated_at: Mapped[datetime] = created()
+    archived_at: Mapped[datetime | None]
+    __table_args__ = (_enum("origin", "teacher", "video", "import", "ai"), Index("ix_practice_question_set", "tenant_id", "set_id"))
+
+
+class SessionQuestionSet(Base):
+    """A set tied to a lesson day: its questions are that day's practice questions for the class."""
+
+    __tablename__ = "session_question_set"
+    id: Mapped[UUID] = pk()
+    tenant_id: Mapped[UUID] = tid()
+    class_id: Mapped[UUID] = mapped_column(ForeignKey("class.id", ondelete="CASCADE"))
+    session_id: Mapped[UUID] = mapped_column(ForeignKey("class_session.id", ondelete="CASCADE"))
+    set_id: Mapped[UUID] = mapped_column(ForeignKey("question_set.id", ondelete="CASCADE"))
+    added_by: Mapped[str | None] = mapped_column(Text)
+    added_at: Mapped[datetime] = created()
+    __table_args__ = (UniqueConstraint("tenant_id", "session_id", "set_id"), Index("ix_session_question_set_set", "tenant_id", "set_id"))
+
+
+class PracticeRound(Base):
+    """One student's practice round in one class on one day (the business's day): `items` is fixed for the day, so a round left half-way
+    is taken up again where it stopped. [{n, src: set|video, id, session_id}]."""
+
+    __tablename__ = "practice_round"
+    id: Mapped[UUID] = pk()
+    tenant_id: Mapped[UUID] = tid()
+    class_id: Mapped[UUID] = mapped_column(ForeignKey("class.id", ondelete="CASCADE"))
+    student_id: Mapped[UUID] = mapped_column(ForeignKey("student.id", ondelete="CASCADE"))
+    day: Mapped[date] = mapped_column(Date)
+    items: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, server_default=sql_text("'[]'::jsonb"))
+    budget_s: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = created()
+    __table_args__ = (UniqueConstraint("tenant_id", "student_id", "day"),)
+
+
+class PracticeAnswer(Base):
+    """One question asked in a round: the spec it was asked with, the student's latest answer and tries, right first time and right at the end.
+    An open or spoken answer is also a `work.queue` row the worker grades (like `lesson_voice`); `final` is all the student is shown of it.
+    A child's own words and voice: under RLS, never in a log; masked before any model sees them."""
+
+    __tablename__ = "practice_answer"
+    id: Mapped[UUID] = pk()
+    tenant_id: Mapped[UUID] = tid()
+    round_id: Mapped[UUID] = mapped_column(ForeignKey("practice_round.id", ondelete="CASCADE"))
+    n: Mapped[int] = mapped_column(Integer)
+    class_id: Mapped[UUID] = mapped_column(ForeignKey("class.id", ondelete="CASCADE"))
+    student_id: Mapped[UUID] = mapped_column(ForeignKey("student.id", ondelete="CASCADE"))
+    session_id: Mapped[UUID] = mapped_column(ForeignKey("class_session.id", ondelete="CASCADE"))
+    practice_question_id: Mapped[UUID | None] = mapped_column(ForeignKey("practice_question.id", ondelete="CASCADE"))
+    lesson_question_id: Mapped[UUID | None] = mapped_column(ForeignKey("lesson_question.id", ondelete="CASCADE"))
+    spec: Mapped[dict[str, Any]]
+    answer: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=sql_text("'{}'::jsonb"))
+    correct: Mapped[bool | None]
+    first_correct: Mapped[bool | None]
+    tries: Mapped[int] = mapped_column(Integer, server_default="0")
+    answered_at: Mapped[datetime] = created()
+    sandbox_id: Mapped[UUID | None] = mapped_column(ForeignKey("sandbox.id"))
+    status: Mapped[str] = mapped_column(Text, server_default="done")
+    attempts: Mapped[int] = mapped_column(Integer, server_default="0")
+    claimed_at: Mapped[datetime | None]
+    error: Mapped[str | None] = mapped_column(Text)
+    finished_at: Mapped[datetime | None]
+    audio: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
+    seconds: Mapped[float] = mapped_column(Float, server_default="0")
+    transcript: Mapped[str | None] = mapped_column(Text)
+    proposal: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    final: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = created()
+    __table_args__ = (_enum("status", "queued", "working", "done", "failed"), UniqueConstraint("tenant_id", "round_id", "n"),
+                      CheckConstraint("num_nonnulls(practice_question_id, lesson_question_id) = 1", name="one_question"),
+                      Index("ix_practice_answer_student", "tenant_id", "student_id", "answered_at"))
+
+
+class LessonNote(Base):
+    """Something the teacher said to or about one student in a lesson (WP55), read out of the transcript by the model and held to a
+    sentence that is really in it. The model saw only placeholders; code tied the placeholder to a student. `student_id` None with
+    `candidates`: two students answer to the name, a teacher picks. Nothing here leaves Cortex; only an approved note is in the student's record."""
+
+    __tablename__ = "lesson_note"
+    id: Mapped[UUID] = pk()
+    tenant_id: Mapped[UUID] = tid()
+    lesson_id: Mapped[UUID | None] = mapped_column(ForeignKey("lesson.id", ondelete="CASCADE"))  # None: a teacher wrote it for the day (0074)
+    session_id: Mapped[UUID | None] = mapped_column(ForeignKey("class_session.id", ondelete="CASCADE"))  # the day a teacher's own note is for
+    class_id: Mapped[UUID] = mapped_column(ForeignKey("class.id", ondelete="CASCADE"))
+    student_id: Mapped[UUID | None] = mapped_column(ForeignKey("student.id", ondelete="SET NULL"))
+    candidates: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=sql_text("'{}'"))  # student ids the name could be, when it is not one
+    kind: Mapped[str] = mapped_column(Text)
+    note: Mapped[str] = mapped_column(Text)
+    quote: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text, server_default="draft")
+    decided_by: Mapped[str | None] = mapped_column(Text)
+    decided_at: Mapped[datetime | None]
+    created_at: Mapped[datetime] = created()
+    __table_args__ = (_enum("kind", "praise", "needs_work", "reminder"), _enum("status", "draft", "approved", "rejected"),
+                      CheckConstraint("lesson_id IS NOT NULL OR session_id IS NOT NULL", name="from"),
+                      Index("ix_lesson_note_lesson", "tenant_id", "lesson_id"), Index("ix_lesson_note_student", "tenant_id", "student_id"),
+                      Index("ix_lesson_note_session", "tenant_id", "session_id"))
+
+
+class LessonQuiz(Base):
+    """The questions asked inside one recording (WP61): what a teacher asked the AI to draft (a `work.queue` row) and whether students get them.
+    The recording is never changed: the player leaves out each approved question's stretch and asks in its place once `published_at` is set."""
+
+    __tablename__ = "lesson_quiz"
+    id: Mapped[UUID] = pk()
+    tenant_id: Mapped[UUID] = tid()
+    lesson_id: Mapped[UUID] = mapped_column(ForeignKey("lesson.id", ondelete="CASCADE"))
+    class_id: Mapped[UUID] = mapped_column(ForeignKey("class.id", ondelete="CASCADE"))
+    sandbox_id: Mapped[UUID] = mapped_column(ForeignKey("sandbox.id"))
+    kinds: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=sql_text("'{}'"))
+    max_items: Mapped[int] = mapped_column(Integer, server_default="10")
+    prefer: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=sql_text("'{}'"))  # 0067: of `kinds`, the ones to pick first when the teacher's way of asking fits more than one
+    mode: Mapped[str] = mapped_column(Text, server_default="auto")  # same: the teacher's own question again; similar: a new one like it; auto: whichever keeps the lesson whole
+    seen: Mapped[list[dict[str, Any]]] = mapped_column(server_default=sql_text("'[]'::jsonb"))  # every question the AI found the teacher asking: {at, quote, asked_as, why}
+    status: Mapped[str] = mapped_column(Text, server_default="done")  # done: nothing being drafted
+    attempts: Mapped[int] = mapped_column(Integer, server_default="0")
+    claimed_at: Mapped[datetime | None]
+    error: Mapped[str | None] = mapped_column(Text)
+    finished_at: Mapped[datetime | None]
+    published_at: Mapped[datetime | None]
+    published_by: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = created()
+    __table_args__ = (_enum("status", "queued", "working", "done", "failed"), _enum("mode", "auto", "same", "similar"), UniqueConstraint("tenant_id", "lesson_id"))
+
+
+class LessonQuestion(Base):
+    """One question at `at_s` seconds of a recording; `cut_to` set: the player leaves out at_s..cut_to. `spec` is a `lessons.questions.Spec`
+    (with the answer: never sent to a student as it is). `quote`: the teacher's own question as transcribed, for the teacher only."""
+
+    __tablename__ = "lesson_question"
+    id: Mapped[UUID] = pk()
+    tenant_id: Mapped[UUID] = tid()
+    lesson_id: Mapped[UUID] = mapped_column(ForeignKey("lesson.id", ondelete="CASCADE"))
+    class_id: Mapped[UUID] = mapped_column(ForeignKey("class.id", ondelete="CASCADE"))
+    at_s: Mapped[float] = mapped_column(Float)
+    cut_to: Mapped[float | None] = mapped_column(Float)
+    quote: Mapped[str] = mapped_column(Text, server_default="")
+    spec: Mapped[dict[str, Any]]
+    asked_as: Mapped[str | None] = mapped_column(Text)  # AI drafts: how the teacher asked it in the lesson (`lessons.quiz.STYLES`)
+    mode: Mapped[str | None] = mapped_column(Text)  # AI drafts: the same question again, or a similar one
+    origin: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text, server_default="draft")
+    decided_by: Mapped[str | None] = mapped_column(Text)
+    decided_at: Mapped[datetime | None]
+    created_at: Mapped[datetime] = created()
+    __table_args__ = (_enum("origin", "ai", "teacher"), _enum("mode", "same", "similar"), _enum("status", "draft", "approved", "rejected"),
+                      CheckConstraint("at_s >= 0 and (cut_to is null or cut_to > at_s)", name="cut"),
+                      Index("ix_lesson_question_lesson", "tenant_id", "lesson_id"))
+
+
+class LessonAnswer(Base):
+    """What one student answered to one question: the latest answer, whether it was right, and whether the first one was (what results count).
+    `correct` None: an open question, which nobody marks. A child's own words: under RLS, never in a log, never sent to a model."""
+
+    __tablename__ = "lesson_answer"
+    id: Mapped[UUID] = pk()
+    tenant_id: Mapped[UUID] = tid()
+    question_id: Mapped[UUID] = mapped_column(ForeignKey("lesson_question.id", ondelete="CASCADE"))
+    student_id: Mapped[UUID] = mapped_column(ForeignKey("student.id", ondelete="CASCADE"))
+    answer: Mapped[dict[str, Any]]
+    correct: Mapped[bool | None]
+    first_correct: Mapped[bool | None]
+    tries: Mapped[int] = mapped_column(Integer, server_default="1")
+    answered_at: Mapped[datetime] = created()
+    __table_args__ = (UniqueConstraint("tenant_id", "question_id", "student_id"),)
+
+
+class LessonVoice(Base):
+    """A spoken answer (WP61c): the sound as Cortex re-encoded it (dropped on request: a child's voice is the most personal part), what the speech
+    model heard, the AI's suggestion and what a teacher decided (`final`: {score, feedback}; all a student is shown). A `work.queue` row."""
+
+    __tablename__ = "lesson_voice"
+    id: Mapped[UUID] = pk()
+    tenant_id: Mapped[UUID] = tid()
+    answer_id: Mapped[UUID] = mapped_column(ForeignKey("lesson_answer.id", ondelete="CASCADE"))
+    sandbox_id: Mapped[UUID] = mapped_column(ForeignKey("sandbox.id"))
+    audio: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
+    seconds: Mapped[float] = mapped_column(Float)
+    status: Mapped[str] = mapped_column(Text, server_default="done")  # done with no proposal: nobody asked the AI
+    attempts: Mapped[int] = mapped_column(Integer, server_default="0")
+    claimed_at: Mapped[datetime | None]
+    error: Mapped[str | None] = mapped_column(Text)
+    finished_at: Mapped[datetime | None]
+    transcript: Mapped[str | None] = mapped_column(Text)
+    proposal: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    final: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    decided_by: Mapped[str | None] = mapped_column(Text)
+    decided_at: Mapped[datetime | None]
+    created_at: Mapped[datetime] = created()
+    __table_args__ = (_enum("status", "queued", "working", "done", "failed"), UniqueConstraint("tenant_id", "answer_id"))
+
+
+class LessonView(Base):
+    """How much of one recording one student has watched (WP65, `lessons.viewing`): the parts played as merged second ranges, their length,
+    the recording's length, where they stopped, how often they opened it and how long they played it. `done_at`: when it first reached the end."""
+
+    __tablename__ = "lesson_view"
+    id: Mapped[UUID] = pk()
+    tenant_id: Mapped[UUID] = tid()
+    lesson_id: Mapped[UUID] = mapped_column(ForeignKey("lesson.id", ondelete="CASCADE"))
+    student_id: Mapped[UUID] = mapped_column(ForeignKey("student.id", ondelete="CASCADE"))
+    ranges: Mapped[list[Any]] = mapped_column(JSONB, server_default=sql_text("'[]'::jsonb"))
+    watched_s: Mapped[float] = mapped_column(Float, server_default="0")
+    duration_s: Mapped[float] = mapped_column(Float, server_default="0")
+    position_s: Mapped[float] = mapped_column(Float, server_default="0")
+    opens: Mapped[int] = mapped_column(Integer, server_default="0")
+    spent_s: Mapped[float] = mapped_column(Float, server_default="0")
+    first_at: Mapped[datetime] = created()
+    last_at: Mapped[datetime] = created()
+    done_at: Mapped[datetime | None]
+    __table_args__ = (UniqueConstraint("tenant_id", "lesson_id", "student_id"),)
+
+
+class ClassWork(Base):
+    """A piece of published course work of a class's Classroom course, as last read (giai đoạn 1): every one, also those a teacher made in
+    Classroom and that Cortex has no `assignment` for (`assignment_id` None). `gone`: no longer published in Classroom."""
+
+    __tablename__ = "class_work"
+    id: Mapped[UUID] = pk()
+    tenant_id: Mapped[UUID] = tid()
+    class_id: Mapped[UUID] = mapped_column(ForeignKey("class.id", ondelete="CASCADE"))
+    coursework_id: Mapped[str] = mapped_column(Text)
+    assignment_id: Mapped[UUID | None] = mapped_column(ForeignKey("assignment.id", ondelete="SET NULL"))
+    title: Mapped[str] = mapped_column(Text)
+    max_points: Mapped[float | None] = mapped_column(Numeric(8, 2))
+    due_at: Mapped[datetime | None]
+    topic_id: Mapped[str | None] = mapped_column(Text)  # Classroom's topic: work a teacher filed under a lesson day's topic belongs to that day (WP56)
+    gone: Mapped[bool] = mapped_column(Boolean, server_default=sql_text("false"))
+    synced_at: Mapped[datetime]
+    __table_args__ = (UniqueConstraint("tenant_id", "class_id", "coursework_id"),)
+
+
+class StudentWork(Base):
+    """Where one student stands on one piece of work, as Classroom said when last read: its state (NEW, CREATED, TURNED_IN, RETURNED,
+    RECLAIMED_BY_STUDENT), whether it is late, and the grades a teacher gave there. Classroom makes one for every student the work is
+    given to, so a student with no row was not given that work. The work itself is not copied: it stays in `grade_item` and in Classroom."""
+
+    __tablename__ = "student_work"
+    id: Mapped[UUID] = pk()
+    tenant_id: Mapped[UUID] = tid()
+    work_id: Mapped[UUID] = mapped_column(ForeignKey("class_work.id", ondelete="CASCADE"))
+    student_id: Mapped[UUID] = mapped_column(ForeignKey("student.id", ondelete="CASCADE"))
+    submission_id: Mapped[str] = mapped_column(Text)
+    state: Mapped[str] = mapped_column(Text)
+    late: Mapped[bool] = mapped_column(Boolean, server_default=sql_text("false"))
+    assigned_grade: Mapped[float | None] = mapped_column(Numeric(8, 2))
+    draft_grade: Mapped[float | None] = mapped_column(Numeric(8, 2))
+    link: Mapped[str | None] = mapped_column(Text)
+    updated_at: Mapped[datetime | None]  # Classroom's updateTime of the submission
+    synced_at: Mapped[datetime]
+    __table_args__ = (UniqueConstraint("tenant_id", "work_id", "student_id"), Index("ix_student_work_student", "tenant_id", "student_id"))
 
 
 class Proposal(Base):
@@ -916,6 +1442,25 @@ class AppUser(Base):
     created_at: Mapped[datetime] = created()
 
 
+class StudentLogin(Base):
+    """A student's Google account in one business (WP58, cổng học sinh). One row however many classes the child is in: the classes are the
+    roster rows with `student.user_ref == google_sub`. `email` is what Google said at the last sign-in. Locked (`disabled`), never deleted;
+    raising `token_version` ends every sign-in of the student at once."""
+
+    __tablename__ = "student_login"
+    id: Mapped[UUID] = pk()
+    tenant_id: Mapped[UUID] = tid()
+    google_sub: Mapped[str | None] = mapped_column(Text, nullable=True)  # None: added in Cortex by email (WP60) and not signed in yet
+    email: Mapped[str | None] = mapped_column(Text, nullable=True)
+    display_name: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(Text, server_default="active")
+    token_version: Mapped[int] = mapped_column(Integer, server_default=sql_text("0"))
+    first_login_at: Mapped[datetime] = created()
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_by: Mapped[str | None] = mapped_column(Text, nullable=True)  # who added the student in Cortex (WP60); None: made by their own first sign-in
+    __table_args__ = (UniqueConstraint("tenant_id", "google_sub"), _enum("status", "active", "disabled"))
+
+
 class ClassTeacher(Base):
     """Who is in charge of a class (WP46). A `teacher` account sees and runs only the classes it has a row for; `staff` and `owner` reach every
     class and need none. Goes with the class; an account is never deleted, only disabled, so its rows stay for when it comes back."""
@@ -1002,7 +1547,7 @@ class PlatformAdmin(Base):
 # Tables created by migrations after 0001 (0001 builds only the v0 schema from these models).
 WAVE2_TABLES = {"contact_fact", "deal", "outbox", "notify_target", "notification", "booking",
                 "staff_task", "digest", "tool_connector", "proposal", "audit_event", "app_user", "auth_session", "login_throttle", "password_reset",
-                "lesson_source", "lesson", "drive_target", "classroom_source", "grading_guide", "grade_item", "assignment_draft", "google_account", "class", "assignment", "class_kind", "assignment_template", "class_teacher", "platform_admin"}
+                "lesson_source", "lesson", "drive_target", "classroom_source", "grading_guide", "grade_item", "assignment_draft", "google_account", "class", "assignment", "class_kind", "assignment_template", "class_teacher", "platform_admin", "student", "class_work", "student_work", "lesson_note", "class_session", "student_login", "lesson_quiz", "lesson_question", "lesson_answer", "lesson_voice", "class_material", "skill_tuning", "media_upload", "lesson_view", "attendance", "question_set", "practice_question", "session_question_set", "practice_round", "practice_answer", "class_schedule", "schedule_change", "notice", "push_subscription"}
 # Supervisor views (no free-text column). DESIGN §5.6. view -> (table, columns it reads).
 SUPERVISOR_VIEWS = {
     "supervisor_fact_view": ("contact_fact", ["tenant_id", "kind", "source", "status", "created_at"]),

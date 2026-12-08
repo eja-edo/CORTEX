@@ -214,5 +214,5 @@ async def trial_gate(session: AsyncSession, row: SkillVersion) -> tuple[int, int
 TRIAL_WAIT_TEXT: dict[str, str] = {
     "runs": f"Cần ít nhất {MIN_SHADOW_RUNS} lượt chạy thử trên tin thật trước khi bật.",
     "drafts": "Kỹ năng chưa viết nháp thử nào nên chưa biết nó viết ra sao. Chờ tới khi có nháp thử rồi đọc trước khi bật.",
-    "read": "Hãy đọc các nháp thử rồi bấm «Tôi đã đọc nháp thử» trước khi bật.",
+    "read": "Hãy đọc các nháp thử rồi bấm Tôi đã đọc nháp thử trước khi bật.",
 }

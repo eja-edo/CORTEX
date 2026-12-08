@@ -67,13 +67,14 @@ describe('sign-in and shell', () => {
     expect(go).toBeDisabled()
   })
 
-  it('shows the owner the whole menu and the count of customers who need a person', async () => {
+  it('shows the owner the menu without customer care while it is paused, and the inbox still opens by address', async () => {
     server({ 'GET /session': OWNER, 'GET /conversations?filter=need_human': EMPTY_LIST })
     renderApp('/inbox')
     const nav = await screen.findByRole('navigation', { name: 'Điều hướng chính' })
-    expect(within(nav).getByRole('link', { name: /Hộp thư/ })).toHaveTextContent('3')
-    for (const l of ['Kỹ năng', 'AI tổng']) expect(within(nav).getByRole('link', { name: l })).toBeInTheDocument()
-    expect(within(nav).getByRole('link', { name: 'Dữ liệu' })).toHaveAttribute('href', '/data')
+    expect(await screen.findByRole('heading', { name: 'Hộp thư' })).toBeInTheDocument()
+    for (const gone of [/Hộp thư/, 'Dữ liệu']) expect(within(nav).queryByRole('link', { name: gone })).toBeNull()  // CARE_PAUSED
+    expect(within(nav).getByRole('link', { name: 'Lớp học' })).toBeInTheDocument()
+    for (const l of ['Kỹ năng', 'Công cụ & kết nối', 'AI tổng']) expect(within(nav).queryByRole('link', { name: l })).toBeNull()  // "Vận hành AI" paused (DESIGN 2026-12-07)
     for (const soon of ['Báo cáo', 'Việc hôm nay']) expect(within(nav).queryByText(soon)).toBeNull() // a page that does not exist is not in the menu
     expect(screen.queryByText('AI đang chạy')).toBeNull() // the kill switch lives in Cài đặt → AI now
   })
@@ -191,33 +192,43 @@ describe('the menu', () => {
   const nav = () => screen.findByRole('navigation', { name: 'Điều hướng chính' })
   afterEach(() => localStorage.clear())
 
-  it('puts the entries under their sections, and groups the AI pages', async () => {
+  it('puts the entries under their sections, and groups the teaching pages', async () => {
     server({ 'GET /session': OWNER, 'GET /conversations?filter=need_human': EMPTY_LIST })
     renderApp('/inbox')
     const n = await nav()
-    expect(within(n).getAllByRole('heading').map((h) => h.textContent)).toEqual(['Công việc', 'Nghiệp vụ', 'Quản trị'])
-    expect(within(n).getByRole('button', { name: 'Vận hành AI' })).toHaveAttribute('aria-expanded', 'true')
+    expect(within(n).getAllByRole('heading').map((h) => h.textContent)).toEqual(['Nghiệp vụ', 'Quản trị'])  // Công việc held only Hộp thư: paused
+    expect(within(n).getByRole('button', { name: 'Đào tạo' })).toHaveAttribute('aria-expanded', 'true')
+    expect(within(n).queryByRole('button', { name: 'Vận hành AI' })).toBeNull()  // paused: an empty group goes (DESIGN 2026-12-07)
   })
 
   it('folds a group, remembers it, and opens it again when the person lands on a page inside', async () => {
-    server({ 'GET /session': OWNER, 'GET /conversations?filter=need_human': EMPTY_LIST, 'GET /skills': { items: [], counts: {}, min_trial_runs: 10 } })
+    server({ 'GET /session': OWNER, 'GET /conversations?filter=need_human': EMPTY_LIST, 'GET /classes': { items: [] } })
     const first = renderApp('/inbox')
-    await userEvent.click(within(await nav()).getByRole('button', { name: 'Vận hành AI' }))
-    expect(screen.queryByRole('link', { name: 'Kỹ năng' })).toBeNull()
+    await userEvent.click(within(await nav()).getByRole('button', { name: 'Đào tạo' }))
+    expect(screen.queryByRole('link', { name: 'Lớp học' })).toBeNull()
     first.unmount()
     const second = renderApp('/inbox')
-    expect(within(await nav()).getByRole('button', { name: 'Vận hành AI' })).toHaveAttribute('aria-expanded', 'false')
+    expect(within(await nav()).getByRole('button', { name: 'Đào tạo' })).toHaveAttribute('aria-expanded', 'false')
     second.unmount()
-    renderApp('/skills')
-    expect(within(await nav()).getByRole('link', { name: 'Kỹ năng' })).toBeInTheDocument()
+    renderApp('/classes')
+    expect(within(await nav()).getByRole('link', { name: 'Lớp học' })).toBeInTheDocument()
   })
+
+  it.each(['/skills', '/skills/new', '/skills/k1', '/tools', '/tools/sources/new', '/sandboxes/sb1', '/assistant'])(
+    'leads %s, a page of the paused "Vận hành AI", to Cài đặt → AI', async (page) => {
+      const s = server({ 'GET /session': OWNER, 'GET /settings/ai': { disclosure: 'Trợ lý AI', queued: 0, sandboxes: [] } })
+      renderApp(page)
+      expect(await screen.findByRole('button', { name: 'Dừng AI' })).toBeInTheDocument()
+      expect(s.calls.some((c) => /\/(skills|tools|sources|sandboxes|assistant)/.test(c.path))).toBe(false)  // nothing asked of an API that is not there
+    })
 
   it('drops a group and a section with nothing the person may open', async () => {
     server({ 'GET /session': { ...STAFF, permissions: ['account.self', 'lessons.read'] }, 'GET /classes': { items: [] } })
     renderApp('/classes')
     const n = await nav()
     expect(within(n).getAllByRole('heading').map((h) => h.textContent)).toEqual(['Nghiệp vụ', 'Quản trị'])
-    expect(within(n).queryByRole('button', { name: 'Đào tạo' })).toBeNull() // only Lớp học left: a group of one is just that entry
+    expect(within(n).getByRole('button', { name: 'Đào tạo' })).toBeInTheDocument() // Lớp học and Lịch: a group of two stays a group
+    expect(within(n).queryByRole('link', { name: 'Học sinh' })).toBeNull()
     expect(within(n).queryByRole('button', { name: 'Vận hành AI' })).toBeNull()
     expect(within(n).getByRole('link', { name: 'Lớp học' })).toBeInTheDocument()
   })

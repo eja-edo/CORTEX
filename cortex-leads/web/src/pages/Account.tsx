@@ -11,7 +11,7 @@ import { Time } from '../components/Time'
 import { TwoStep } from '../components/TwoStep'
 import { Avatar, Badge, Button, DialogActions, ErrorBox, Loading, Modal, Notice, Page, SearchField } from '../components/ui'
 
-/** How many devices the page shows before «Xem tất cả». */
+/** How many devices the page shows before Xem tất cả. */
 const SHOWN = 5
 
 function device(ua: string | null) {
@@ -79,7 +79,7 @@ function DeviceRow({ s }: { s: MySession }) {
   const Icon = d.phone ? Smartphone : Monitor
   return (
     <li style={{ '--inset': '72px' } as CSSProperties} className="row-sep flex flex-wrap items-center gap-3 px-4 py-3.5 sm:px-6">
-      <span className={`grid size-10 shrink-0 place-items-center rounded-full ${s.current ? 'bg-ok-soft text-ok' : 'bg-fill text-ink-2'}`}><Icon className="size-5" aria-hidden /></span>
+      <span className={`grid size-8 shrink-0 place-items-center rounded-field ${s.current ? 'bg-ok-soft text-ok' : 'bg-fill text-ink-2'}`}><Icon className="size-5" aria-hidden /></span>
       <div className="min-w-0 flex-1 basis-52">
         <p className="flex flex-wrap items-center gap-2 text-body font-semibold">{d.label}{s.current && <Badge tone="ok">Thiết bị này</Badge>}</p>
         <p className="text-footnote text-ink-2">{s.ip ?? 'không rõ địa chỉ'} · hoạt động <Time iso={s.last_seen_at} as="when" /> · đăng nhập <Time iso={s.created_at} as="dateTime" /></p>

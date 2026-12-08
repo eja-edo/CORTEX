@@ -11,7 +11,7 @@ const LIST: CatalogList = {
     { code: 'TOEIC', name: 'Luyện thi TOEIC', category: 'khoa_hoc', price: 4_200_000, unit: null, valid_until: '2026-11-03T17:00:00Z', version: 3, state: 'soon' },
     { code: 'HT-0912', name: 'Học thử 09/12', category: 'lich_hoc_thu', price: 0, unit: null, valid_until: '2026-01-01T17:00:00Z', version: 1, state: 'expired' }],
 }
-const CHECKED: CatalogImport = { new: 3, changed: 2, unchanged: 6, to_save: 5, dry_run: true, errors: [{ line: 9, message: 'Dòng 9: giá «6,5 triệu» không phải số. Ghi 6500000 (không dấu chấm, phẩy hay chữ).' }] }
+const CHECKED: CatalogImport = { new: 3, changed: 2, unchanged: 6, to_save: 5, dry_run: true, errors: [{ line: 9, message: 'Dòng 9: giá 6,5 triệu không phải số. Ghi 6500000 (không dấu chấm, phẩy hay chữ).' }] }
 const file = (text: string, name = 'bang-gia.csv') => new File([text], name, { type: 'text/csv' })
 
 describe('Dữ liệu', () => {
@@ -51,14 +51,14 @@ describe('Dữ liệu', () => {
     expect(screen.getByText(/Chỉ chủ doanh nghiệp nhập được/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Nhập từ CSV/ })).toBeNull()
     expect(screen.getByRole('button', { name: /Tải mẫu CSV/ })).toBeInTheDocument()
-    expect(screen.queryByLabelText('Tổng quan')).toBeNull() // four tiles of «0» on an empty table said nothing the empty state does not
+    expect(screen.queryByLabelText('Tổng quan')).toBeNull() // four tiles of 0 on an empty table said nothing the empty state does not
   })
 
-  it('gives the owner the sidebar item and a clear error when the list cannot be read', async () => {
+  it('still opens by address while customer care is paused, with no sidebar item, and says so when the list cannot be read', async () => {
     server({ 'GET /session': OWNER, 'GET /catalog': fail(500, 'boom') })
     renderApp('/data')
     expect(await screen.findByRole('alert')).toBeInTheDocument()
-    expect(within(screen.getByRole('navigation', { name: 'Điều hướng chính' })).getByRole('link', { name: 'Dữ liệu' })).toHaveAttribute('href', '/data')
+    expect(within(screen.getByRole('navigation', { name: 'Điều hướng chính' })).queryByRole('link', { name: 'Dữ liệu' })).toBeNull()  // CARE_PAUSED
   })
 
   it('downloads the sample as a file named by the server', async () => {
@@ -83,7 +83,7 @@ describe('Nhập từ CSV', () => {
     expect(await within(dialog).findByText('3 mục mới')).toBeInTheDocument()
     expect(within(dialog).getByText('2 đổi → phiên bản mới')).toBeInTheDocument()
     expect(within(dialog).getByText('6 không đổi')).toBeInTheDocument()
-    expect(within(dialog).getByText(/Dòng 9: giá «6,5 triệu»/)).toBeInTheDocument()
+    expect(within(dialog).getByText(/Dòng 9: giá 6,5 triệu/)).toBeInTheDocument()
     expect(s.posted('/catalog/import')).toHaveLength(1)
     expect(s.posted('/catalog/import')[0].body).toMatchObject({ dry_run: true })
     await userEvent.click(within(dialog).getByRole('button', { name: 'Lưu 5 thay đổi' }))

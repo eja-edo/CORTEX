@@ -7,9 +7,10 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from cortex_leads.db.models import Sandbox, SkillVersion
+from cortex_leads.db.models import Sandbox, SkillTuning, SkillVersion
 from cortex_leads.skills.loader import MATCH_FIELDS, SkillError
 from cortex_leads.skills.manifest import SkillManifest, parse_duration
+from cortex_leads.skills.tuning import cleared, lay_over
 
 
 @dataclass(frozen=True)
@@ -19,23 +20,32 @@ class LoadedSkill:
     manifest: SkillManifest
     body: str
     checksum: str
+    model: str | None = None  # the business's pick (Cài đặt AI), already checked against the cleared models
+
+
+async def _loaded(session: AsyncSession, sandbox_id: UUID, status: str, event_type: str) -> list[LoadedSkill]:
+    """The skills in `status` for an event, each with the business's own tuning (0065) laid over the shipped text."""
+    rows = (await session.execute(select(SkillVersion).where(
+        SkillVersion.sandbox_id == sandbox_id, SkillVersion.status == status,
+    ).order_by(SkillVersion.name))).scalars().all()
+    rows = [r for r in rows if (r.manifest.get("trigger") or {}).get("on") == event_type]
+    tuned = {t.skill_name: t for t in (await session.execute(select(SkillTuning).where(
+        SkillTuning.sandbox_id == sandbox_id, SkillTuning.skill_name.in_([r.name for r in rows])))).scalars()} if rows else {}
+    out = []
+    for r in rows:
+        t = tuned.get(r.name)
+        body, manifest, checksum = lay_over(r.name, r.body, r.manifest, r.checksum, t.body if t else None, t.limits if t else {})
+        out.append(LoadedSkill(r.name, r.version, SkillManifest(**manifest), body, checksum, cleared(t.model if t else None)))
+    return out
 
 
 async def live_skills_for(session: AsyncSession, sandbox_id: UUID, event_type: str) -> list[LoadedSkill]:
-    rows = (await session.execute(select(SkillVersion).where(
-        SkillVersion.sandbox_id == sandbox_id, SkillVersion.status == "live",
-    ).order_by(SkillVersion.name))).scalars()
-    skills = [LoadedSkill(r.name, r.version, SkillManifest(**r.manifest), r.body, r.checksum) for r in rows]
-    return [s for s in skills if s.manifest.trigger.on == event_type]
+    return await _loaded(session, sandbox_id, "live", event_type)
 
 
 async def shadow_skills_for(session: AsyncSession, sandbox_id: UUID, event_type: str) -> list[LoadedSkill]:
     """Skills on trial (DESIGN §5.8): they see real events, write drafts nobody is shown, send nothing."""
-    rows = (await session.execute(select(SkillVersion).where(
-        SkillVersion.sandbox_id == sandbox_id, SkillVersion.status == "shadow",
-    ).order_by(SkillVersion.name))).scalars()
-    skills = [LoadedSkill(r.name, r.version, SkillManifest(**r.manifest), r.body, r.checksum) for r in rows]
-    return [s for s in skills if s.manifest.trigger.on == event_type]
+    return await _loaded(session, sandbox_id, "shadow", event_type)
 
 
 DEFAULT_SILENT_AFTER = timedelta(hours=24)

@@ -13,7 +13,10 @@ export interface Me {
   ai: 'running' | 'paused' | 'none'
   mode: 'auto' | 'manual' | 'mixed'
   needs_person: number
+  terms: Terms
 }
+/** The business's agreement to the terms and the privacy policy (WP67): the version in force, whether the business agreed, whether this person must now. */
+export interface Terms { version: string; agreed: boolean; must_agree: boolean; agreed_at: string | null }
 
 export type ConvFilter = 'need_human' | 'waiting' | 'silent' | 'all'
 export interface ConvItem {
@@ -366,10 +369,12 @@ export interface MySession {
 }
 
 export interface LessonItem {
-  id: string; storage: 'drive' | null; origin: string | null; has_media: boolean; media_type: 'video' | 'audio' | null; language: string | null; name: string; status: 'queued' | 'working' | 'done' | 'failed'; status_label: string; attempts: number; sandbox: string
+  id: string; storage: 'store' | 'drive' | null; origin: string | null; has_media: boolean; media_type: 'video' | 'audio' | null; language: string | null; name: string; status: 'queued' | 'working' | 'done' | 'failed'; status_label: string; attempts: number; sandbox: string
   created_at: string; finished_at: string | null; has_recap: boolean; problem: string | null; class_id: string; class_name: string | null
   released: boolean; released_at: string | null; released_by: string | null; awaiting_release: boolean  // a recap of a class set to "review" waits here for a person
   classroom: { state: 'posted' | 'waiting' | 'held' | 'failed'; course: string | null; published: boolean; error: string | null } | null
+  session_id?: string | null  // the lesson day it belongs to (WP56)
+  stage?: 'preparing' | 'transcribing' | 'summarizing' | null  // while working (WP59; preparing: WP64)
 }
 export interface LessonList { items: LessonItem[]; limit: number; can_upload: boolean; max_mb: number; classes: { id: string; name: string; can_upload: boolean; lessons: number }[] }
 export type RecapMode = 'auto' | 'review'
@@ -384,11 +389,12 @@ export interface ClassItem {
   webhook: string | null; has_webhook: boolean; lessons: { done: number; failed: number; waiting: number; held: number }
   classroom: { course_id: string; course: string | null; account_id: string | null } | null
   policy: { recap_mode: RecapMode; grading_mode: GradingMode; assignment_post_mode: 'manual' }
+  students?: { sees_notes: boolean }  // the student page (WP58): whether approved remarks show there
   can_grade: boolean; grading: { assignments: number; to_review: number; pending: number; waiting: number; done: number }
 }
 export interface LessonDetail extends LessonItem {
   recap: { summary: string; topics: string[]; sections?: { title: string; points: string[] }[]; homework: { task: string; due: string | null }[]; class_notes: string } | null
-  message: string | null; transcript: string | null; video_url: string | null
+  message: string | null; transcript: string | null
 }
 
 export type GradeStatus = 'pending' | 'queued' | 'working' | 'proposed' | 'approved' | 'rejected' | 'skipped' | 'failed'
@@ -405,9 +411,15 @@ export interface GradeDetail extends GradeItem {
   content_kind: string[]  // what the work was read from: text, pdf, docx, audio, video
   guide: { title: string; max_points: number; criteria: Criterion[]; answer_key: string | null; check_prompt?: string | null } | null
   proposal: GradeProposal | null
-  final: { scores: Record<string, number>; total: number; max_points: number; write: string; feedback: string } | null
+  final: { scores: Record<string, number>; total: number; max_points: number; write: string; feedback: string; manual?: boolean } | null
   decided_by: string | null; decided_at: string | null
+  attachments: SubmissionFile[]  // what the student attached (WP57), listed once the submission is read
+  by_hand: boolean  // a teacher may grade it themselves now
+  previous?: { status: 'approved' | 'rejected'; final: { total: number; max_points: number } | null; decided_by: string | null; decided_at: string | null; written: boolean }[]  // decisions on earlier hand-ins
+  link: string | null  // the submission in Classroom
 }
+/** One attachment: a Drive file opened through Cortex (`url`), a link as it is, or something only Classroom can open (`url` null). */
+export interface SubmissionFile { kind: 'text' | 'pdf' | 'docx' | 'image' | 'audio' | 'video' | 'google' | 'link' | 'other'; title: string; url: string | null; size?: number; mime?: string }
 export interface GradeDecision { action: 'approve' | 'reject'; scores?: Record<string, number>; feedback?: string }  // where the grade goes is the class's policy, not a choice per submission
 export type AssignmentDraft = {
   id: string; class_id: string; course: string | null; title: string; description: string; max_points: number; criteria: Criterion[]; answer_key: string | null; check_prompt?: string | null; language: string | null; origin: 'teacher' | 'ai'; materials: Material[]
@@ -423,6 +435,7 @@ export interface AssignmentList { items: AssignmentDraft[]; sources: { id: strin
 export interface NewAssignment {
   class_id: string; title: string; description: string; max_points: number; criteria: Criterion[]; answer_key: string | null; check_prompt?: string | null; language: string | null; materials: MaterialIn[]
   due?: string | null; publish?: boolean; scheduled?: string | null; topic_name?: string | null; assignees?: { id: string; name: string }[]
+  session_id?: string | null
 }
 /** Only the fields that are sent change; null clears a due date, a topic or a schedule. */
 export interface AssignmentEdit {
@@ -450,11 +463,132 @@ export interface GoogleCourse { id: string; name: string; section: string; conne
 
 /** One piece of work of a class, with where its submissions stand: the rows of a class page's "Bài tập" tab. */
 export type ClassAssignment = {
+  session_id?: string | null
   id: string; title: string; state: 'draft' | 'created'; ours: boolean; gradable: boolean; max_points: number | null; due: string | null; created_at: string
   counts: Record<'pending' | 'proposed' | 'approved' | 'rejected' | 'skipped' | 'failed' | 'waiting', number>; submissions: number
   description: string | null; criteria: Criterion[]; materials: Material[]; answer_key: string | null; check_prompt: string | null; language: string | null
 } & PostingInfo
 export interface ClassAssignments { class: { id: string; name: string; grading_mode: GradingMode }; items: ClassAssignment[] }
+
+// --- Bảng theo dõi học sinh (giai đoạn 1) ---
+export type WorkState = 'graded' | 'turned_in' | 'missing' | 'open'
+export interface WorkMark { state: WorkState; late: boolean; score: number | null; source: 'classroom' | 'cortex' | null }
+export interface StudentSummary { given: number; done: number; late: number; missing: number; graded: number; average: number | null }
+export interface BoardWork { id: string; title: string; max_points: number | null; due: string | null; assignment_id: string | null; given: number; done: number }
+export interface BoardStudent { id: string; name: string; active: boolean; summary: StudentSummary; marks: Record<string, WorkMark | null> }
+export interface StudentBoard { class: { id: string; name: string }; can_sync: boolean; synced_at: string | null; works: BoardWork[]; students: BoardStudent[] }
+export interface StudentCriterion { label: string; score: number; points: number; percent: number; works: number }
+export type NoteKind = 'praise' | 'needs_work' | 'reminder'
+/** An approved note on the day page. `own`: the teacher wrote it for the day (no video, `lesson_id` null), rather than approving the AI's (DESIGN 2026-12-07). */
+export interface DayNote { id: string; kind: NoteKind; note: string; lesson_id: string | null; own: boolean }
+/** An approved note in a student's record. `own`: the teacher wrote it for the day (no video); `day`: the lesson day it is from, when it has one. */
+export interface StudentLessonNote { id: string; lesson_id: string | null; lesson: string; at: string; kind: NoteKind; note: string; quote: string; day_id?: string | null; day?: string | null; own?: boolean }
+export interface StudentDetail {
+  student: { id: string; name: string; active: boolean; aliases: string[]; portal?: PortalState }; summary: StudentSummary; criteria: StudentCriterion[]
+  works: (Omit<BoardWork, 'given' | 'done'> & { mark: WorkMark | null; link: string | null; item_id: string | null; day_id?: string | null })[]
+  lesson_notes: StudentLessonNote[]
+  // Hồ sơ học sinh: the same student's roll call, watching and questions, and all of it lesson day by lesson day
+  class: { id: string; name: string; active: boolean }; synced_at: string | null
+  notes_waiting: { day_id: string | null; day: string | null; count: number }[]
+  attendance: AttendanceTally; videos: VideoCounts; quiz: QuizCounts; flags: StudentFlag[]; days: StudentDayRow[]
+}
+// --- Hồ sơ học sinh (DESIGN 2026-12-07) ---
+/** A rule of "cần chú ý" the student breaks, counted by the server (`progress/attention.py`). */
+export type FlagCode = 'missing' | 'often_late' | 'away' | 'owes_video' | 'needs_work'
+export interface StudentFlag { code: FlagCode; count: number }
+export interface NoteCounts { praise: number; needs_work: number; reminder: number }
+/** Recordings a student can play; `watched`: to the end; `owed`: of days they were away from, not yet watched enough. */
+export interface VideoCounts { total: number; watched: number; owed: number }
+export interface QuizCounts { asked: number; answered: number; right_first: number }
+/** Who the student is. `email` and `account_id` are the owner's to see: null for a teacher. `id`: the row a link to the student names. */
+export interface PersonWho { id: string; name: string; aliases: string[]; portal: PortalState; email: string | null; account_id: string | null }
+export interface PersonPlace { id: string; name: string; student_id: string; current: boolean }
+export interface PersonRow extends PersonWho {
+  active: boolean; classes: PersonPlace[]; summary: Omit<StudentSummary, 'graded' | 'average'>; attendance: AttendanceTally; notes: NoteCounts; videos: VideoCounts
+  flags: (StudentFlag & { class_id: string; class_name: string })[]
+}
+export interface PeopleOverview { classes: { id: string; name: string; active: boolean }[]; synced_at: string | null; people: PersonRow[] }
+export interface PersonClass {
+  class: { id: string; name: string; active: boolean }; student_id: string; active: boolean; current: boolean; synced_at: string | null
+  summary: StudentSummary; attendance: AttendanceTally; notes: NoteCounts; videos: VideoCounts; quiz: QuizCounts; flags: StudentFlag[]
+}
+export interface PersonProfile { student: PersonWho; classes: PersonClass[] }
+export interface StudentDayLesson { id: string; name: string; at: string; view: { pct: number; done: boolean; last_at: string | null } | null; must_watch: boolean; met: boolean; quiz: QuizCounts }
+/** One lesson day of the student's; `id` null: what is not filed under any day. `works` and `notes` are ids into the detail's lists. */
+export interface StudentDayRow {
+  id: string | null; title: string | null; held_on: string | null; attendance: { status: AttendanceStatus; note: string | null } | null
+  lessons: StudentDayLesson[]; works: string[]; notes: string[]; waiting: number; empty: boolean
+}
+// --- Học sinh thêm trong Cortex (WP60) ---
+export interface StudentPlace { id: string; name: string; from_classroom: boolean; active: boolean }
+export interface StudentAccount { id: string; name: string; email: string | null; state: 'waiting' | 'active' | 'disabled'; last_login_at: string | null; added_by: string | null; classes: StudentPlace[] }
+/** What became of the student's mail. `file`: a development server wrote it to a file, nobody got it; `off`: the server cannot send mail. */
+export type StudentMail = 'sent' | 'file' | 'failed' | 'off'
+export interface StudentAccounts { items: StudentAccount[]; classes: { id: string; name: string }[] }
+// --- Buổi học (WP56) ---
+// --- Điểm danh tay (Q2) ---
+export type AttendanceStatus = 'present' | 'late' | 'absent' | 'excused'
+/** Counted by the server from the marks a teacher typed; `rate`: days there (present or late) over days marked, null when none is marked. */
+export interface AttendanceTally { marked: number; present: number; late: number; absent: number; excused: number; rate: number | null }
+export interface AttendanceRow { id: string; name: string; active: boolean; status: AttendanceStatus | null; note: string | null; marked_at: string | null }
+export interface AttendanceRoll { session: { id: string; title: string }; students: AttendanceRow[]; summary: AttendanceTally & { students: number } }
+export interface ClassDay { id: string; title: string; held_on: string | null; in_classroom: boolean; lessons: number; held?: number; works: number; attendance?: AttendanceTally; created_at: string }
+export interface ClassDays {
+  class: { id: string; name: string }; in_classroom: boolean; items: ClassDay[]
+  unsorted: { lessons: { id: string; name: string; status: LessonItem['status']; created_at: string }[]; assignments: { id: string; title: string; state: string }[]; classroom_works: { id: string; title: string }[] }
+}
+export interface DayStudent { id: string; name: string; active: boolean; aliases: string[]; summary: StudentSummary; marks: Record<string, WorkMark>; notes: DayNote[]; portal?: PortalState
+  present?: AttendanceStatus | null; attendance?: AttendanceTally }  // this day's mark; the roll across the class's days
+/** A student's access to the student page (WP58): when they last signed in (null: never), and whether the centre locked them out. */
+export interface PortalState { account: boolean; signed_in_at: string | null; locked: boolean }
+/** A document of a lesson day (WP62). `kind`: how the page shows it; `file` is only downloaded. */
+export interface DayMaterial { id: string; name: string; size: number; kind: 'pdf' | 'image' | 'audio' | 'video' | 'text' | 'file'; at: string; preparing?: boolean }
+export interface ClassDayDetail {
+  materials: DayMaterial[]; material_max_mb: number
+  session: ClassDay; class: { id: string; name: string }
+  lessons: { id: string; name: string; status: LessonItem['status']; status_label: string; has_recap: boolean; awaiting_release: boolean; notes_to_review: number; created_at: string }[]
+  works: BoardWork[]; drafts: { id: string; title: string; state: string }[]; students: DayStudent[]
+}
+// --- Nhận xét riêng từng học sinh trong buổi học (WP55) ---
+export interface LessonNoteItem {
+  id: string; student: { id: string; name: string } | null; candidates: { id: string; name: string }[]; kind: NoteKind; note: string; quote: string
+  status: 'draft' | 'approved' | 'rejected'; decided_by: string | null; decided_at: string | null
+}
+export interface LessonNotes { state: 'off' | 'no_students' | 'waiting' | 'done' | 'failed'; error: string | null; items: LessonNoteItem[]; students: { id: string; name: string }[] }
+
+// --- Câu hỏi trong video bài giảng (WP61) ---
+export type QuestionKind = 'single' | 'multi' | 'true_false' | 'fill' | 'order' | 'match' | 'open' | 'speak'
+export interface QuestionSpec {
+  kind: QuestionKind; prompt: string; lead: string; follow: string; options: string[]; correct: number[]; truth: boolean | null; accept: string[]; pairs: [string, string][]; sample: string; explanation: string
+  speak: 'read' | 'answer'; passage: string; max_s: number; voice_lang: 'vi' | 'en' | 'auto'; ai_grade: boolean; grade_prompt: string; points: number
+  /** speak, open: the score that passes the AI's grade; null = half the points, rounded up */
+  pass_at?: number | null
+}
+export type AskedAs = 'choose' | 'yes_no' | 'complete' | 'recall' | 'list' | 'steps' | 'pair' | 'explain' | 'produce' | 'read_aloud'
+export type QuizMode = 'auto' | 'same' | 'similar'
+export interface LessonQuestion { asked_as: AskedAs | null; mode: 'same' | 'similar' | null; id: string; at: number; cut_to: number | null; quote: string; spec: QuestionSpec; origin: 'ai' | 'teacher'; status: 'draft' | 'approved'; answered: number }
+export interface LessonQuiz {
+  ai: boolean; ai_voice: boolean; status: 'queued' | 'working' | 'done' | 'failed'; drafted: boolean; has_times: boolean; error: string | null; published_at: string | null; items: LessonQuestion[]
+  seen: { at: number; quote: string; asked_as: AskedAs; why: string }[]
+  /** what the drafting box starts from: this lesson's last drafting, else the class's, else the default */
+  setup: QuizSetup
+}
+export interface QuizSetup { kinds: QuestionKind[]; prefer: QuestionKind[]; mode: QuizMode; max_items: number }
+export interface QuestionIn { at: number; cut_to: number | null; spec: QuestionSpec }
+export interface VoiceAnswer {
+  /** a typed answer to an open question, graded the same way: no sound */
+  written: boolean
+  id: string; seconds: number; has_audio: boolean; status: 'queued' | 'working' | 'done' | 'failed'; transcript: string | null; points: number; pass_at: number; error: string | null
+  proposal: { score: number; feedback: string; quote: string; concerns: string[]; match: number | null } | null
+  /** the AI's grade, final and shown to the student at once (no teacher step since 2026-12-01) */
+  final: { score: number; points: number; feedback: string; passed?: boolean; pass_at?: number } | null
+}
+/** WP65: how much of the recording one student has watched. `to_watch_s`: the recording without the parts cut for questions. */
+export interface StudentWatch { pct: number; watched_s: number; to_watch_s: number; position: number; done: boolean; opens: number; spent_s: number; ranges: [number, number][]; last_at: string }
+export interface QuizResults {
+  questions: { id: string; at: number; prompt: string; kind: QuestionKind }[]; marked: number
+  students: { id: string; name: string; answered: number; right_first: number; view: StudentWatch | null; answers: { question_id: string; text: string; correct: boolean | null; first_correct: boolean | null; tries: number; voice: VoiceAnswer | null }[] }[]
+}
 
 // --- Cài đặt (WP39-43) ---
 export interface BusinessSettings {
@@ -555,3 +689,34 @@ export type LoginResult = Me | { mfa_required: true }
 export interface MfaStatus { enabled: boolean; enabled_at: string | null; recovery_left: number }
 export interface MfaSetup { secret: string; uri: string }
 export type MfaWithCodes = MfaStatus & { recovery_codes: string[] }
+
+/** Cài đặt AI of a page: the skills the page uses, each with its instructions and the few numbers the owner may change. */
+export type AiPage = 'lessons' | 'assignments'
+export interface AiParam { key: string; label: string; unit: string; min: number; max: number; step: number; hint: string; shipped: number; value: number }
+export interface AiSkillSetting {
+  name: string; title: string; description: string; trigger: string; status: string; status_label: string; version: number
+  shipped_body: string; body: string; body_changed: boolean; params: AiParam[]
+  /** value null = the default; choices = what the operator has cleared; dropped = a pick that was taken off the list */
+  model: { value: string | null; default: string | null; choices: string[]; dropped: string | null }
+  changed: boolean; changed_by: string | null; changed_at: string | null; shipped_newer: boolean
+  /** «Câu hỏi trong video» only: the kinds it may draft and the ones it puts first, for every class */
+  kinds?: { kinds: QuestionKind[]; prefer: QuestionKind[]; shipped: { kinds: QuestionKind[]; prefer: QuestionKind[] } }
+}
+export interface AiSettings { page: AiPage; items: AiSkillSetting[] }
+
+/* WP69 — ôn tập: question sets of the business, tied to lesson days (`console/practice.py`). */
+export interface Rate { asked: number; right: number; pct: number | null }
+export interface PracticeQuestion { id: string; spec: QuestionSpec; origin: 'teacher' | 'video' | 'import' | 'ai'; version: number; rate: Rate }
+export interface QuestionSetRow { id: string; name: string; topic: string | null; questions: number; classes: number; created_by: string | null; created_at: string; archived: boolean }
+export interface DayPractice { session: { id: string; title: string }; video_questions: number; sets: (Omit<QuestionSetRow, 'questions'> & { editable: boolean; questions: PracticeQuestion[] })[]; suggested: QuestionSetRow[] }
+
+/** Lịch học. `start_min` is minutes after midnight on the business's clock; `weekday` 0 = Monday. */
+export type LessonStatus = 'regular' | 'moved' | 'cancelled' | 'makeup'
+export interface TimetableLesson {
+  class_id: string; class_name: string; date: string; start_min: number; minutes: number; place: string | null; status: LessonStatus; note: string | null
+  slot_id: string | null; slot_date: string | null; change_id: string | null; session_id: string | null
+}
+export interface Timetable { today: string; classes: { id: string; name: string }[]; items: TimetableLesson[] }
+export interface ScheduleSlot { id: string; weekday: number; start_min: number; minutes: number; place: string | null; valid_from: string; valid_to: string | null }
+export interface WeeklySlot extends ScheduleSlot { class_id: string; class_name: string }
+export interface ClassSchedule { class: { id: string; name: string }; today: string; slots: ScheduleSlot[] }

@@ -5,7 +5,7 @@ import type { AuditList } from '../api/types'
 import { OWNER, STAFF, renderApp, server } from '../test/harness'
 import { businessDay } from '../components/format'
 import { presetRange } from '../components/DateRange'
-import { pageList } from './Audit'
+import { pageList } from '../components/Pager'
 
 const item = (n: number, over: Record<string, unknown> = {}) => ({
   id: `e${n}`, seq: n, at: '2026-10-21T02:30:00Z', actor: 'staff:owner', role: 'owner', category: 'config', action: 'skill.live',
@@ -33,7 +33,7 @@ describe('Audit', () => {
     expect(await screen.findByText('Việc số 3')).toBeInTheDocument()
     expect(within(screen.getByRole('table')).getByText('Thất bại')).toBeInTheDocument()
     expect(within(screen.getByRole('table')).getAllByText('09:30 21/10').length).toBe(3) // 02:30Z is 09:30 in Ho Chi Minh
-    expect(screen.getByText('Hiển thị 1–20 / 53 dòng')).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Phân trang' })).toHaveTextContent('Hiển thị 1–20 trong tổng 53 kết quả')
   })
 
   it('goes to another page and changes the page size, going back to page 1', async () => {

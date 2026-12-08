@@ -77,7 +77,7 @@ async def test_the_lesson_skill_is_listed_with_its_own_trigger_not_a_silent_cust
     assert mine["trigger"] == "Có bản ghi buổi học mới" and mine["sandbox"] == "Tổng kết buổi học"
 
 
-async def test_a_drive_lesson_offers_its_video(app_client, world, api_key_factory, seed):
+async def test_a_lesson_from_drive_is_watched_here_not_opened_in_drive(app_client, world, api_key_factory, seed):
     row, *_ = await lesson(seed, world, recap=RECAP, transcript="x", file_id="abc123")
     from sqlalchemy import text as sql
 
@@ -86,7 +86,7 @@ async def test_a_drive_lesson_offers_its_video(app_client, world, api_key_factor
         await s.execute(sql("update class set source_kind = 'drive'"))
     await as_(app_client, world, api_key_factory, "owner")
     d = (await app_client.get(f"/api/v1/lessons/{row.id}")).json()
-    assert d["video_url"] == "https://drive.google.com/file/d/abc123/view" and d["message"].endswith(d["video_url"])
+    assert "video_url" not in d and "drive.google.com" not in d["message"] and d["has_media"] is True  # played on the page, through Cortex
 
 
 async def test_the_sandbox_pages_say_what_goes_in_and_where_it_goes_without_ever_showing_an_address(app_client, world, api_key_factory, seed):
